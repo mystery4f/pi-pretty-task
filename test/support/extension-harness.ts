@@ -127,6 +127,8 @@ export interface Harness {
   readonly toolNames: readonly string[];
   /** The description the model reads for one registered tool. */
   toolDescription(toolName: string): string;
+  /** The JSON Schema pi validates one tool's arguments against, as registered. */
+  toolParameters(toolName: string): Record<string, unknown>;
   /**
    * The shared event bus the extension publishes on, handed over exactly as pi
    * does: a test subscribes here to see what another extension would see.
@@ -502,6 +504,11 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
       const tool = tools.find((candidate) => candidate.name === toolName);
       if (tool === undefined) throw new Error(`tool ${toolName} is not registered`);
       return tool.description;
+    },
+    toolParameters(toolName: string): Record<string, unknown> {
+      const tool = tools.find((candidate) => candidate.name === toolName);
+      if (tool === undefined) throw new Error(`tool ${toolName} is not registered`);
+      return tool.parameters as Record<string, unknown>;
     },
     problems,
     messages,

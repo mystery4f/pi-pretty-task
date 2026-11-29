@@ -30,6 +30,8 @@ import { join } from "node:path";
 
 const RUN = "pretty_task_bg_run";
 const WAIT = "pretty_task_bg_wait";
+/** A `pretty_task_bg_run` answer, carried as its own entry so the next wait can be compared with it. */
+const RUN_RESULT = "pretty_task_bg_run:result";
 /** The session store, in the shape `pi` writes it: one directory per project. */
 const SESSION_ROOT = join(process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent"), "sessions");
 
@@ -114,11 +116,23 @@ function header(events) {
 }
 
 /** The calls a session made, in order, with the arguments the model passed. */
+/**
+ * The calls a session made, in order, with the arguments the model passed. Every
+ * `pretty_task_bg_run` answer is carried too, as its own `RUN_RESULT` entry holding
+ * the id it returned, so a later wait can be checked against the run before it.
+ */
 function calls(events) {
   const found = [];
   for (const event of events) {
     if (event.type !== "message") continue;
     const message = event.message;
+    if (message?.role === "toolResult" && message.toolName === RUN) {
+      const id = message.details?.id;
+      if (typeof id === "string") {
+        found.push({ name: RUN_RESULT, arguments: { id }, timestamp: message.timestamp });
+      }
+      continue;
+    }
     if (message?.role !== "assistant" || !Array.isArray(message.content)) continue;
     for (const part of message.content) {
       if (part?.type !== "toolCall" && part?.type !== "tool_use") continue;
@@ -150,25 +164,59 @@ function turns(events) {
   return found;
 }
 
+/** How one wait named its tasks: `id`, `ids`, both, or neither. */
+function waitShape(arguments_) {
+  const hasId = typeof arguments_.id === "string";
+  const hasIds = Array.isArray(arguments_.ids) || typeof arguments_.ids === "string";
+  if (hasId && hasIds) return "withBoth";
+  if (hasId) return "withId";
+  if (hasIds) return "withIds";
+  return "withNone";
+}
+
+/** Every task id a wait named, whichever spelling it used. */
+function waitedIds(arguments_) {
+  const many = Array.isArray(arguments_.ids) ? arguments_.ids : [arguments_.ids];
+  return [...many, arguments_.id].filter((id) => typeof id === "string");
+}
+
 function countSession(calls) {
   let runs = 0;
   let waited = 0;
   let bounded = 0;
   let waits = 0;
   let adjacent = 0;
+  let deadlineContinues = 0;
+  const shape = { withId: 0, withIds: 0, withBoth: 0, withNone: 0 };
+  let idFromPreviousRun = 0;
+  let lastRunId;
   let previous;
   for (const call of calls) {
+    if (call.name === RUN_RESULT) {
+      lastRunId = call.arguments.id;
+      continue;
+    }
     if (call.name === RUN) {
       runs += 1;
       if (call.arguments.wait === true) waited += 1;
       if (call.arguments.waitSeconds !== undefined) bounded += 1;
     } else if (call.name === WAIT) {
       waits += 1;
-      if (previous?.name === RUN) adjacent += 1;
+      shape[waitShape(call.arguments)] += 1;
+      if (lastRunId !== undefined && waitedIds(call.arguments).includes(lastRunId)) {
+        idFromPreviousRun += 1;
+      }
+      if (previous?.name === RUN) {
+        if (previous.arguments?.wait === true) {
+          deadlineContinues += 1;
+        } else {
+          adjacent += 1;
+        }
+      }
     }
     previous = call;
   }
-  return { runs, waited, bounded, waits, adjacent };
+  return { runs, waited, bounded, waits, adjacent, deadlineContinues, ...shape, idFromPreviousRun };
 }
 
 function percent(part, whole) {
@@ -202,6 +250,7 @@ function main() {
     rows.push({ file, project, id, startedAt, cwd, ...counted, turns: turns(events) });
   }
 
+  const SHAPE_KEYS = ["withId", "withIds", "withBoth", "withNone", "idFromPreviousRun"];
   const total = rows.reduce(
     (sum, row) => ({
       runs: sum.runs + row.runs,
@@ -209,8 +258,18 @@ function main() {
       bounded: sum.bounded + row.bounded,
       waits: sum.waits + row.waits,
       adjacent: sum.adjacent + row.adjacent,
+      deadlineContinues: sum.deadlineContinues + row.deadlineContinues,
+      ...Object.fromEntries(SHAPE_KEYS.map((key) => [key, sum[key] + row[key]])),
     }),
-    { runs: 0, waited: 0, bounded: 0, waits: 0, adjacent: 0 },
+    {
+      runs: 0,
+      waited: 0,
+      bounded: 0,
+      waits: 0,
+      adjacent: 0,
+      deadlineContinues: 0,
+      ...Object.fromEntries(SHAPE_KEYS.map((key) => [key, 0])),
+    },
   );
 
   if (options.json) {
@@ -219,17 +278,41 @@ function main() {
         {
           since: new Date(since).toISOString(),
           totals: { sessions: rows.length, ...total },
-          sessions: rows.map(({ file, id, startedAt, runs, waited, bounded, waits, adjacent, turns }) => ({
-            file,
-            id,
-            startedAt,
-            runs,
-            waited,
-            bounded,
-            waits,
-            adjacent,
-            turns,
-          })),
+          sessions: rows.map(
+            ({
+              file,
+              id,
+              startedAt,
+              runs,
+              waited,
+              bounded,
+              waits,
+              adjacent,
+              deadlineContinues,
+              withId,
+              withIds,
+              withBoth,
+              withNone,
+              idFromPreviousRun,
+              turns,
+            }) => ({
+              file,
+              id,
+              startedAt,
+              runs,
+              waited,
+              bounded,
+              waits,
+              adjacent,
+              deadlineContinues,
+              withId,
+              withIds,
+              withBoth,
+              withNone,
+              idFromPreviousRun,
+              turns,
+            }),
+          ),
         },
         null,
         2,
@@ -244,7 +327,10 @@ function main() {
     `wait: true      ${String(total.waited)} (${percent(total.waited, total.runs)} of runs)`,
     `waitSeconds     ${String(total.bounded)}`,
     `bg_wait         ${String(total.waits)}`,
+    `wait shape      id=${String(total.withId)} ids=${String(total.withIds)} both=${String(total.withBoth)} none=${String(total.withNone)}`,
+    `id = prev run   ${String(total.idFromPreviousRun)} (${percent(total.idFromPreviousRun, total.waits)} of waits)`,
     `run → wait      ${String(total.adjacent)} (${percent(total.adjacent, total.runs)} of runs, ${percent(total.adjacent, total.waits)} of waits)`,
+    `deadline → wait ${String(total.deadlineContinues)}`,
     "",
     "prompt cache (per turn, cacheRead / (input + cacheRead)):",
   ];

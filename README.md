@@ -111,7 +111,7 @@ pretty_task_bg_run    command: "npm test", wait: true, waitSeconds: 240
 pretty_task_bg_status id: "bg-4xq81"
 pretty_task_bg_logs   id: "bg-4xq81", follow: true
 pretty_task_bg_grep   id: "bg-4xq81", pattern: "error"
-pretty_task_bg_wait   id: "bg-4xq81", timeoutSeconds: 120
+pretty_task_bg_wait   ids: ["bg-4xq81"], timeoutSeconds: 120
 pretty_task_bg_kill   id: "bg-4xq81"
 
 pretty_task_loop_create schedule: "10m", prompt: "Check the deploy and report drift."
@@ -174,7 +174,7 @@ Two skills ship with the package and are offered by name: `pretty-task-unattende
 | `pretty_task_bg_status` | Status, elapsed time, working directory, kill reason |
 | `pretty_task_bg_logs` | The output tail, or `follow` for only what arrived since the last read |
 | `pretty_task_bg_grep` | Matching lines of the whole output file |
-| `pretty_task_bg_wait` | Wait for a task to end, up to 600 seconds |
+| `pretty_task_bg_wait` | Wait for one or more tasks (`ids`, `mode: "all" \| "any"`) up to 600 seconds and return the final view and output tail of each |
 | `pretty_task_bg_kill` | Stop the task and every process it started |
 | `pretty_task_loop_create` | A schedule: an interval, a cron expression, or a command that runs on it |
 | `pretty_task_loop_list` | The loops, or one loop's fires and the tool calls of each iteration |

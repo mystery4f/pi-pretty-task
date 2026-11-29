@@ -230,7 +230,7 @@ describe("the wait bound", () => {
 
   it("rejects a wait outside the bound", () => {
     for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, MAX_WAIT_SECONDS + 1]) {
-      expect(() => parseWaitSeconds(bad)).toThrow(/no larger than 600/);
+      expect(() => parseWaitSeconds(bad)).toThrow(/no larger than 600.*slices of at most 600/);
     }
   });
 });
@@ -246,7 +246,7 @@ describe("the follow window", () => {
 
   it("rejects a follow window outside the bound", () => {
     for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, MAX_FOLLOW_SECONDS + 1]) {
-      expect(() => parseFollowSeconds(bad)).toThrow(/no larger than 60/);
+      expect(() => parseFollowSeconds(bad)).toThrow(/no larger than 60.*slices of at most 60/);
     }
   });
 });

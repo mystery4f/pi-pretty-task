@@ -170,3 +170,6 @@
 ## [2026-11-28T14:51:09.214Z] observe
 - slug: "obs-2026-11-28-pi-plugin", title: "pi-plugin 六相链补入发版、四层配置与设置页的实测规则", relevance: "high"
 
+## [2026-11-29T07:33:28.636Z] observe
+- slug: "obs-2026-11-29-bg-wait-singular-id-removed-after-measuring-and-proving-pi-s", title: "bg_wait singular id removed after measuring and proving pi-schema passthrough", relevance: "high"
+

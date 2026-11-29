@@ -64,6 +64,7 @@ describe("the run-choice guidelines", () => {
       "Wait inside the call only when all four hold: the command ends by itself, its result is what the next step needs, it should finish within 600 seconds, and you have nothing else to do meanwhile — then pass `wait: true` and `waitSeconds` (expected seconds plus 60, at most 600).",
       "Leave `wait` off when the result is not needed yet, when the command may run past 600 seconds, or when its duration cannot be estimated; a task id is enough and the answer returns the same second.",
       "Spend no task on work that ends in a few seconds: use `bash`. A command that never ends (a dev server, a watcher) is started once in the background and read with `pretty_task_bg_logs follow`; `tail -f` is never started as a task.",
+      "When several commands must run one after another and each step depends on the previous one succeeding (exit 0), queue the follow-up commands with `after` instead of waiting between them to start the next step by hand.",
     ]);
     expect(WAIT_CHOICE_GUIDELINES).toEqual([
       "Never `pretty_task_bg_wait` the task your previous `pretty_task_bg_run` started: when its result is what you need, wait inside that run with `wait: true` and `waitSeconds`.",

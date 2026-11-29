@@ -8,6 +8,7 @@
 
 import { mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { validateToolArguments } from "@earendil-works/pi-ai";
 import { Value } from "typebox/value";
 import { afterEach, describe, expect, it } from "vitest";
 import { sessionTaskDirectory, taskRecordPath } from "../../src/tasks/base/runtime-state.js";
@@ -30,6 +31,14 @@ interface TaskDetails {
   cwd: string;
   outputPath: string;
   killReason?: string;
+}
+
+/** One entry of a wait answer's `details.tasks`. */
+interface WaitedTaskDetails extends TaskDetails {
+  waited: boolean;
+  cancelled: boolean;
+  lines?: number;
+  truncated?: boolean;
 }
 
 const cleanup: Array<() => Promise<void>> = [];
@@ -66,6 +75,15 @@ async function waitForEnd(harness: Harness, id: string): Promise<TaskDetails> {
     return (status.details as TaskDetails).status !== "running";
   });
   return (await harness.call("pretty_task_bg_status", { id })).details as TaskDetails;
+}
+
+/** The one task a wait for a single id answered with: `details.tasks` holds that entry. */
+function waitedTask(result: Awaited<ReturnType<Harness["call"]>>): WaitedTaskDetails {
+  const { tasks } = result.details as { tasks: WaitedTaskDetails[] };
+  expect(tasks).toHaveLength(1);
+  const only = tasks[0];
+  if (only === undefined) throw new Error("pretty_task_bg_wait returned no task");
+  return only;
 }
 
 describe("pretty_task_bg_run", () => {
@@ -558,16 +576,85 @@ describe("pretty_task_bg_wait", () => {
     const task = await startRunning(harness, command, "short wait job");
 
     const started = Date.now();
-    const result = await harness.call("pretty_task_bg_wait", { id: task.id, timeoutSeconds: 15 });
+    const result = await harness.call("pretty_task_bg_wait", {
+      ids: [task.id],
+      timeoutSeconds: 15,
+    });
     const elapsed = Date.now() - started;
-    const details = result.details as TaskDetails & { waited: boolean };
+    const details = waitedTask(result);
 
     // The answer is the record after the end, not whatever was true at the start.
     expect(details.status).toBe("completed");
     expect(details.exitCode).toBe(0);
     expect(details.waited).toBe(true);
     expect(elapsed).toBeLessThan(3000);
-    expect(resultText(result)).toContain("completed");
+    const text = resultText(result);
+    expect(text).toContain("completed");
+    expect(text).toContain("done");
+    expect(text).toContain(`Read the whole file with pretty_task_bg_logs id=${task.id}.`);
+    expect(details.lines).toBe(1);
+    expect(details.truncated).toBe(false);
+  });
+
+  it("refuses a stray id exactly as pi hands it over, and points at ids", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const command = await writeScript(dir.path, "quick.js", "process.stdout.write('quick\\n');\n");
+    const harness = createHarness({ cwd: dir.path, sessionId: "session-wait-stray-id" });
+    const task = await startRunning(harness, command, "quick job");
+
+    // The arguments pi validates against the registered schema: an undeclared
+    // property is not rejected there, so `id` arrives at the tool untouched.
+    const validated = validateToolArguments(
+      {
+        name: "pretty_task_bg_wait",
+        description: "",
+        parameters: harness.toolParameters("pretty_task_bg_wait"),
+      },
+      { type: "toolCall", id: "stray-id", name: "pretty_task_bg_wait", arguments: { id: task.id } },
+    );
+
+    const result = await harness.call("pretty_task_bg_wait", validated);
+    const text = resultText(result);
+    expect(text).toContain("pretty_task_bg_wait takes ids, not id");
+    expect(text).toContain(`ids: ["${task.id}"]`);
+    expect(text).toContain("Nothing was waited for.");
+  });
+
+  it("reports empty output and truncates tails past 200 lines when the task ends", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const silentCmd = await writeScript(dir.path, "silent-wait.js", "process.exit(0);\n");
+    const longCmd = await writeScript(
+      dir.path,
+      "long-wait.js",
+      [
+        "for (let i = 1; i <= 250; i += 1) process.stdout.write('line-' + String(i) + '\\n');",
+        "process.exit(0);",
+        "",
+      ].join("\n"),
+    );
+    const harness = createHarness({ cwd: dir.path, sessionId: "session-wait-tails" });
+    const silentTask = await startRunning(harness, silentCmd, "silent wait job");
+    const silentResult = await harness.call("pretty_task_bg_wait", {
+      ids: [silentTask.id],
+      timeoutSeconds: 15,
+    });
+    expect(resultText(silentResult)).toContain("(the command wrote no output)");
+    expect(waitedTask(silentResult).lines).toBe(0);
+    expect(waitedTask(silentResult).truncated).toBe(false);
+
+    const longTask = await startRunning(harness, longCmd, "long output wait job");
+    const longResult = await harness.call("pretty_task_bg_wait", {
+      ids: [longTask.id],
+      timeoutSeconds: 15,
+    });
+    const longText = resultText(longResult);
+    expect(longText).toContain("(showing the last 200 lines; the output file holds the rest)");
+    expect(longText).toContain("line-250");
+    expect(longText).not.toContain("line-1\n");
+    expect(waitedTask(longResult).lines).toBe(200);
+    expect(waitedTask(longResult).truncated).toBe(true);
   });
 
   it("wakes every wait on the same end", async () => {
@@ -582,12 +669,12 @@ describe("pretty_task_bg_wait", () => {
     const task = await startRunning(harness, command, "shared wait job");
 
     const results = await Promise.all([
-      harness.call("pretty_task_bg_wait", { id: task.id, timeoutSeconds: 15 }),
-      harness.call("pretty_task_bg_wait", { id: task.id, timeoutSeconds: 15 }),
+      harness.call("pretty_task_bg_wait", { ids: [task.id], timeoutSeconds: 15 }),
+      harness.call("pretty_task_bg_wait", { ids: [task.id], timeoutSeconds: 15 }),
     ]);
 
     for (const result of results) {
-      const details = result.details as TaskDetails & { waited: boolean };
+      const details = waitedTask(result);
       expect(details.status).toBe("completed");
       expect(details.exitCode).toBe(0);
       expect(details.waited).toBe(true);
@@ -602,9 +689,12 @@ describe("pretty_task_bg_wait", () => {
     const task = await startRunning(harness, command, "long wait job");
 
     const started = Date.now();
-    const result = await harness.call("pretty_task_bg_wait", { id: task.id, timeoutSeconds: 0.3 });
+    const result = await harness.call("pretty_task_bg_wait", {
+      ids: [task.id],
+      timeoutSeconds: 0.3,
+    });
     const elapsed = Date.now() - started;
-    const details = result.details as TaskDetails & { waited: boolean };
+    const details = waitedTask(result);
 
     // A deadline is an answer: the same view pretty_task_bg_status gives, plus `waited`.
     expect(details.status).toBe("running");
@@ -612,6 +702,7 @@ describe("pretty_task_bg_wait", () => {
     expect(elapsed).toBeGreaterThanOrEqual(250);
     expect(elapsed).toBeLessThan(10_000);
     expect(resultText(result)).toContain("did not finish");
+    expect(resultText(result)).not.toContain("Read the whole file with pretty_task_bg_logs");
   });
 
   it("ends an interrupted wait at once and leaves the task running", async () => {
@@ -625,7 +716,7 @@ describe("pretty_task_bg_wait", () => {
     const started = Date.now();
     const pending = harness.call(
       "pretty_task_bg_wait",
-      { id: task.id, timeoutSeconds: 60 },
+      { ids: [task.id], timeoutSeconds: 60 },
       undefined,
       controller.signal,
     );
@@ -634,13 +725,14 @@ describe("pretty_task_bg_wait", () => {
     setTimeout(() => controller.abort(), 200);
     const result = await pending;
     const elapsed = Date.now() - started;
-    const details = result.details as TaskDetails & { waited: boolean; cancelled: boolean };
+    const details = waitedTask(result);
 
     expect(details.cancelled).toBe(true);
     expect(details.waited).toBe(false);
     expect(details.status).toBe("running");
     expect(elapsed).toBeLessThan(10_000);
     expect(resultText(result)).toContain("was cancelled");
+    expect(resultText(result)).not.toContain("Read the whole file with pretty_task_bg_logs");
 
     // Cancelling the watch is not a kill: the command is still there to read,
     // and stopping it stays with pretty_task_bg_kill.
@@ -653,11 +745,11 @@ describe("pretty_task_bg_wait", () => {
     const startedAgain = Date.now();
     const second = await harness.call(
       "pretty_task_bg_wait",
-      { id: task.id, timeoutSeconds: 60 },
+      { ids: [task.id], timeoutSeconds: 60 },
       undefined,
       already.signal,
     );
-    expect((second.details as TaskDetails & { cancelled: boolean }).cancelled).toBe(true);
+    expect(waitedTask(second).cancelled).toBe(true);
     expect(Date.now() - startedAgain).toBeLessThan(1000);
 
     await harness.call("pretty_task_bg_kill", { id: task.id });
@@ -676,9 +768,12 @@ describe("pretty_task_bg_wait", () => {
     await waitForEnd(harness, task.id);
 
     const started = Date.now();
-    const result = await harness.call("pretty_task_bg_wait", { id: task.id, timeoutSeconds: 600 });
+    const result = await harness.call("pretty_task_bg_wait", {
+      ids: [task.id],
+      timeoutSeconds: 600,
+    });
     const elapsed = Date.now() - started;
-    const details = result.details as TaskDetails & { waited: boolean };
+    const details = waitedTask(result);
 
     expect(details.status).toBe("failed");
     expect(details.exitCode).toBe(4);
@@ -692,13 +787,170 @@ describe("pretty_task_bg_wait", () => {
     const harness = createHarness({ cwd: dir.path, sessionId: "session-wait-bad" });
 
     const tooLong = resultText(
-      await harness.call("pretty_task_bg_wait", { id: "b-whatever", timeoutSeconds: 601 }),
+      await harness.call("pretty_task_bg_wait", { ids: ["b-whatever"], timeoutSeconds: 601 }),
     );
     expect(tooLong).toContain("no larger than 600");
     expect(tooLong).toContain("Nothing was waited for");
 
-    const unknown = resultText(await harness.call("pretty_task_bg_wait", { id: "b-unknown" }));
+    const unknown = resultText(await harness.call("pretty_task_bg_wait", { ids: ["b-unknown"] }));
     expect(unknown).toContain("No background task with id b-unknown in this session.");
+    const stray = resultText(
+      await harness.call("pretty_task_bg_wait", { id: "bg-1", ids: ["bg-1"] }),
+    );
+    expect(stray).toContain('pretty_task_bg_wait takes ids, not id: pass ids: ["bg-1"]');
+    expect(stray).toContain("Nothing was waited for");
+  });
+
+  it("waits for several tasks with mode=all, or returns on the first with mode=any without leaking waiters", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const fastA = await writeScript(
+      dir.path,
+      "fast-a.js",
+      "setTimeout(() => { process.stdout.write('alpha-done\\n'); process.exit(0); }, 120);\n",
+    );
+    const fastB = await writeScript(
+      dir.path,
+      "fast-b.js",
+      "setTimeout(() => { process.stdout.write('beta-done\\n'); process.exit(0); }, 260);\n",
+    );
+    const slow = await writeScript(
+      dir.path,
+      "slow-c.js",
+      "process.stdout.write('still-going\\n');\nsetInterval(() => {}, 1000);\n",
+    );
+
+    const sessions = new TaskSessions();
+    const store = new ProcessTasks({ sessions });
+    const chains = new ChainTasks({ sessions, processes: () => store });
+    const tools = processTaskTools(store, chains, new Map());
+    const runTool = tools.find((tool) => tool.name === "pretty_task_bg_run");
+    const waitTool = tools.find((tool) => tool.name === "pretty_task_bg_wait");
+    const killTool = tools.find((tool) => tool.name === "pretty_task_bg_kill");
+    if (runTool === undefined || waitTool === undefined || killTool === undefined) {
+      throw new Error("process task tools missing");
+    }
+    const scope = { cwd: dir.path, sessionId: "session-wait-many" };
+    const ctx = {
+      cwd: dir.path,
+      sessionManager: { getSessionId: () => scope.sessionId },
+    } as unknown as Parameters<typeof waitTool.execute>[4];
+
+    const runOne = async (command: string, name: string): Promise<TaskDetails> => {
+      const started = await runTool.execute("c-run", { command, name }, undefined, undefined, ctx);
+      return started.details as TaskDetails;
+    };
+
+    const a = await runOne(fastA, "alpha");
+    const b = await runOne(fastB, "beta");
+    const allResult = await waitTool.execute(
+      "c-wait-all",
+      { ids: [a.id, b.id], timeoutSeconds: 15 },
+      undefined,
+      undefined,
+      ctx,
+    );
+    const allDetails = allResult.details as {
+      mode: string;
+      waited: boolean;
+      cancelled: boolean;
+      tasks: Array<TaskDetails & { waited: boolean; lines?: number }>;
+    };
+    expect(allDetails.mode).toBe("all");
+    expect(allDetails.waited).toBe(true);
+    expect(allDetails.cancelled).toBe(false);
+    expect(allDetails.tasks.map((item) => item.status)).toEqual(["completed", "completed"]);
+    expect(resultText(allResult)).toContain("alpha-done");
+    expect(resultText(allResult)).toContain("beta-done");
+    expect(await store.waiterCount(scope)).toBe(0);
+
+    // mode="any": fastC finishes while slowD stays running; no waiter may remain on slowD.
+    const c = await runOne(fastA, "gamma");
+    const d = await runOne(slow, "delta");
+    trackPid(d);
+    const anyResult = await waitTool.execute(
+      "c-wait-any",
+      { ids: [c.id, d.id], mode: "any", timeoutSeconds: 15 },
+      undefined,
+      undefined,
+      ctx,
+    );
+    const anyDetails = anyResult.details as {
+      mode: string;
+      waited: boolean;
+      firstEndedId?: string;
+      tasks: Array<TaskDetails & { waited: boolean }>;
+    };
+    expect(anyDetails.mode).toBe("any");
+    expect(anyDetails.waited).toBe(true);
+    expect(anyDetails.firstEndedId).toBe(c.id);
+    expect(anyDetails.tasks[0]?.waited).toBe(true);
+    expect(anyDetails.tasks[1]?.waited).toBe(false);
+    expect(resultText(anyResult)).toContain("alpha-done");
+    expect(await store.waiterCount(scope)).toBe(0);
+
+    // Partial timeout under mode="all": c is already done, d is still running.
+    const partialResult = await waitTool.execute(
+      "c-wait-partial",
+      { ids: [c.id, d.id], mode: "all", timeoutSeconds: 0.25 },
+      undefined,
+      undefined,
+      ctx,
+    );
+    const partialDetails = partialResult.details as {
+      waited: boolean;
+      tasks: Array<TaskDetails & { waited: boolean }>;
+    };
+    expect(partialDetails.waited).toBe(false);
+    expect(partialDetails.tasks[0]?.waited).toBe(true);
+    expect(partialDetails.tasks[1]?.waited).toBe(false);
+    expect(await store.waiterCount(scope)).toBe(0);
+
+    // Esc cancellation on running tasks releases every listener immediately.
+    const e = await runOne(slow, "epsilon");
+    trackPid(e);
+    const abort = new AbortController();
+    setTimeout(() => abort.abort(), 120);
+    const abortedResult = await waitTool.execute(
+      "c-wait-abort",
+      { ids: [d.id, e.id], mode: "all", timeoutSeconds: 30 },
+      abort.signal,
+      undefined,
+      ctx,
+    );
+    const abortedDetails = abortedResult.details as {
+      waited: boolean;
+      cancelled: boolean;
+    };
+    expect(abortedDetails.waited).toBe(false);
+    expect(abortedDetails.cancelled).toBe(true);
+    expect(await store.waiterCount(scope)).toBe(0);
+
+    // Passing a chain id inside ids is rejected and points to pretty_task_bg_status.
+    const queued = await runTool.execute(
+      "c-chain",
+      { command: fastA, name: "chained", after: d.id },
+      undefined,
+      undefined,
+      ctx,
+    );
+    const chainId = (queued.details as { chainId: string }).chainId;
+    const chainRefusal = resultText(
+      await waitTool.execute(
+        "c-wait-chain",
+        { ids: [d.id, chainId], timeoutSeconds: 5 },
+        undefined,
+        undefined,
+        ctx,
+      ),
+    );
+    expect(chainRefusal).toContain(
+      `Task ${chainId} is a chain; wait for its step instead. pretty_task_bg_status id=${chainId} names the step at the cursor.`,
+    );
+    expect(await store.waiterCount(scope)).toBe(0);
+
+    await killTool.execute("c-kill-d", { id: d.id }, undefined, undefined, ctx);
+    await killTool.execute("c-kill-e", { id: e.id }, undefined, undefined, ctx);
   });
 });
 
@@ -889,7 +1141,9 @@ describe("queued steps", () => {
     // The second launch finds a step that is no longer waiting, so it does nothing.
     expect(await tasks.launch(shared, step.id)).toBeUndefined();
 
-    const ended = await tasks.wait(scope, step.id, 15_000);
+    const waitedMany = await tasks.waitMany(scope, [step.id], 15_000);
+    expect(waitedMany.ok).toBe(true);
+    const ended = waitedMany.ok ? waitedMany.results[0] : undefined;
     expect(ended?.waited).toBe(true);
     expect(ended?.view.task.status).toBe("completed");
     expect(ended?.view.task.exitCode).toBe(0);
@@ -923,7 +1177,9 @@ describe("queued steps", () => {
     // record before this promise settles, and either way the step ends.
     expect(await tasks.launch(shared, step.id)).toBeDefined();
 
-    const ended = await tasks.wait(scope, step.id, 15_000);
+    const waitedMany = await tasks.waitMany(scope, [step.id], 15_000);
+    expect(waitedMany.ok).toBe(true);
+    const ended = waitedMany.ok ? waitedMany.results[0] : undefined;
     expect(ended?.view.task.status).toBe("failed");
     expect(ended?.view.task.error).toBeTruthy();
   });

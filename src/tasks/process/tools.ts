@@ -34,6 +34,8 @@ import type {
 
 import { detachedNotice } from "./foreground.js";
 import {
+  MAX_FOLLOW_SECONDS,
+  MAX_WAIT_SECONDS,
   parseFollowSeconds,
   parseHoldSeconds,
   parseTimeoutSeconds,
@@ -46,6 +48,7 @@ import type {
   StopTaskResult,
   TaskScope,
   WaitTaskResult,
+  WaitTasksMode,
 } from "./process-tasks.js";
 import type { CommandTemplate } from "./templates.js";
 
@@ -64,6 +67,7 @@ export const RUN_CHOICE_GUIDELINES = [
   "Wait inside the call only when all four hold: the command ends by itself, its result is what the next step needs, it should finish within 600 seconds, and you have nothing else to do meanwhile — then pass `wait: true` and `waitSeconds` (expected seconds plus 60, at most 600).",
   "Leave `wait` off when the result is not needed yet, when the command may run past 600 seconds, or when its duration cannot be estimated; a task id is enough and the answer returns the same second.",
   "Spend no task on work that ends in a few seconds: use `bash`. A command that never ends (a dev server, a watcher) is started once in the background and read with `pretty_task_bg_logs follow`; `tail -f` is never started as a task.",
+  "When several commands must run one after another and each step depends on the previous one succeeding (exit 0), queue the follow-up commands with `after` instead of waiting between them to start the next step by hand.",
 ];
 /** The other half of the rule: which existing task a wait is for. */
 export const WAIT_CHOICE_GUIDELINES = [
@@ -166,6 +170,8 @@ const LogsParameters = Type.Object({
   ),
   timeoutSeconds: Type.Optional(
     Type.Number({
+      minimum: 1,
+      maximum: MAX_FOLLOW_SECONDS,
       description:
         "With `follow`, how long to wait for new bytes before answering an empty delta. Defaults to 10 seconds; the longest single read is 60.",
     }),
@@ -179,10 +185,27 @@ const KillParameters = Type.Object({
   }),
 });
 
+const MAX_WAIT_IDS = 20;
+
 const WaitParameters = Type.Object({
-  id: Type.String({ description: "Task id to wait for." }),
+  ids: Type.Optional(
+    Type.Array(Type.String(), {
+      minItems: 1,
+      maxItems: MAX_WAIT_IDS,
+      description:
+        'Task ids to wait for together under one shared timeout (1–20 ids); one id is ids: ["bg-123ab"].',
+    }),
+  ),
+  mode: Type.Optional(
+    Type.Union([Type.Literal("all"), Type.Literal("any")], {
+      description:
+        "With `ids`, whether to wait until `all` tasks end (default) or return as soon as `any` one task ends.",
+    }),
+  ),
   timeoutSeconds: Type.Optional(
     Type.Number({
+      minimum: 1,
+      maximum: MAX_WAIT_SECONDS,
       description:
         "How long to wait before returning the still-running task. Defaults to 60 seconds and is capped at 600. A timeout is not an error.",
     }),
@@ -298,10 +321,15 @@ function blockedVerdict(view: ProcessTaskView): string {
  * The tail a blocking call answers with. A task that wrote nothing answers with
  * an empty tail, not an error: the record above it already says why.
  */
-async function blockedTail(tasks: ProcessTasks, scope: TaskScope, id: string): Promise<OutputTail> {
+async function blockedTail(
+  tasks: ProcessTasks,
+  scope: TaskScope,
+  id: string,
+  maxBytes = BLOCKED_OUTPUT_BYTES,
+): Promise<OutputTail> {
   const found = await tasks.logs(scope, id, {
     lines: BLOCKED_OUTPUT_LINES,
-    maxBytes: BLOCKED_OUTPUT_BYTES,
+    maxBytes,
   });
   return found?.tail ?? { text: "", lines: 0, truncated: false };
 }
@@ -512,6 +540,29 @@ function waitHeadline(id: string, result: WaitTaskResult): string {
     return `The wait for ${id} (${view.task.name}) was cancelled; the task is still ${view.task.status} and was left running. Read it with pretty_task_bg_status id=${id}.`;
   }
   return `Background task ${id} (${view.task.name}) is still running after ${formatDuration(view.elapsedMs)}; it did not finish within the wait.`;
+}
+
+/** Summary line for a multi-task wait (`ids`, ADR-0030). */
+function waitManyHeadline(
+  ids: readonly string[],
+  mode: WaitTasksMode,
+  results: readonly WaitTaskResult[],
+  waited: boolean,
+  cancelled: boolean,
+  firstEndedId: string | undefined,
+): string {
+  const ended = results.filter((item) => item.waited).length;
+  const total = results.length;
+  if (cancelled) {
+    return `The wait for ${String(total)} tasks (${ids.join(", ")}) was cancelled; ${String(ended)}/${String(total)} ended and any still-running tasks were left running.`;
+  }
+  if (waited) {
+    if (mode === "any") {
+      return `Wait (mode=any) for ${String(total)} tasks finished when ${firstEndedId ?? ids[0] ?? ""} ended (${String(ended)}/${String(total)} ended).`;
+    }
+    return `All ${String(total)} background tasks (${ids.join(", ")}) ended.`;
+  }
+  return `Wait (mode=${mode}) for ${String(total)} tasks (${ids.join(", ")}) did not finish within the wait (${String(ended)}/${String(total)} ended).`;
 }
 
 /** The first line of a chain stop, one wording per outcome. */
@@ -971,16 +1022,18 @@ export function processTaskTools(
     name: "pretty_task_bg_wait",
     label: "Wait for a background task",
     description:
-      "Wait for a background task to end, then return its final view. A timeout is not an error: it returns the running view with waited: false. Cancelling the call (Esc) ends the wait at once and leaves the task running. Wait only for a task started earlier and left running; the task your previous `pretty_task_bg_run` started should have been waited for inside that call.",
+      'Wait for one or more background tasks (`ids`, with `mode: "all" | "any"`) to end under one shared timeout, then return the final view and output tail of every task that finished. A timeout is not an error: it returns the running view with waited: false. Cancelling the call (Esc) ends the wait at once and leaves the tasks running. Wait only for tasks started earlier and left running; the task your previous `pretty_task_bg_run` started should have been waited for inside that call.',
     parameters: WaitParameters,
     promptGuidelines: [...WAIT_CHOICE_GUIDELINES],
     // The abort signal is honoured: an Esc must release the turn instead of
     // holding it until the deadline. The task itself is never touched.
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
-      const id = params.id.trim();
-      if (id.length === 0) {
+      // pi validates arguments without `additionalProperties: false`, so a model
+      // that still sends the removed `id` arrives here with it untouched. Refuse
+      // it by name instead of waiting for nothing (ADR-0030, revision 2026-11-29).
+      if ("id" in params) {
         return text(
-          "Pass the id of the task to wait for; pretty_task_bg_status lists the ids of this session.",
+          `pretty_task_bg_wait takes ids, not id: pass ids: [${JSON.stringify(params.id)}] (one or more task ids). Nothing was waited for.`,
         );
       }
 
@@ -995,32 +1048,90 @@ export function processTaskTools(
       }
 
       const scope = scopeOf(ctx);
-      const result = await tasks.wait(scope, id, timeoutMs, signal);
-      if (result === undefined) {
-        // Waiting on a chain would wait on the wrong thing: its steps come and go.
-        const chain = await chains.get(scope, id);
+
+      const requested = params.ids;
+      if (requested === undefined) {
+        return text(
+          'Pass the task ids to wait for, e.g. ids: ["bg-123ab"]; pretty_task_bg_status lists the ids of this session. Nothing was waited for.',
+        );
+      }
+      if (requested.length === 0 || requested.length > MAX_WAIT_IDS) {
+        return text(
+          `ids must name between 1 and ${String(MAX_WAIT_IDS)} tasks; received ${String(requested.length)}. Nothing was waited for.`,
+        );
+      }
+      const trimmed = requested.map((item) => item.trim());
+      if (trimmed.some((item) => item.length === 0)) {
+        return text(
+          "Pass non-empty task ids in ids; pretty_task_bg_status lists the ids of this session.",
+        );
+      }
+      const ids = [...new Set(trimmed)];
+      const mode: WaitTasksMode = params.mode ?? "all";
+      const outcome = await tasks.waitMany(scope, ids, timeoutMs, mode, signal);
+      if (!outcome.ok) {
+        const chain = await chains.get(scope, outcome.missingId);
         return text(
           chain === undefined
-            ? missing(id)
-            : `Task ${id} is a chain; wait for its step instead. pretty_task_bg_status id=${id} names the step at the cursor.`,
+            ? missing(outcome.missingId)
+            : `Task ${outcome.missingId} is a chain; wait for its step instead. pretty_task_bg_status id=${outcome.missingId} names the step at the cursor.`,
         );
       }
 
-      const { view, waited, cancelled } = result;
-      const headline = waitHeadline(id, result);
-      // The one pattern the rule exists to prevent: collecting the task this
-      // session's own last run started, when that run could have carried the
-      // wait itself (ADR-0028). Another task's wait is not the reader's mistake.
+      const completedCount = outcome.results.filter((item) => item.waited).length;
+      const tailBudget = Math.max(
+        1,
+        Math.floor(BLOCKED_OUTPUT_BYTES / Math.max(1, completedCount)),
+      );
+      const lines = [
+        waitManyHeadline(
+          ids,
+          mode,
+          outcome.results,
+          outcome.waited,
+          outcome.cancelled,
+          outcome.firstEndedId,
+        ),
+      ];
+      const taskEntries = [];
+      for (const item of outcome.results) {
+        const itemId = item.view.task.id;
+        lines.push("", waitHeadline(itemId, item), "", describeTask(item.view));
+        let tail: OutputTail | undefined;
+        if (item.waited) {
+          tail = await blockedTail(tasks, scope, itemId, tailBudget);
+          if (tail.truncated) {
+            lines.push(
+              `(showing the last ${lineCount(tail.lines)}; the output file holds the rest)`,
+            );
+          }
+          lines.push(
+            "",
+            tail.text.length > 0 ? tail.text : "(the command wrote no output)",
+            "",
+            `Read the whole file with pretty_task_bg_logs id=${itemId}.`,
+          );
+        }
+        taskEntries.push({
+          ...taskDetails(item.view),
+          waited: item.waited,
+          cancelled: item.cancelled,
+          ...(tail === undefined ? {} : { lines: tail.lines, truncated: tail.truncated }),
+        });
+      }
       const previous = lastStarted.get(scopeKey(scope));
-      const nudge =
-        previous !== undefined && previous.id === id && !previous.waited
-          ? WAIT_AFTER_RUN_NUDGE
-          : undefined;
-      const lines = [headline, "", describeTask(view)];
-      if (nudge !== undefined) lines.push("", nudge);
+      if (previous !== undefined && !previous.waited && ids.includes(previous.id)) {
+        lines.push("", WAIT_AFTER_RUN_NUDGE);
+      }
       return {
         content: [{ type: "text", text: lines.join("\n") }],
-        details: { ...taskDetails(view), waited, cancelled },
+        details: {
+          mode,
+          waited: outcome.waited,
+          cancelled: outcome.cancelled,
+          ...(outcome.firstEndedId === undefined ? {} : { firstEndedId: outcome.firstEndedId }),
+          tasks: taskEntries,
+        },
       };
     },
   };

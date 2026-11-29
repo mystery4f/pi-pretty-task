@@ -49,7 +49,7 @@ describe("pretty_task_bg_wait", () => {
     const harness = await setup();
     const id = await start(harness);
 
-    const text = resultText(await harness.call("pretty_task_bg_wait", { id }));
+    const text = resultText(await harness.call("pretty_task_bg_wait", { ids: [id] }));
     expect(text).toContain(WAIT_AFTER_RUN_NUDGE);
     // Last, so it reads as a note on the answer rather than part of the status.
     expect(text.trimEnd().endsWith(WAIT_AFTER_RUN_NUDGE)).toBe(true);
@@ -63,7 +63,7 @@ describe("pretty_task_bg_wait", () => {
     });
     const id = (result.details as Started).id;
 
-    const text = resultText(await harness.call("pretty_task_bg_wait", { id }));
+    const text = resultText(await harness.call("pretty_task_bg_wait", { ids: [id] }));
     expect(text).not.toContain(WAIT_AFTER_RUN_NUDGE);
   });
 
@@ -73,7 +73,7 @@ describe("pretty_task_bg_wait", () => {
     const second = await start(harness);
     expect(second).not.toBe(first);
 
-    const text = resultText(await harness.call("pretty_task_bg_wait", { id: first }));
+    const text = resultText(await harness.call("pretty_task_bg_wait", { ids: [first] }));
     expect(text).not.toContain(WAIT_AFTER_RUN_NUDGE);
   });
 });

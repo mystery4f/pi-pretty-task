@@ -19,7 +19,7 @@
 每次起命令之前先归一次类，只有四种结局，各自对应一个工具形态：
 
 - **会自己结束 + 结果就是下一步的前提 + 预计 ≤600 秒 + 此刻没有别的活可干**：四条全中才 `pretty_task_bg_run` 带 `wait: true`，并且必须带 `waitSeconds`（预计秒数 + 60，上限 600）。没有 `waitSeconds` 的阻塞等待没有边界，调用方的耐心只剩 Esc——而 `waitSeconds` 到点只结束等待、不动任务，是最便宜的一条退路（ADR-0027）。
-- **会自己结束，但结果现在不用，或预计超过 600 秒，或估不出时长，或手上有别的活可以先干**：真后台，不带 `wait`。最后一支是这条规则的重点：等的收益是省一个来回，代价是把这一轮钉死在这个命令上；只要还有别的活能在它跑着的时候干，钉死就是净亏。先干那件活，结果回头用 `pretty_task_bg_logs` / `pretty_task_bg_grep` / 对更早起任务的 `pretty_task_bg_wait` 取——这一格是 `bg_wait` 唯一合法的用法，等的是更早起的任务，不是刚起的。
+- **会自己结束，但结果现在不用，或预计超过 600 秒，或估不出时长，或手上有别的活可以先干**：真后台，不带 `wait`。最后一支是这条规则的重点：等的收益是省一个来回，代价是把这一轮钉死在这个命令上；只要还有别的活能在它跑着的时候干，钉死就是净亏。先干那件活，结果回头用 `pretty_task_bg_logs` / `pretty_task_bg_grep` / 对更早起任务的 `pretty_task_bg_wait` 取——这一格是 `bg_wait` 唯一合法的用法，等的是更早起的任务，不是刚起的；且 `bg_wait` 等到任务结束（`waited: true`）时同样通过 `blockedTail`（200 行 / 16 KiB）一并带回输出尾部，无需再多花一轮调 `bg_logs`。
 - **几秒内结束**：普通 `bash`。给一次 `ls` 造一条 Task 记录是纯开销，返回的 task id 还得再查一次。
 - **永不结束**（dev server、watcher、`tail -f`）：起一次后台，之后用 `pretty_task_bg_logs follow` 看增量。绝不把 `tail -f` 当任务起——任务自己不会结束，等它等于把一次调用挂在永不到来的事件上。
 
@@ -27,7 +27,7 @@
 
 ### 落点：`promptGuidelines`，不是配置文件
 
-规则以编译期常量写进两个工具的 `ToolDefinition.promptGuidelines`（`pretty_task_bg_run` 三段、`pretty_task_bg_wait` 一段），pi 把它们拼进系统提示词的 Guidelines 段（`buildRules(selectedTools, toolGuidelines, promptGuidelines)`）。装好插件，规则就在每一次请求里，不需要任何配置。
+规则以编译期常量写进两个工具的 `ToolDefinition.promptGuidelines`（`pretty_task_bg_run` 五段、`pretty_task_bg_wait` 一段），pi 把它们拼进系统提示词的 Guidelines 段（`buildRules(selectedTools, toolGuidelines, promptGuidelines)`）。装好插件，规则就在每一次请求里，不需要任何配置。
 
 选这条接缝是因为它是 pi 的既有接口，也因为缓存：
 
@@ -46,7 +46,7 @@
 证据来自会话记录和仓库里的脚本，不来自印象。`scripts/wait-stats.mjs` 复现两个数：
 
 - `wait: true` 占 run 的比例；
-- run → wait 相邻率：同一会话工具调用序列里，`bg_wait` 的上一个调用是 `bg_run` 的次数，占 run 的比例。紧邻定义就是这个，别的都不算。
+- run → wait 相邻率：同一会话工具调用序列里，`bg_wait` 的上一个调用是**未带 `wait: true` 的** `bg_run` 的次数，占 run 的比例；若上一条是带 `wait: true` 的 `bg_run`（因 `waitSeconds` 到点后继续等），单独计入 `deadlineContinues`，不算违规。
 
 同一脚本顺带按轮打印 `cacheRead / (input + cacheRead)`，用来确认注入没有把缓存打穿：规则的文字是常量，所以只有每个会话的第一轮应当 miss。
 

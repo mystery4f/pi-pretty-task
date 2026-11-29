@@ -284,7 +284,7 @@ describe("pretty_task_bg_run after", () => {
     expect(logs).toContain(`Task ${chainId} is a chain`);
     expect(logs).toContain(first.id);
     const wait = resultText(
-      await harness.call("pretty_task_bg_wait", { id: chainId, timeoutSeconds: 1 }),
+      await harness.call("pretty_task_bg_wait", { ids: [chainId], timeoutSeconds: 1 }),
     );
     expect(wait).toContain(`Task ${chainId} is a chain`);
     // The step's own output is still reachable by its own id.

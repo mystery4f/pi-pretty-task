@@ -165,6 +165,28 @@ export interface WaitTaskResult {
    */
   cancelled: boolean;
 }
+
+/** Whether a multi-task wait holds until every named task ends or returns on the first end (ADR-0030). */
+export type WaitTasksMode = "all" | "any";
+
+/**
+ * How a multi-task wait answered (ADR-0030). Either `missingId` names the first id
+ * in the list that is not a process task of this session, or `results` holds one
+ * entry per requested id in request order.
+ */
+export type WaitManyTasksResult =
+  | { readonly ok: false; readonly missingId: string }
+  | {
+      readonly ok: true;
+      readonly mode: WaitTasksMode;
+      readonly results: readonly WaitTaskResult[];
+      /** True when the mode's completion condition (`all` or `any`) was met. */
+      readonly waited: boolean;
+      /** True when the caller aborted the wait. */
+      readonly cancelled: boolean;
+      /** Under `mode: "any"`, the first task id that ended (when `waited` is true). */
+      readonly firstEndedId?: string;
+    };
 /**
  * The fact that ended a wait. Not an error, and not the task's status: a wait can
  * end because the task ended, because a deadline passed, because the caller pressed
@@ -851,48 +873,108 @@ export class ProcessTasks {
   }
 
   /**
-   * Wait for one task to end, for `timeoutMs` to pass, or for `signal` to abort.
-   * Undefined means the session has no such task. The deadline is an answer, not
-   * an error: the view is whatever the record says then, and `waited` says which
-   * happened. An aborted wait answers at once and leaves the task running.
+   * Wait for several tasks under one shared deadline (ADR-0030).
+   *
+   * `mode: "all"` holds until every running task in `ids` ends, the deadline passes,
+   * or `signal` aborts. `mode: "any"` returns as soon as any task in `ids` has ended
+   * (immediately if one was already finished) and releases the remaining listeners
+   * through `holdTurn`'s `expose` hook so no waiter or timer outlives the call.
    */
-  async wait(
+  async waitMany(
     scope: TaskScope,
-    id: string,
+    ids: readonly string[],
     timeoutMs: number,
+    mode: WaitTasksMode = "all",
     signal?: AbortSignal,
-  ): Promise<WaitTaskResult | undefined> {
+  ): Promise<WaitManyTasksResult> {
     const session = await this.session(scope);
-    const task = session.tasks.get(id);
-    if (task === undefined || task.kind !== "process") return undefined;
-    // A task nobody supervises has no later end to wait for: history loaded from
-    // disk, and a record another end already settled, answer right away. `waited`
-    // still tells the truth: a record left `running` without a supervisor caught
-    // no end, so it answers false even though the wait returns at once.
-    if (!session.running.has(id)) {
-      return {
-        view: this.view(session, task),
-        waited: task.endedAt !== undefined,
-        cancelled: false,
-      };
+    const uniqueIds = [...new Set(ids)];
+    const tasks: ProcessTask[] = [];
+    for (const id of uniqueIds) {
+      const task = session.tasks.get(id);
+      if (task === undefined || task.kind !== "process") {
+        return { ok: false, missingId: id };
+      }
+      tasks.push(task);
     }
 
-    // Waiting is a listener on the end event, not a poll: `finish` resolves it on
-    // the same tick the record gets its final status, so the wake-up sees the end.
-    // The three ways out — the end, the deadline, the caller's abort — are one
-    // listener in `holdTurn`, which is also where a blocking call's release lands.
-    await this.holdTurn(session, id, {
-      timeoutMs,
-      ...(signal === undefined ? {} : { signal }),
-    });
+    let firstEndedId: string | undefined;
+    if (mode === "any") {
+      const alreadyEnded = tasks.find(
+        (task) => !session.running.has(task.id) && task.endedAt !== undefined,
+      );
+      if (alreadyEnded !== undefined) {
+        firstEndedId = alreadyEnded.id;
+      } else {
+        const runningIds = tasks
+          .filter((task) => session.running.has(task.id))
+          .map((task) => task.id);
+        if (runningIds.length > 0) {
+          const releases: Array<() => boolean> = [];
+          await Promise.all(
+            runningIds.map((id) =>
+              this.holdTurn(session, id, {
+                timeoutMs,
+                ...(signal === undefined ? {} : { signal }),
+                expose: (release) => {
+                  releases.push(release);
+                },
+              }).then((stop) => {
+                if (stop === "ended" && firstEndedId === undefined) {
+                  firstEndedId = id;
+                }
+                for (const release of releases) release();
+              }),
+            ),
+          );
+        }
+      }
+    } else {
+      const runningIds = tasks
+        .filter((task) => session.running.has(task.id))
+        .map((task) => task.id);
+      if (runningIds.length > 0) {
+        await Promise.all(
+          runningIds.map((id) =>
+            this.holdTurn(session, id, {
+              timeoutMs,
+              ...(signal === undefined ? {} : { signal }),
+            }),
+          ),
+        );
+      }
+    }
 
-    // `cancelled` describes the caller's own request, not who won a race: an Esc
-    // that arrived while the end was already on its way is still a cancelled wait.
-    return {
+    const cancelled = signal?.aborted === true;
+    const results: WaitTaskResult[] = tasks.map((task) => ({
       view: this.view(session, task),
       waited: task.endedAt !== undefined,
-      cancelled: signal?.aborted === true,
+      cancelled,
+    }));
+    const firstFinished =
+      mode === "any"
+        ? (firstEndedId ?? results.find((item) => item.waited)?.view.task.id)
+        : undefined;
+    const waited =
+      mode === "any" ? results.some((item) => item.waited) : results.every((item) => item.waited);
+    return {
+      ok: true,
+      mode,
+      results,
+      waited,
+      cancelled,
+      ...(firstFinished === undefined ? {} : { firstEndedId: firstFinished }),
     };
+  }
+
+  /** Active end-waiter count in a session, so tests can verify no listener leaked. */
+  async waiterCount(scope: TaskScope): Promise<number> {
+    const session = await this.session(scope);
+    let total = 0;
+    for (const listeners of session.waiters.values()) {
+      total += listeners.size;
+    }
+    return total;
   }
 
   /**

@@ -1,5 +1,9 @@
 # Wiki Update Log
 
+## 2026-11-29
+
+- **observe**: {"relevance":"high","slug":"obs-2026-11-29-bg-wait-singular-id-removed-after-measuring-and-proving-pi-s","title":"bg_wait singular id removed after measuring and proving pi-schema passthrough"}
+
 ## 2026-11-28
 
 - **observe**: {"relevance":"high","slug":"obs-2026-11-28-pi-plugin","title":"pi-plugin 六相链补入发版、四层配置与设置页的实测规则"}

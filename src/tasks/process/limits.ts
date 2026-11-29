@@ -51,7 +51,7 @@ export function parseWaitSeconds(seconds: number | undefined): number {
   const timeoutMs = Math.round(seconds * 1000);
   if (!Number.isFinite(seconds) || seconds <= 0 || seconds > MAX_WAIT_SECONDS || timeoutMs < 1) {
     throw new RangeError(
-      `timeoutSeconds must be a positive number no larger than ${String(MAX_WAIT_SECONDS)}; received ${String(seconds)}`,
+      `timeoutSeconds must be a positive number no larger than ${String(MAX_WAIT_SECONDS)}; received ${String(seconds)}. Call pretty_task_bg_wait in slices of at most ${String(MAX_WAIT_SECONDS)} seconds when a task needs longer.`,
     );
   }
   return timeoutMs;
@@ -87,7 +87,7 @@ export function parseFollowSeconds(seconds: number | undefined): number {
   const windowMs = Math.round(seconds * 1000);
   if (!Number.isFinite(seconds) || seconds <= 0 || seconds > MAX_FOLLOW_SECONDS || windowMs < 1) {
     throw new RangeError(
-      `timeoutSeconds must be a positive number no larger than ${String(MAX_FOLLOW_SECONDS)}; received ${String(seconds)}`,
+      `timeoutSeconds must be a positive number no larger than ${String(MAX_FOLLOW_SECONDS)}; received ${String(seconds)}. Poll pretty_task_bg_logs with follow in slices of at most ${String(MAX_FOLLOW_SECONDS)} seconds.`,
     );
   }
   return windowMs;

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-11-28T14:51:09.267Z",
+  "last_updated": "2026-11-29T07:33:28.664Z",
   "pages": {
     "sources/adr-dated-status-and-index-guard": {
       "type": "source",
@@ -487,6 +487,25 @@
       "created": "2026-11-28",
       "updated": "2026-11-28"
     },
+    "sources/obs-2026-11-29-bg-wait-singular-id-removed-after-measuring-and-proving-pi-s": {
+      "type": "source",
+      "title": "Observation: bg_wait singular id removed after measuring and proving pi-schema passthrough",
+      "tags": [
+        "pi-pretty-task",
+        "bg_wait",
+        "ids",
+        "pi-schema",
+        "validation",
+        "adr-0030"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-11-29-bg-wait-singular-id-removed-after-measuring-and-proving-pi-s",
+      "relevance": "high",
+      "observed_at": "2026-11-29T07:33:28.630Z",
+      "source_context": "pi-pretty-task: executing the approved id-removal prompt after Slice C",
+      "created": "2026-11-29",
+      "updated": "2026-11-29"
+    },
     "sources/pi-extension-stale-instance-unhandled-rejection": {
       "type": "source",
       "title": "pi 扩展实例失效后的 sendMessage 抛出会杀死进程",
@@ -669,7 +688,7 @@
       "type": "synthesis",
       "title": "pi-pretty-task 文档索引",
       "created": "2026-11-13",
-      "updated": "2026-11-28"
+      "updated": "2026-11-29"
     },
     "syntheses/release-1-0-0-publish-support": {
       "type": "synthesis",

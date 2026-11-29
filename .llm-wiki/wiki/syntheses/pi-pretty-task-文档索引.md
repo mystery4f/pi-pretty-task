@@ -2,7 +2,7 @@
 type: synthesis
 title: pi-pretty-task 文档索引
 created: 2026-11-13
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # pi-pretty-task 文档索引
@@ -53,6 +53,7 @@ updated: 2026-11-28
 | [0027 `waitSeconds` 给阻塞调用一个自己的期限](../../docs/adr/0027-waitseconds-bounds-the-blocking-call.md) | 新参数叫 `waitSeconds` 而不是 `timeoutSeconds`（后者在 `bg_run` 上是杀树）；缺省仍无上限；到点复用 `WaitStop` 的 `deadline`，不给 `trigger` 加第四项；三条回执三句话、`stop` 为 `ended`/`aborted`/`deadline`/`released`；上限复用 `MAX_WAIT_SECONDS`（600）；只走 `holdTurn` 已有的 `timeoutMs` 接缝 |
 | [0028 起命令前的三选一随插件一起装好](../../docs/adr/0028-the-run-choice-rule-ships-with-the-plugin.md) | 实测 4.0% 的 run 带 `wait: true`、33.5% 的 run 后面跟着本可在 run 里等掉的 `bg_wait`；四格（`wait` + `waitSeconds` / 真后台 / `bash` / 起一次 + `follow`）写成编译期常量进 `promptGuidelines`，不写 AGENTS.md；只在常量上注入以保缓存，`bg_wait` 命中上一次 run 时追加一行纠偏；判据是 `scripts/wait-stats.mjs` 的 `wait: true` 占比与 run→wait 相邻率 |
 | [0029 配置落入 `pretty-task.json` 与面板配置视图，环境变量冻结为最高覆盖层](../../docs/adr/0029-settings-in-config-files-and-panel.md) | 复用项目与全局两层 `pretty-task.json`，顶层并列 `"settings"` 与 `"templates"`（十个字段一一对应冻结的十个 `PI_PRETTY_TASK_*` 环境变量，未来不再新增环境变量）；按 `env` > `project` > `agent` > `default` 四层合成，`(*Shell, *ShellPath)` 同层成对、跨层整组覆盖；`readSettings()` 对坏 JSON / 坏 `"settings"` 严格抛错阻断；`/tasks` 面板按 `s` 进 `mode = "settings"`，支持切换 `project`/`agent` 作用域、显示来源标记、经 `writeAtomic` 无损保留 `"templates"`，六项热更新即时生效、`adoptForeground` 与 `retentionDays` 标注 `requires /reload` |
+| [0030 `pretty_task_bg_wait` 支持多任务 `ids` 与 `mode: "all" \| "any"`](../../docs/adr/0030-wait-accepts-multiple-task-ids.md) | `pretty_task_bg_wait` 只接受 `ids`（1–20 个）（同日修订移除单数 `id`，残留 `id` 显式拒绝）及 `mode: "all" \| "any"`（默认 `"all"`），共用同一 `timeoutSeconds` 截止窗口；基于 `holdTurn` 与 `session.waiters` 实现并在 `any` 触发或 Esc 中断时立即释放其余全部监听器；多任务完成态按已完成任务数均分 16 KiB 输出尾部预算，遇 Chain id 整次拒绝并指路当前步骤 |
 
 ## 工具链与代码风格
 
