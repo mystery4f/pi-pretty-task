@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-11-29T07:33:28.664Z",
+  "last_updated": "2026-11-29T07:56:56.454Z",
   "pages": {
     "sources/adr-dated-status-and-index-guard": {
       "type": "source",
@@ -506,6 +506,14 @@
       "created": "2026-11-29",
       "updated": "2026-11-29"
     },
+    "sources/pi-extension-not-loaded-diagnosis-load-check": {
+      "type": "source",
+      "title": "Diagnosing a pi extension that is installed but not loaded",
+      "status": "insight",
+      "slug": "pi-extension-not-loaded-diagnosis-load-check",
+      "created": "2026-11-29",
+      "updated": "2026-11-29"
+    },
     "sources/pi-extension-stale-instance-unhandled-rejection": {
       "type": "source",
       "title": "pi 扩展实例失效后的 sendMessage 抛出会杀死进程",
@@ -577,6 +585,14 @@
       "slug": "pi-pretty-task-side-index-to-field",
       "created": "2026-11-16",
       "updated": "2026-11-16"
+    },
+    "sources/pi-tool-args-validation-and-session-record-visibility": {
+      "type": "source",
+      "title": "pi tool args: stray params reach execute; nested codemode calls miss the session record",
+      "status": "insight",
+      "slug": "pi-tool-args-validation-and-session-record-visibility",
+      "created": "2026-11-29",
+      "updated": "2026-11-29"
     },
     "sources/preview-pipeline-title-undefined-spread": {
       "type": "source",

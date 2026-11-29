@@ -37,6 +37,7 @@
 - [[sources/obs-2026-11-28-pi-p-hangs-on-extension-spawned-children-not-mcp]] — Observation: `pi -p` hangs on extension-spawned children, not MCP *(created: 2026-11-28)*
 - [[sources/obs-2026-11-28-pi-plugin]] — Observation: pi-plugin 六相链补入发版、四层配置与设置页的实测规则 *(created: 2026-11-28)*
 - [[sources/obs-2026-11-29-bg-wait-singular-id-removed-after-measuring-and-proving-pi-s]] — Observation: bg_wait singular id removed after measuring and proving pi-schema passthrough *(created: 2026-11-29)*
+- [[sources/pi-extension-not-loaded-diagnosis-load-check]] — Diagnosing a pi extension that is installed but not loaded *(created: 2026-11-29)*
 - [[sources/pi-extension-stale-instance-unhandled-rejection]] — pi 扩展实例失效后的 sendMessage 抛出会杀死进程 *(created: 2026-11-24)*
 - [[sources/pi-git-install-omits-dev-deps-so-ship-ts-entry]] — pi 的 git 安装不带 devDeps，入口要写 .ts 而不是靠 prepare 构建 *(created: 2026-11-15)*
 - [[sources/pi-pretty-task-full-suite-parallel-flake]] — 全量 integration 套件在 8 worker 下间歇超时，串行才是确定性证据 *(created: 2026-11-24)*
@@ -45,6 +46,7 @@
 - [[sources/pi-pretty-task-preview-from-the-built-panel]] — README 截图从 dist 里的真面板渲染，三处状态陷阱 *(created: 2026-11-21)*
 - [[sources/pi-pretty-task-session-hub-required]] — 会话 hub 必须由入口注入，默认值会分裂写入权 *(created: 2026-11-16)*
 - [[sources/pi-pretty-task-side-index-to-field]] — 并行索引应当塌回记录上的一个字段 *(created: 2026-11-16)*
+- [[sources/pi-tool-args-validation-and-session-record-visibility]] — pi tool args: stray params reach execute; nested codemode calls miss the session record *(created: 2026-11-29)*
 - [[sources/preview-pipeline-title-undefined-spread]] — pi-preview writePage spread title:undefined over default *(created: 2026-11-28)*
 - [[sources/preview-rerun-shifts-untouched-images]] — A full preview re-render rewrites images nothing changed *(created: 2026-11-27)*
 - [[sources/preview-settings-frame-from-real-readsettings]] — pi-preview settings frame built from a real readSettings snapshot *(created: 2026-11-28)*
@@ -66,4 +68,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-11-29T07:33:28.664Z* | *Total pages: 57*
+*Last updated: 2026-11-29T07:56:56.454Z* | *Total pages: 59*

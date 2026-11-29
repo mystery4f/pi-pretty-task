@@ -42,6 +42,7 @@
   "sources/obs-2026-11-28-pi-p-hangs-on-extension-spawned-children-not-mcp": [],
   "sources/obs-2026-11-28-pi-plugin": [],
   "sources/obs-2026-11-29-bg-wait-singular-id-removed-after-measuring-and-proving-pi-s": [],
+  "sources/pi-extension-not-loaded-diagnosis-load-check": [],
   "sources/pi-extension-stale-instance-unhandled-rejection": [],
   "sources/pi-git-install-omits-dev-deps-so-ship-ts-entry": [
     "syntheses/release-1-0-0-publish-support"
@@ -63,6 +64,7 @@
   "sources/pi-pretty-task-side-index-to-field": [
     "sources/pi-pretty-task-one-projection-and-formula"
   ],
+  "sources/pi-tool-args-validation-and-session-record-visibility": [],
   "sources/preview-pipeline-title-undefined-spread": [],
   "sources/preview-rerun-shifts-untouched-images": [],
   "sources/preview-settings-frame-from-real-readsettings": [],
@@ -84,10 +86,12 @@
     "syntheses/pi-pretty-task-文档索引"
   ],
   "syntheses/pi-pretty-task-交接v02-收尾状态": [
+    "sources/pi-extension-not-loaded-diagnosis-load-check",
     "sources/pi-pretty-task-one-projection-and-formula",
     "sources/pi-pretty-task-panel-intents-and-view",
     "sources/pi-pretty-task-session-hub-required",
-    "sources/pi-pretty-task-side-index-to-field"
+    "sources/pi-pretty-task-side-index-to-field",
+    "sources/pi-tool-args-validation-and-session-record-visibility"
   ],
   "syntheses/pi-pretty-task-文档索引": [
     "sources/adr-dated-status-and-index-guard",

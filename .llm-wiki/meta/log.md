@@ -173,3 +173,9 @@
 ## [2026-11-29T07:33:28.636Z] observe
 - slug: "obs-2026-11-29-bg-wait-singular-id-removed-after-measuring-and-proving-pi-s", title: "bg_wait singular id removed after measuring and proving pi-schema passthrough", relevance: "high"
 
+## [2026-11-29T07:56:56.394Z] retro
+- slug: "pi-tool-args-validation-and-session-record-visibility", title: "pi tool args: stray params reach execute; nested codemode calls miss the session record", category: "uncategorized"
+
+## [2026-11-29T07:56:56.409Z] retro
+- slug: "pi-extension-not-loaded-diagnosis-load-check", title: "Diagnosing a pi extension that is installed but not loaded", category: "uncategorized"
+

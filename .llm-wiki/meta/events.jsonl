@@ -55,3 +55,5 @@
 {"slug":"preview-settings-frame-from-real-readsettings","title":"pi-preview settings frame built from a real readSettings snapshot","category":"uncategorized","timestamp":"2026-11-28T14:31:46.138Z","kind":"retro"}
 {"slug":"obs-2026-11-28-pi-plugin","title":"pi-plugin 六相链补入发版、四层配置与设置页的实测规则","relevance":"high","timestamp":"2026-11-28T14:51:09.214Z","kind":"observe"}
 {"slug":"obs-2026-11-29-bg-wait-singular-id-removed-after-measuring-and-proving-pi-s","title":"bg_wait singular id removed after measuring and proving pi-schema passthrough","relevance":"high","timestamp":"2026-11-29T07:33:28.636Z","kind":"observe"}
+{"slug":"pi-tool-args-validation-and-session-record-visibility","title":"pi tool args: stray params reach execute; nested codemode calls miss the session record","category":"uncategorized","timestamp":"2026-11-29T07:56:56.394Z","kind":"retro"}
+{"slug":"pi-extension-not-loaded-diagnosis-load-check","title":"Diagnosing a pi extension that is installed but not loaded","category":"uncategorized","timestamp":"2026-11-29T07:56:56.409Z","kind":"retro"}

@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+- **retro**: {"category":"uncategorized","slug":"pi-extension-not-loaded-diagnosis-load-check","title":"Diagnosing a pi extension that is installed but not loaded"}
+- **retro**: {"category":"uncategorized","slug":"pi-tool-args-validation-and-session-record-visibility","title":"pi tool args: stray params reach execute; nested codemode calls miss the session record"}
 - **observe**: {"relevance":"high","slug":"obs-2026-11-29-bg-wait-singular-id-removed-after-measuring-and-proving-pi-s","title":"bg_wait singular id removed after measuring and proving pi-schema passthrough"}
 
 ## 2026-11-28
