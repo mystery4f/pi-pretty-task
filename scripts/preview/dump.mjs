@@ -35,6 +35,7 @@ const only = process.argv.indexOf("--only");
 const needle = only === -1 ? undefined : process.argv[only + 1];
 
 /** ANSI colours are invisible in a console dump and only make the columns drift. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: strips ANSI SGR colour sequences on purpose
 const plain = (line) => line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd();
 
 const frames = [

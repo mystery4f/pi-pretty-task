@@ -10,13 +10,13 @@
 
 import { PALETTE } from "./theme.mjs";
 
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matches ANSI SGR colour sequences on purpose
 const ESCAPE = /\u001b\[([0-9;]*)m/g;
 
 const escapeHtml = (text) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-const hex = (r, g, b) =>
-  `#${[r, g, b].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
+const hex = (r, g, b) => `#${[r, g, b].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
 
 /** Apply one SGR parameter list to the running style. */
 function apply(params, style) {
@@ -146,7 +146,10 @@ function hudHtml(hud) {
   if (hud === undefined || hud.length === 0) return "";
   const shown = hud.slice(-TRAIL_CHIPS);
   const chips = shown
-    .map((key, index) => `<span class="chip${index === shown.length - 1 ? " now" : ""}">${escapeHtml(key)}</span>`)
+    .map(
+      (key, index) =>
+        `<span class="chip${index === shown.length - 1 ? " now" : ""}">${escapeHtml(key)}</span>`,
+    )
     .join("");
   return `<span class="hud">${chips}</span>`;
 }
@@ -174,7 +177,9 @@ export function terminalPage({ lines, rows, title, legend, editor, columns, badg
   // so it never takes a row and the canvas height stays predictable. When the key trail
   // is drawn its newest chip is already that key, so the keycap would print it twice.
   const keycap =
-    badge === undefined || badge === "" || hud !== undefined ? "" : `<span class="keycap">${escapeHtml(badge)}</span>`;
+    badge === undefined || badge === "" || hud !== undefined
+      ? ""
+      : `<span class="keycap">${escapeHtml(badge)}</span>`;
   return `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">

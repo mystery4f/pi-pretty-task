@@ -101,7 +101,9 @@ for (const [index, step] of TOUR.entries()) {
   const frame = gif.frames[index];
   if (frame === undefined) break;
   if (frame.delay !== step.ms) {
-    note(`frame ${String(index)} (${step.label}) holds ${String(frame.delay)} ms, TOUR says ${String(step.ms)}`);
+    note(
+      `frame ${String(index)} (${step.label}) holds ${String(frame.delay)} ms, TOUR says ${String(step.ms)}`,
+    );
   }
 }
 
@@ -121,9 +123,15 @@ if (problems.length > 0) {
 }
 
 const kb = (gif.bytes / 1024).toFixed(1);
-console.log(`docs/preview.gif matches TOUR: ${String(TOUR.length)} frames, ${String(gif.width)}x${String(gif.height)}, ${kb} KB, one loop ${(loopMs / 1000).toFixed(1)} s`);
-console.log(`  ${String(renderedRows)} text rows (the tallest page) + ${String(LEGEND.length)} legend lines`);
+console.log(
+  `docs/preview.gif matches TOUR: ${String(TOUR.length)} frames, ${String(gif.width)}x${String(gif.height)}, ${kb} KB, one loop ${(loopMs / 1000).toFixed(1)} s`,
+);
+console.log(
+  `  ${String(renderedRows)} text rows (the tallest page) + ${String(LEGEND.length)} legend lines`,
+);
 for (const [index, step] of TOUR.entries()) {
   const frame = gif.frames[index];
-  console.log(`  ${String(index + 1).padStart(2, "0")} ${step.label.padEnd(26)} ${String(step.ms).padStart(5)} ms  ${(frame.bytes / 1024).toFixed(1)} KB`);
+  console.log(
+    `  ${String(index + 1).padStart(2, "0")} ${step.label.padEnd(26)} ${String(step.ms).padStart(5)} ms  ${(frame.bytes / 1024).toFixed(1)} KB`,
+  );
 }

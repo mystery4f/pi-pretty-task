@@ -82,7 +82,8 @@ const CARDS = [
   {
     type: LOOP_WAKE_CUSTOM_TYPE,
     render: renderLoopWake,
-    content: "Review the commits from the last hour, run the unit suite and report anything broken.",
+    content:
+      "Review the commits from the last hour, run the unit suite and report anything broken.",
     details: { id: "lp-9f3kd", name: "hourly-review", schedule: "0 * * * *", fire: 6 },
   },
 ];
@@ -90,7 +91,8 @@ const CARDS = [
 /** Paint one message the way the host paints it: a panel, one column of padding. */
 function span(text, width) {
   const used = visibleWidth(text);
-  if (used > width) throw new Error(`card line is ${String(used)} columns, wider than ${String(width)}: ${text}`);
+  if (used > width)
+    throw new Error(`card line is ${String(used)} columns, wider than ${String(width)}: ${text}`);
   return THEME.bg("customMessageBg", text + " ".repeat(width - used));
 }
 
@@ -153,6 +155,7 @@ export function renderMessageCards() {
 export async function renderStatusLine() {
   const views = await source.list();
   const line = statusLineText(views.map((view) => view.task));
-  if (!line.includes("running")) throw new Error(`the status line counted nothing running: ${line}`);
+  if (!line.includes("running"))
+    throw new Error(`the status line counted nothing running: ${line}`);
   return ["", THEME.fg("dim", line), ""];
 }

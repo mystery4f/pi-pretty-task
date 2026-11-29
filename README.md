@@ -220,6 +220,8 @@ npm run preview   # build, then re-render docs/preview*.{png,gif}
 
 `npm run preview` drives the built panel with scripted keystrokes in a headless browser and writes the images on this page; it needs a Chrome or Edge on the machine (`PREVIEW_BROWSER` points at another one). `npm run preview:dump --only <label>` prints the same frames as text without a browser. [docs/previews.md](docs/previews.md) covers the frames and the colours.
 
+`npm run load-check` loads `src/index.ts` through pi's own extension loader and prints the errors the TUI shows only once at startup. Run it first when the `pretty_task_*` tools are missing after `/reload`: a `pretty-task.json` with an unknown key fails the whole extension on purpose, and nothing in the session record says why.
+
 ## Releasing
 
 Published to npm by [.github/workflows/publish.yml](.github/workflows/publish.yml) when a GitHub Release is published. Steps, token requirements and the traps: [docs/releasing.md](docs/releasing.md).

@@ -97,7 +97,10 @@ export async function renderBlockedResult() {
     // `describeTask` wraps nothing: the output path alone is wider than a frame row.
     ...labelRows(describeTask(record), WIDTH),
     "",
-    THEME.fg("dim", `(showing the last ${String(tail.length)} lines; the output file holds the rest)`),
+    THEME.fg(
+      "dim",
+      `(showing the last ${String(tail.length)} lines; the output file holds the rest)`,
+    ),
     ...tail,
     "",
     THEME.fg("dim", `Read the whole file with pretty_task_bg_logs id=${id}.`),
@@ -106,9 +109,10 @@ export async function renderBlockedResult() {
     `${id} (${name}) is still running; the shortcut moved this call to the background.`,
     "",
     // The shortcut wording never prints the seconds, so the field travels unused.
-    ...wrap(detachedNotice({ kind: "detached", taskId: id, trigger: "shortcut", afterSeconds: 0 }), WIDTH).map(
-      (line) => THEME.fg("accent", line),
-    ),
+    ...wrap(
+      detachedNotice({ kind: "detached", taskId: id, trigger: "shortcut", afterSeconds: 0 }),
+      WIDTH,
+    ).map((line) => THEME.fg("accent", line)),
     "",
     THEME.fg("dim", story.logLines(id)[0] ?? ""),
   ];

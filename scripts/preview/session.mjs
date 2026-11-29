@@ -68,7 +68,9 @@ function detachCard() {
   for (const line of component.render(CARD_WIDTH)) {
     const width = visibleWidth(line);
     if (width > CARD_WIDTH) {
-      throw new Error(`card line is ${String(width)} columns, wider than ${String(CARD_WIDTH)}: ${line}`);
+      throw new Error(
+        `card line is ${String(width)} columns, wider than ${String(CARD_WIDTH)}: ${line}`,
+      );
     }
     lines.push(line + " ".repeat(CARD_WIDTH - width));
   }
@@ -82,7 +84,12 @@ function detachCard() {
 export function renderSession() {
   const first = story.logLines(story.STORY_ID).slice(0, 3);
   const receipt = wrapText(
-    detachedNotice({ kind: "detached", taskId: story.STORY.id, trigger: "shortcut", afterSeconds: 0 }),
+    detachedNotice({
+      kind: "detached",
+      taskId: story.STORY.id,
+      trigger: "shortcut",
+      afterSeconds: 0,
+    }),
     100,
   );
   const frames = [

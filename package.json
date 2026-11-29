@@ -76,6 +76,7 @@
     "test:integration": "vitest run --project integration --passWithNoTests",
     "test:watch": "vitest",
     "verify": "npm run check && npm run lint && npm test",
+    "load-check": "node scripts/load-check.mjs",
     "preview": "npm run build && node scripts/preview/preview.mjs",
     "preview:dump": "node scripts/preview/dump.mjs"
   },
@@ -86,6 +87,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.7",
+    "@earendil-works/pi-ai": "1.5.2",
     "@earendil-works/pi-coding-agent": "^1.5.2",
     "@earendil-works/pi-tui": "^1.5.2",
     "@types/node": "^26.6.6",

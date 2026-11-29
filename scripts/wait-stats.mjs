@@ -21,6 +21,10 @@
  *   node scripts/wait-stats.mjs --session 01a22      # path or id substring
  *   node scripts/wait-stats.mjs --json
  *
+ * Only calls the model made directly are counted. A `pretty_task_bg_wait` nested
+ * inside a codemode script reaches the tool through `tools.*`, and the session
+ * records only the outer `codemode` call, so such a wait never appears here.
+ *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
@@ -33,7 +37,10 @@ const WAIT = "pretty_task_bg_wait";
 /** A `pretty_task_bg_run` answer, carried as its own entry so the next wait can be compared with it. */
 const RUN_RESULT = "pretty_task_bg_run:result";
 /** The session store, in the shape `pi` writes it: one directory per project. */
-const SESSION_ROOT = join(process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent"), "sessions");
+const SESSION_ROOT = join(
+  process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent"),
+  "sessions",
+);
 
 function parseArgs(argv) {
   const options = { days: 10, since: undefined, session: undefined, json: false };
@@ -63,7 +70,7 @@ function usage() {
   return [
     "node scripts/wait-stats.mjs [--days N] [--since ISO] [--session SUBSTRING] [--json]",
     "",
-    "Counts, over the sessions in " + SESSION_ROOT + ":",
+    `Counts, over the sessions in ${SESSION_ROOT}:`,
     "  sessions, bg_run calls, wait: true share, waitSeconds calls,",
     "  bg_wait calls, and waits whose previous call in the same session was a run.",
     "",
@@ -136,7 +143,11 @@ function calls(events) {
     if (message?.role !== "assistant" || !Array.isArray(message.content)) continue;
     for (const part of message.content) {
       if (part?.type !== "toolCall" && part?.type !== "tool_use") continue;
-      found.push({ name: part.name, arguments: part.arguments ?? {}, timestamp: message.timestamp });
+      found.push({
+        name: part.name,
+        arguments: part.arguments ?? {},
+        timestamp: message.timestamp,
+      });
     }
   }
   return found;
@@ -338,7 +349,9 @@ function main() {
   for (const row of withTurns) {
     const rates = row.turns.map((turn) => (turn.hitRate * 100).toFixed(1)).join(" ");
     const misses = row.turns.filter((turn) => turn.hitRate === 0).length;
-    lines.push(`  ${(row.id ?? row.file).slice(-12)}  ${String(row.turns.length)} turns, ${String(misses)} miss: ${rates}`);
+    lines.push(
+      `  ${(row.id ?? row.file).slice(-12)}  ${String(row.turns.length)} turns, ${String(misses)} miss: ${rates}`,
+    );
   }
   const allTurns = withTurns.flatMap((row) => row.turns);
   const cached = allTurns.reduce((sum, turn) => sum + turn.cacheRead, 0);

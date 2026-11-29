@@ -7,16 +7,13 @@
  * shows up in the images instead of drifting away from them.
  */
 
-import { visibleWidth } from "@earendil-works/pi-tui";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { visibleWidth } from "@earendil-works/pi-tui";
 import { readSettings } from "../../dist/tasks/base/settings.js";
-import {
-  LOOP_SIGNAL_CUSTOM_TYPE,
-  TASK_FINISHED_CUSTOM_TYPE,
-} from "../../dist/ui/notification.js";
 import { LOOP_WAKE_CUSTOM_TYPE } from "../../dist/ui/loop-wake.js";
+import { LOOP_SIGNAL_CUSTOM_TYPE, TASK_FINISHED_CUSTOM_TYPE } from "../../dist/ui/notification.js";
 import {
   DEFAULT_PANEL_FILTER,
   PANEL_FILTERS,
@@ -28,8 +25,8 @@ import { renderDetachCards } from "./card.mjs";
 import { detachFront, growWeb, HOME, holdInFront, now, source } from "./fixtures.mjs";
 import * as story from "./record.mjs";
 import { renderSession } from "./session.mjs";
-import { renderNotice, renderNoticeOf, renderStatusLine } from "./transcript.mjs";
 import { assertWidths, makeTheme } from "./theme.mjs";
+import { renderNotice, renderNoticeOf, renderStatusLine } from "./transcript.mjs";
 
 const WIDTH = 106;
 /** The panel's text width, for a page that must not depend on its longest line. */
@@ -119,7 +116,8 @@ function stepBadge(step) {
  */
 function filterSteps(choice) {
   const from = PANEL_FILTERS.indexOf(DEFAULT_PANEL_FILTER);
-  const count = (PANEL_FILTERS.indexOf(choice) - from + PANEL_FILTERS.length) % PANEL_FILTERS.length;
+  const count =
+    (PANEL_FILTERS.indexOf(choice) - from + PANEL_FILTERS.length) % PANEL_FILTERS.length;
   return Array.from({ length: count }, (_, index) => ({
     name: `filter ${String(PANEL_FILTERS[(from + index + 1) % PANEL_FILTERS.length])}`,
     key: "f",
@@ -142,7 +140,9 @@ function capture(panel, label, badge) {
   for (const line of lines) {
     const width = visibleWidth(line);
     if (width > WIDTH) {
-      throw new Error(`panel line is ${String(width)} columns, wider than ${String(WIDTH)}: ${line}`);
+      throw new Error(
+        `panel line is ${String(width)} columns, wider than ${String(WIDTH)}: ${line}`,
+      );
     }
   }
   // Pad to the frame width: the browser then draws every page at one size.
@@ -308,29 +308,54 @@ function finishedDetails() {
 /** The detach card and the three notice cards, one frame each. */
 export function renderCardSurfaces() {
   return [
-    { label: "cards:detach", badge: "", title: TRANSCRIPT_TITLE, lines: padToFrame(renderDetachCards()) },
+    {
+      label: "cards:detach",
+      badge: "",
+      title: TRANSCRIPT_TITLE,
+      lines: padToFrame(renderDetachCards()),
+    },
     {
       label: "cards:finished",
       badge: "",
       title: TRANSCRIPT_TITLE,
       lines: padToFrame(renderNoticeOf(TASK_FINISHED_CUSTOM_TYPE, finishedDetails())),
     },
-    { label: "cards:wake", badge: "", title: TRANSCRIPT_TITLE, lines: padToFrame(renderNotice(LOOP_WAKE_CUSTOM_TYPE)) },
-    { label: "cards:signal", badge: "", title: TRANSCRIPT_TITLE, lines: padToFrame(renderNotice(LOOP_SIGNAL_CUSTOM_TYPE)) },
+    {
+      label: "cards:wake",
+      badge: "",
+      title: TRANSCRIPT_TITLE,
+      lines: padToFrame(renderNotice(LOOP_WAKE_CUSTOM_TYPE)),
+    },
+    {
+      label: "cards:signal",
+      badge: "",
+      title: TRANSCRIPT_TITLE,
+      lines: padToFrame(renderNotice(LOOP_SIGNAL_CUSTOM_TYPE)),
+    },
   ];
 }
 
 /** The one line that stands in for the panel while it is closed. */
 export async function renderStatusSurface() {
   return [
-    { label: "status:line", badge: "", title: EDITOR_TITLE, lines: padToFrame(await renderStatusLine()) },
+    {
+      label: "status:line",
+      badge: "",
+      title: EDITOR_TITLE,
+      lines: padToFrame(await renderStatusLine()),
+    },
   ];
 }
 
 /** A `wait: true` call's answer, both endings. */
 export async function renderBlockedSurface() {
   return [
-    { label: "result:blocked", badge: "", title: TRANSCRIPT_TITLE, lines: padToFrame(await renderBlockedResult()) },
+    {
+      label: "result:blocked",
+      badge: "",
+      title: TRANSCRIPT_TITLE,
+      lines: padToFrame(await renderBlockedResult()),
+    },
   ];
 }
 
@@ -398,7 +423,7 @@ export async function renderStory() {
     ],
     "story",
     undefined,
-// The door as a key press, spelled the way the status line prints it.
+    // The door as a key press, spelled the way the status line prints it.
     "Shift↓",
     story.SOURCE,
   );

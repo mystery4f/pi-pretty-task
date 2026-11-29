@@ -14,12 +14,12 @@
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
-import { terminalPage } from "./page.mjs";
 import { renderDetachCards } from "./card.mjs";
+import { terminalPage } from "./page.mjs";
 import {
-  PANEL_COLUMNS,
   captureTour,
   lastLines,
+  PANEL_COLUMNS,
   renderChain,
   renderCommandLoop,
   renderFailed,
@@ -59,6 +59,7 @@ function writePage(name, page) {
   const path = `${SCRATCH}${name}.html`;
   // `title: undefined` must not override the default: a still passes `title: shot.title`,
   // which is `undefined` for every panel shot, and `escapeHtml(undefined)` throws.
+  // biome-ignore lint/suspicious/noDuplicateObjectKeys: the spread may carry title: undefined, so the explicit key must come last
   writeFileSync(path, terminalPage({ title: TITLE, ...page, title: page.title ?? TITLE }));
   return path;
 }
@@ -115,12 +116,16 @@ async function main() {
     { label: "cards", lines: messages, out: "preview-cards.png", title: TRANSCRIPT_TITLE },
     { label: "status", lines: status, out: "preview-status.png", title: EDITOR_TITLE },
   ];
-  const chosen = shots.filter((shot) => only === undefined || only === shot.label || only === shot.out);
+  const chosen = shots.filter(
+    (shot) => only === undefined || only === shot.label || only === shot.out,
+  );
   // `--only preview.gif` names the animation and therefore no image at all, which is
   // the documented way to re-render just the clip: only a name that matches nothing
   // anywhere is an error.
   if (chosen.length === 0 && !writeGifWanted) {
-    throw new Error(`no image named ${only}: one of ${shots.map((shot) => shot.label).join(", ")}, preview.gif`);
+    throw new Error(
+      `no image named ${only}: one of ${shots.map((shot) => shot.label).join(", ")}, preview.gif`,
+    );
   }
   const wrote = [];
   const browser = await launchBrowser(chromium);
@@ -144,7 +149,9 @@ async function main() {
         // The badge is the key `TOUR` says reaches this frame; if the renderer pressed
         // a different one, the image would teach a key nobody pressed.
         if (step === undefined || frame.badge !== step.key) {
-          throw new Error(`frame ${frame.label} answers to ${JSON.stringify(frame.badge)}, TOUR says ${JSON.stringify(step?.key)}`);
+          throw new Error(
+            `frame ${frame.label} answers to ${JSON.stringify(frame.badge)}, TOUR says ${JSON.stringify(step?.key)}`,
+          );
         }
         if (frame.badge !== "") pressed.push(frame.badge);
         const name = `walk-${String(index).padStart(2, "0")}`;
@@ -182,7 +189,9 @@ async function main() {
         wrote.push("preview.gif");
       } catch (error) {
         if (error?.code !== "EBUSY" && error?.code !== "EPERM") throw error;
-        console.log(`docs/preview.gif is open in another program — close it and re-run, or copy ${gif} into docs/`);
+        console.log(
+          `docs/preview.gif is open in another program — close it and re-run, or copy ${gif} into docs/`,
+        );
       }
     }
 

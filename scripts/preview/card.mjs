@@ -31,7 +31,10 @@ export function renderDetachCards() {
     if (component === undefined) throw new Error("the detach card drew nothing");
     for (const line of component.render(WIDTH)) {
       const width = visibleWidth(line);
-      if (width > WIDTH) throw new Error(`card line is ${String(width)} columns, wider than ${String(WIDTH)}: ${line}`);
+      if (width > WIDTH)
+        throw new Error(
+          `card line is ${String(width)} columns, wider than ${String(WIDTH)}: ${line}`,
+        );
       lines.push(line + " ".repeat(WIDTH - width));
     }
     lines.push("");

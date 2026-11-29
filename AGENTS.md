@@ -72,6 +72,7 @@ Source references from the two upstream plugins are cloned under `.tmp/` (git-ig
 - Acceptance for v0.1 is the five lines at the bottom of `docs/scope-v1.md`. A change that breaks any of them is not done.
 - `npm run lint` output is piped through a plugin in this environment and occasionally comes back as `ESLint output (JSON parse failed…)` instead of Biome's report; when that happens run `./node_modules/.bin/biome check src test scripts` and read its exit code, do not call the gate green on the mangled run.
 - A claim about what the model or the user actually saw is checked against the session record, not the source that was supposed to produce it: `node scripts/session-grep.mjs <pattern>` prints the matching records (line number, tool or customType, text) from the newest session of this project; `--session <id-prefix>` picks an older one.
+- When `pretty_task_*` tools are missing after `/reload`, run `npm run load-check` before anything else: it loads `src/index.ts` through pi's own extension loader and prints the errors the TUI shows once at startup and the session record never keeps. A `pretty-task.json` with an unknown key fails the whole extension on purpose (ADR-0029), so one stale project-local file removes every tool.
 
 ## Git
 

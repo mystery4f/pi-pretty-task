@@ -22,9 +22,13 @@ const flag = (name) => {
   const index = argv.indexOf(`--${name}`);
   return index === -1 ? undefined : argv[index + 1];
 };
-const pattern = argv.find((value, index) => !value.startsWith("--") && !argv[index - 1]?.startsWith("--"));
+const pattern = argv.find(
+  (value, index) => !value.startsWith("--") && !argv[index - 1]?.startsWith("--"),
+);
 if (pattern === undefined) {
-  console.error("usage: session-grep.mjs <pattern> [--session <id-prefix>] [--dir <path>] [--limit <n>]");
+  console.error(
+    "usage: session-grep.mjs <pattern> [--session <id-prefix>] [--dir <path>] [--limit <n>]",
+  );
   process.exit(2);
 }
 const limit = Number(flag("limit") ?? 20);
@@ -33,7 +37,9 @@ const sessionsRoot = join(homedir(), ".pi", "agent", "sessions");
 /** The directory pi names after the working directory: separators and the drive
  *  colon become one dash each, so `C:\a\b` maps to `--C--a-b--`. */
 function projectDir(cwd) {
-  const mangled = [...cwd].map((character) => (/[A-Za-z0-9._]/.test(character) ? character : "-")).join("");
+  const mangled = [...cwd]
+    .map((character) => (/[A-Za-z0-9._]/.test(character) ? character : "-"))
+    .join("");
   return join(sessionsRoot, `--${mangled}--`);
 }
 
@@ -57,7 +63,8 @@ function textOf(record) {
       if (typeof block?.text === "string") parts.push(block.text);
       if (typeof block?.content === "string") parts.push(block.content);
       if (Array.isArray(block?.content)) {
-        for (const inner of block.content) if (typeof inner?.text === "string") parts.push(inner.text);
+        for (const inner of block.content)
+          if (typeof inner?.text === "string") parts.push(inner.text);
       }
     }
   }
@@ -68,9 +75,10 @@ function textOf(record) {
 }
 
 const dir = flag("dir") ?? projectDir(process.cwd());
-const file = flag("session") === undefined && flag("dir") !== undefined
-  ? newestSession(dir, undefined)
-  : newestSession(dir, flag("session"));
+const file =
+  flag("session") === undefined && flag("dir") !== undefined
+    ? newestSession(dir, undefined)
+    : newestSession(dir, flag("session"));
 
 const matcher = new RegExp(pattern, "u");
 const lines = readFileSync(file, "utf8").split("\n");
@@ -91,6 +99,10 @@ for (const [index, line] of lines.entries()) {
   }
   const kind = record.customType ?? record.toolName ?? record.message?.role ?? record.type ?? "?";
   const text = textOf(record);
-  console.log(`${String(index + 1)}  [${String(kind)}]  ${text.slice(0, 400)}${text.length > 400 ? " …" : ""}`);
+  console.log(
+    `${String(index + 1)}  [${String(kind)}]  ${text.slice(0, 400)}${text.length > 400 ? " …" : ""}`,
+  );
 }
-console.log(`\n${String(matched)} match(es) in ${file}${matched > shown ? `, ${String(shown)} shown` : ""}`);
+console.log(
+  `\n${String(matched)} match(es) in ${file}${matched > shown ? `, ${String(shown)} shown` : ""}`,
+);
