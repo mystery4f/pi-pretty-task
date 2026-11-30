@@ -679,12 +679,13 @@ export function processTaskTools(
         );
       }
 
-      // `??` alone would let an empty string through: `""` is not undefined, so it
+      // `??` alone would let an empty command through: `""` is not undefined, so it
       // would win over the template and spawn a command that runs nothing, which
-      // answers exit 0 and reads as a task that did its work.
-      if (params.command === "") {
+      // answers exit 0 and reads as a task that did its work. Whitespace is the
+      // same mistake with one more keystroke, so the test is on the trimmed value.
+      if (params.command !== undefined && params.command.trim() === "") {
         return text(
-          "A command cannot be an empty string: pass the command to run, or name a template with `template`. The task was not started.",
+          "A command cannot be blank: pass the command to run, or name a template with `template`. The task was not started.",
         );
       }
 

@@ -150,7 +150,7 @@ describe("pretty_task_bg_run with a template", () => {
     );
   });
 
-  it("refuses an empty command rather than starting a task that runs nothing", async () => {
+  it("refuses a blank command rather than starting a task that runs nothing", async () => {
     const dir = await makeTempDir();
     cleanup.push(dir.dispose);
     const command = await writeScript(dir.path, "noop.js", "process.exit(0);\n");
@@ -160,15 +160,18 @@ describe("pretty_task_bg_run with a template", () => {
 
     // `""` is not undefined, so a plain `??` would let it win over the template,
     // spawn a command that does nothing, and answer exit 0 — a task that looks
-    // like it ran. Both shapes are refused before anything is spawned.
-    const alone = resultText(await harness.call("pretty_task_bg_run", { command: "" }));
-    expect(alone).toContain("A command cannot be an empty string");
-    expect(alone).toContain("The task was not started.");
+    // like it ran. A single space is the same mistake with one more keystroke, so
+    // every shape is refused before anything is spawned.
+    for (const blank of ["", " ", "\t"]) {
+      const alone = resultText(await harness.call("pretty_task_bg_run", { command: blank }));
+      expect(alone).toContain("A command cannot be blank");
+      expect(alone).toContain("The task was not started.");
+    }
 
     const beside = resultText(
-      await harness.call("pretty_task_bg_run", { template: "test", command: "" }),
+      await harness.call("pretty_task_bg_run", { template: "test", command: "  " }),
     );
-    expect(beside).toContain("A command cannot be an empty string");
+    expect(beside).toContain("A command cannot be blank");
 
     const listed = await harness.call("pretty_task_bg_status", {});
     expect(resultText(listed)).toContain("No background tasks");
