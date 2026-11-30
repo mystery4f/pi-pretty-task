@@ -63,6 +63,8 @@ import type { CommandTemplate } from "./templates.js";
  * (ADR-0028). A test pins the text for the same reason.
  */
 export const RUN_CHOICE_GUIDELINES = [
+  "Start every `pretty_task_bg_run` that does not conflict with the others in the same turn, never one after another; serialise only when two commands write the same output directory, port or lock.",
+  "Work that must outlive the call goes to `pretty_task_bg_run`, and waking the agent on a schedule goes to `pretty_task_loop_create`: queue a step behind another with `after`, and keep one wake channel per task.",
   "If you have other work you could do while a command runs, do not wait for it: start it with no `wait`, keep the task id, finish that work, then read the result with `pretty_task_bg_logs`, `pretty_task_bg_grep` or `pretty_task_bg_wait`.",
   "Wait inside the call only when all four hold: the command ends by itself, its result is what the next step needs, it should finish within 600 seconds, and you have nothing else to do meanwhile — then pass `wait: true` and `waitSeconds` (expected seconds plus 60, at most 600).",
   "Leave `wait` off when the result is not needed yet, when the command may run past 600 seconds, or when its duration cannot be estimated; a task id is enough and the answer returns the same second.",
