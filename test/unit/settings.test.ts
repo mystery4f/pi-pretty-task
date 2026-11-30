@@ -886,7 +886,11 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     const paths = templateConfigPaths(projectDir, agentDir);
     await writeJson(paths.projectFile, {
       settings: { maxRunningTasks: 10 },
-      templates: { lint: { command: "npm run lint" }, test: { command: "npm test" } },
+      templates: {
+        lint: { command: "npm run lint" },
+        test: { command: "npm test" },
+        deploy: { command: "npm run deploy -- --target staging --verbose --no-color" },
+      },
     });
 
     const current = readSettings({
@@ -932,6 +936,11 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     expect(screen).toContain("npm run lint");
     expect(screen).toContain("test");
     expect(screen).toContain("npm test");
+    // A command wider than its column is cut with an ellipsis and still leaves a gap
+    // before `d remove`, so the two never read as one word.
+    const deployRow = panel.render(106).find((line) => line.includes("deploy"));
+    expect(deployRow).toContain("…");
+    expect(deployRow).toContain("  d remove");
 
     // ↓ walks the templates, and `d` removes the one under the cursor from the target file.
     panel.handleInput("\u001b[B");
@@ -941,7 +950,10 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
       settings?: unknown;
       templates?: Record<string, unknown>;
     };
-    expect(after.templates).toEqual({ lint: { command: "npm run lint" } });
+    expect(after.templates).toEqual({
+      lint: { command: "npm run lint" },
+      deploy: { command: "npm run deploy -- --target staging --verbose --no-color" },
+    });
     expect(after.settings).toEqual({ maxRunningTasks: 10 });
     expect(panel.notice).toContain('removed "test"');
   });

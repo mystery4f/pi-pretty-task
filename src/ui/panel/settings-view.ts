@@ -8,6 +8,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
+import { truncateToWidth } from "@earendil-works/pi-tui";
 import { formatBytes } from "../../tasks/base/format.js";
 import {
   isReloadRequiredSetting,
@@ -266,10 +267,13 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
       const nameCell = isSelected
         ? theme.bold(theme.fg("accent", pad(name, KEY_COL_WIDTH)))
         : pad(name, KEY_COL_WIDTH);
-      const command = template.command.replace(/\s+/g, " ");
-      body.push(
-        ` ${pointer} ${nameCell}${pad(command, VALUE_COL_WIDTH)}${theme.fg("dim", "d remove")}`,
+      // A command that fills the column keeps one space before `d remove`, and the
+      // ellipsis says it was cut instead of ending in a half-written argument.
+      const commandCell = pad(
+        truncateToWidth(template.command.replace(/\s+/g, " "), VALUE_COL_WIDTH - 2, "…", false),
+        VALUE_COL_WIDTH - 1,
       );
+      body.push(` ${pointer} ${nameCell}${commandCell} ${theme.fg("dim", "d remove")}`);
     }
   }
 
