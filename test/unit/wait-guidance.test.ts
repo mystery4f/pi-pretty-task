@@ -24,8 +24,8 @@ import {
   WAIT_CHOICE_GUIDELINES,
 } from "../../src/tasks/process/tools.js";
 
-/** The description's ceiling, list of templates included. */
-const DESCRIPTION_LIMIT = 900;
+/** The description's ceiling, list of templates included: the measured worst case plus a little room. */
+const DESCRIPTION_LIMIT = 800;
 
 /** The tools as pi registers them, without a turn ever reaching a store. */
 function registered(templates: ReadonlyMap<string, CommandTemplate> = new Map()) {
@@ -93,9 +93,22 @@ describe("the run-choice guidelines", () => {
 });
 
 describe("the run description", () => {
-  it("carries the choice, so a reader of the schema meets it too", () => {
+  it("carries the mechanism only, not the choice: the rule lives in the guidelines alone", () => {
     expect(description()).toContain("With `wait: true` it answers when the command ends");
-    expect(description()).toContain("600 seconds");
+    // Three copies of the four conditions once sat in the schema as well; each one
+    // was a place for the wording to drift from the shipped rule (ADR-0028, revision 2026-11-30).
+    expect(description()).not.toContain("600 seconds");
+    expect(description()).not.toContain("nothing else");
+  });
+
+  it("keeps the rule out of the parameter descriptions too", () => {
+    const run = registered().find((tool) => tool.name === "pretty_task_bg_run");
+    const wait = (run?.parameters as { properties?: { wait?: { description?: string } } })
+      ?.properties?.wait;
+    const text: string = wait?.description ?? "";
+    expect(text).toContain("Keep the call open until the command ends");
+    expect(text).not.toContain("600 seconds");
+    expect(text).not.toContain("next step needs");
   });
 
   it("stays under its ceiling with no templates at all", () => {

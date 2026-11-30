@@ -179,3 +179,6 @@
 ## [2026-11-29T07:56:56.409Z] retro
 - slug: "pi-extension-not-loaded-diagnosis-load-check", title: "Diagnosing a pi extension that is installed but not loaded", category: "uncategorized"
 
+## [2026-11-30T12:07:58.896Z] observe
+- slug: "obs-2026-11-30-adr-0028-wait-promptguidelines", title: "ADR-0028 描述消融：wait 规则三份副本收成 promptGuidelines 一份", relevance: "high"
+

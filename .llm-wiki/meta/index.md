@@ -37,6 +37,7 @@
 - [[sources/obs-2026-11-28-pi-p-hangs-on-extension-spawned-children-not-mcp]] — Observation: `pi -p` hangs on extension-spawned children, not MCP *(created: 2026-11-28)*
 - [[sources/obs-2026-11-28-pi-plugin]] — Observation: pi-plugin 六相链补入发版、四层配置与设置页的实测规则 *(created: 2026-11-28)*
 - [[sources/obs-2026-11-29-bg-wait-singular-id-removed-after-measuring-and-proving-pi-s]] — Observation: bg_wait singular id removed after measuring and proving pi-schema passthrough *(created: 2026-11-29)*
+- [[sources/obs-2026-11-30-adr-0028-wait-promptguidelines]] — Observation: ADR-0028 描述消融：wait 规则三份副本收成 promptGuidelines 一份 *(created: 2026-11-30)*
 - [[sources/pi-extension-not-loaded-diagnosis-load-check]] — Diagnosing a pi extension that is installed but not loaded *(created: 2026-11-29)*
 - [[sources/pi-extension-stale-instance-unhandled-rejection]] — pi 扩展实例失效后的 sendMessage 抛出会杀死进程 *(created: 2026-11-24)*
 - [[sources/pi-git-install-omits-dev-deps-so-ship-ts-entry]] — pi 的 git 安装不带 devDeps，入口要写 .ts 而不是靠 prepare 构建 *(created: 2026-11-15)*
@@ -68,4 +69,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-11-29T07:56:56.454Z* | *Total pages: 59*
+*Last updated: 2026-11-30T12:07:58.937Z* | *Total pages: 60*

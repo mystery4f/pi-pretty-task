@@ -41,7 +41,10 @@
   "sources/obs-2026-11-28-pi-p-does-not-exit-probe-loops-need-timeout": [],
   "sources/obs-2026-11-28-pi-p-hangs-on-extension-spawned-children-not-mcp": [],
   "sources/obs-2026-11-28-pi-plugin": [],
-  "sources/obs-2026-11-29-bg-wait-singular-id-removed-after-measuring-and-proving-pi-s": [],
+  "sources/obs-2026-11-29-bg-wait-singular-id-removed-after-measuring-and-proving-pi-s": [
+    "sources/pi-tool-args-validation-and-session-record-visibility"
+  ],
+  "sources/obs-2026-11-30-adr-0028-wait-promptguidelines": [],
   "sources/pi-extension-not-loaded-diagnosis-load-check": [],
   "sources/pi-extension-stale-instance-unhandled-rejection": [],
   "sources/pi-git-install-omits-dev-deps-so-ship-ts-entry": [

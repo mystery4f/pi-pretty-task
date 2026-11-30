@@ -1,5 +1,9 @@
 # Wiki Update Log
 
+## 2026-11-30
+
+- **observe**: {"relevance":"high","slug":"obs-2026-11-30-adr-0028-wait-promptguidelines","title":"ADR-0028 描述消融：wait 规则三份副本收成 promptGuidelines 一份"}
+
 ## 2026-11-29
 
 - **retro**: {"category":"uncategorized","slug":"pi-extension-not-loaded-diagnosis-load-check","title":"Diagnosing a pi extension that is installed but not loaded"}

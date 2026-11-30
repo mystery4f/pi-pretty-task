@@ -35,7 +35,7 @@
 - 随轮次变化的文字（当前时间、任务计数、任务列表）会让**每一轮**都 miss，所以 guideline 文本里禁止出现这些。单测把这一点钉住：文本里不许有 ISO 日期、`bg-` 开头的 id、`N tasks/runs/running` 这类计数。
 - `before_agent_start` 里改 `promptGuidelines` / `sections`，pi 只把变化的部分补成一条 system 消息，已缓存前缀仍然有效；更激进的做法（返回 `systemPrompt` / `forceSystemPrompt`）是整段替换，必然 miss，不用。
 
-工具描述同样只吃常量：`runDescription` 里那句「什么时候带 `wait`」写死，模板名部分照旧受 `TEMPLATE_BUDGET = 300` 约束，整条描述连同最坏情况的模板列表钉在 900 字符以内（单测）。
+工具描述只写机制，不重复规则（修订见文末）：`runDescription` 讲这个工具做什么、`wait` / `after` / `waitSeconds` 各管什么，模板名部分照旧受 `TEMPLATE_BUDGET = 300` 约束，整条描述连同最坏情况的模板列表钉在 800 字符以内（单测）。
 
 ### 运行时提示
 
@@ -71,3 +71,13 @@
 - ADR-0025 / ADR-0027 的机制不动：四种等待结束方式、`waitSeconds` 只结束等待、`ctrl+shift+b` 放走调用，全部照旧。
 - 默认值不动：不写 `waitSeconds` 的 `wait: true` 仍然无上限。这条 ADR 只规定「何时该选它」，不改变「选了之后默认等多久」。
 - 规则不写进任何 AGENTS.md：它属于插件，不属于某一台机器的配置。
+
+## 修订 2026-11-30：描述消融，规则只留一份
+
+原决定让四条件在三个地方各写一遍：guideline、`runDescription` base 句、`wait` 参数描述，外加 `bg_wait` 描述末句复述那条否定。三份没有让规则更可见——guideline 与描述都在每一轮的前缀里——只给了措辞漂移的余地：改一处要记得改三处，而单测只钉 guideline 那一份。
+
+消融后描述只剩机制：`runDescription` 讲「带 `wait` 在命令结束时作答并带回输出尾部、退出码与终止原因」，`wait` 参数只留作答时机、Esc、`timeoutSeconds`、`ctrl+shift+b`、不能与 `after` 合用，`bg_wait` 描述不再复述否定条。实测长度：`bg_run` 629 → 430，`bg_wait` 483 → 331，`wait` 参数描述 878 → 669；描述上限随之从 900 收到 800。
+
+单测反向钉住这一点：描述与参数描述都不得再含 `600 seconds`。要改规则，改 `RUN_CHOICE_GUIDELINES` / `WAIT_CHOICE_GUIDELINES` 一处即可。
+
+判据沿用下表，消融后的数要等下一批会话；此前 ADR 落地后（`--since 2026-11-28T07:41:30Z`，40 个会话、196 次 run）的三个数是：`wait: true` 占 run 59.7%，run → wait 相邻 8.2%，逐轮缓存 97% 上下。相邻率没有归零，剩余 16 次逐条核过（`.tmp/` 里的草稿脚本按 run 的答复分类）：全部是**不带 `wait` 起任务、紧跟一个 `bg_wait`**，没有一次是 `waitSeconds` 到点后的续等，也不是 ADR-0027 的前台改道路径。14 次集中在两个项目的流水线场景（antvpn 8 次、ant-reverse 3 次，命令是构建、测试套件、打包、push），timeout 取 180–600 秒，形状是「起一条长命令、马上等它」——正是这条规则要消掉的那一格。这是规则遵从度的余量，不是措辞重复能补的：描述里那三份重复在场时同样发生了这 16 次。

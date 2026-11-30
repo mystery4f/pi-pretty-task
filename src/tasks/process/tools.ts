@@ -131,7 +131,7 @@ const RunParameters = Type.Object({
   wait: Type.Optional(
     Type.Boolean({
       description:
-        "Keep the call open until the command ends, then answer with its output tail, exit code and kill reason instead of a task id. Choose it only when the command ends by itself, its result is what the next step needs, it should finish within 600 seconds, and you have nothing else to do meanwhile, and then pass `waitSeconds` with it (expected seconds plus 60, at most 600). One answer, at the end — nothing streams while it waits, and the panel already shows the same output. Esc ends the wait and leaves the task running; `timeoutSeconds` still kills it; `ctrl+shift+b` moves the call to the background with `↪ moved to bg-…` and no exit code. `waitSeconds` bounds how long this call waits; a command that never ends otherwise holds it until Esc. Cannot be combined with `after`: a queued step has not started yet. Refused for a minute after a detach: the front has just been freed, and this call would hold it again.",
+        "Keep the call open until the command ends, then answer with its output tail, exit code and kill reason instead of a task id. One answer, at the end — nothing streams while it waits, and the panel already shows the same output. Esc ends the wait and leaves the task running; `timeoutSeconds` still kills it; `ctrl+shift+b` moves the call to the background with `↪ moved to bg-…` and no exit code. `waitSeconds` bounds how long this call waits; a command that never ends otherwise holds it until Esc. Cannot be combined with `after`: a queued step has not started yet. Refused for a minute after a detach: the front has just been freed, and this call would hold it again.",
     }),
   ),
   waitSeconds: Type.Optional(
@@ -445,7 +445,7 @@ const RELOAD_NOTE =
  */
 function runDescription(templates: ReadonlyMap<string, CommandTemplate>): string {
   const base =
-    "Run a command in the background and return a task id at once, without waiting. With `after`, it queues behind a task or chain instead. With `wait: true` it answers when the command ends — only when it ends by itself, its result is what the next step needs, it should finish within 600 seconds, and nothing else is waiting for you; pass `waitSeconds` (expected seconds plus 60, at most 600), else start it and collect the result later.";
+    "Run a command in the background and return a task id at once, without waiting. With `after`, it queues behind a task or chain instead. With `wait: true` it answers when the command ends, with its output tail, exit code and kill reason.";
   // pi-lens-ignore: no-sort-without-comparator -- template names are plain words and the default string order is the intended one
   const names = [...templates.keys()].sort();
   if (names.length === 0) {
@@ -1032,7 +1032,7 @@ export function processTaskTools(
     name: "pretty_task_bg_wait",
     label: "Wait for a background task",
     description:
-      'Wait for one or more background tasks (`ids`, with `mode: "all" | "any"`) to end under one shared timeout, then return the final view and output tail of every task that finished. A timeout is not an error: it returns the running view with waited: false. Cancelling the call (Esc) ends the wait at once and leaves the tasks running. Wait only for tasks started earlier and left running; the task your previous `pretty_task_bg_run` started should have been waited for inside that call.',
+      'Wait for one or more background tasks (`ids`, with `mode: "all" | "any"`) to end under one shared timeout, then return the final view and output tail of every task that finished. A timeout is not an error: it returns the running view with waited: false. Cancelling the call (Esc) ends the wait at once and leaves the tasks running.',
     parameters: WaitParameters,
     promptGuidelines: [...WAIT_CHOICE_GUIDELINES],
     // The abort signal is honoured: an Esc must release the turn instead of

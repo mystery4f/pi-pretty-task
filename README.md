@@ -148,7 +148,7 @@ Nothing streams while the call waits; the panel already shows the growing output
 
 A detach closes the front for a minute. In that minute a foreground command and a `wait: true` call are both refused, and the refusal is the reminder itself — it names what just moved, why, and how many seconds are left — because a long command started right after one was moved would only be moved the same way. The receipt of the detach ends with the same rule. Background starts are never refused: putting work in the background is the answer, not the problem.
 
-The rule above ships in the tool's `promptGuidelines`, so it is in every session without anyone writing it into a config file; [ADR-0028](docs/adr/0028-the-run-choice-rule-ships-with-the-plugin.md) records the boundary and the measurement it is judged by.
+The rule above ships in the tool's `promptGuidelines`, so it is in every session without anyone writing it into a config file, and it is the only copy: the tool and parameter descriptions say what each switch does, never when to choose it, so the rule has one place to change; [ADR-0028](docs/adr/0028-the-run-choice-rule-ships-with-the-plugin.md) records the boundary and the measurement it is judged by.
 See [ADR-0025](docs/adr/0025-blocking-run-waits-inside-the-call.md), [ADR-0026](docs/adr/0026-a-detach-closes-the-door-for-a-minute.md) and [ADR-0027](docs/adr/0027-waitseconds-bounds-the-blocking-call.md).
 
 ## Leave it running while you are away
