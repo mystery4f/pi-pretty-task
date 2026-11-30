@@ -677,6 +677,15 @@ export function processTaskTools(
         );
       }
 
+      // `??` alone would let an empty string through: `""` is not undefined, so it
+      // would win over the template and spawn a command that runs nothing, which
+      // answers exit 0 and reads as a task that did its work.
+      if (params.command === "") {
+        return text(
+          "A command cannot be an empty string: pass the command to run, or name a template with `template`. The task was not started.",
+        );
+      }
+
       const command = params.command ?? template?.command;
       if (command === undefined) {
         return text("Either command or template is required. The task was not started.");
