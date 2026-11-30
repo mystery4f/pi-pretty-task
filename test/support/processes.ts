@@ -80,15 +80,14 @@ export async function waitUntilReady(ready: string): Promise<void> {
  */
 export const TEST_KILL_GRACE_MS = 20;
 /**
- * How long a forced kill gets to clear the tree, in the tests. The supervisor's
- * five seconds is a claim about an idle machine: on a loaded one a real
- * `taskkill /T /F` of a `cmd.exe` wrapper tree can take seconds before the poll
- * sees the tree gone, and the stop answered `tree-survived` for a tree that was
- * on its way out. The window is an upper bound a force kill answers in, so a
- * wide one costs a passing test nothing; `test/process-stop` still pins the
- * production number, which is why that assertion lives apart from these waits.
+ * How long a forced kill gets to clear the tree, in the tests. The window is an
+ * upper bound a force kill answers in, and the supervisor watches liveness while
+ * `taskkill` runs, so a stop returns as soon as the tree is gone; a wide window
+ * only shows up when a tree genuinely survives, which is the case a test wants
+ * to fail fast on. `test/process-stop` still pins the production number, which
+ * is why that assertion lives apart from these waits.
  */
-export const TEST_KILL_CONFIRM_MS = 15_000;
+export const TEST_KILL_CONFIRM_MS = 2_000;
 /**
  * How often a follow read looks at the output file, in the tests. The answer is
  * the bytes appended since the last read either way; this only shortens the tick.

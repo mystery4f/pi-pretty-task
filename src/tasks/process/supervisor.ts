@@ -213,16 +213,34 @@ export function startProcess(options: StartProcessOptions): RunningProcess {
     const confirmMs = Math.max(0, stopOptions.confirmMs ?? KILL_CONFIRM_MS);
 
     signalled = true;
-    const refusal = await signalTree(platform, "polite", pid, child, env);
+    // The helper and the watch run together: `taskkill` walks the whole tree and
+    // can spend seconds doing it, so waiting for the helper before looking would
+    // bill the stop for a tree that may already be gone. A phase that has run out
+    // of time reads what the helper said so far and moves on; the grace and confirm
+    // windows are what a stop waits, not the helper.
+    //
+    // Windows is asked to force straight away: `taskkill` without `/F` cannot close
+    // a console program, and measured here it took twelve seconds on an idle box and
+    // forty on a loaded one to say so. The grace window is still spent, so a command
+    // that ends on its own is never terminated under it.
+    const polite =
+      platform === "win32" ? undefined : settle(signalTree(platform, "polite", pid, child, env));
     if (await waitForTreeGone(platform, pid, graceMs)) {
       return { outcome: "stopped", tookMs: Date.now() - startedAt, graceMs };
     }
+    const refusal = polite?.now();
 
-    const forcedRefusal = await signalTree(platform, "force", pid, child, env);
+    const forced = settle(signalTree(platform, "force", pid, child, env));
     if (await waitForTreeGone(platform, pid, confirmMs)) {
       return { outcome: "stopped", tookMs: Date.now() - startedAt, graceMs };
     }
-
+    // The window is short on purpose; a forced kill that is still walking the tree
+    // must not be answered as a survivor. Read what the helper said, then look once
+    // more: a successful `taskkill` means the tree is gone by the time it exits.
+    const forcedRefusal = await forced.result();
+    if (forcedRefusal === undefined && !isTreeAlive(platform, pid)) {
+      return { outcome: "stopped", tookMs: Date.now() - startedAt, graceMs };
+    }
     return {
       outcome: "tree-survived",
       tookMs: Date.now() - startedAt,
@@ -260,14 +278,16 @@ export const KILL_CONFIRM_MS = 5000;
 /** Distance between two liveness checks while waiting. */
 const KILL_POLL_MS = 50;
 /**
+/**
  * How long `taskkill` itself may take. Five seconds was a claim about an idle
- * machine: measured here, a forced `taskkill /T /F` of one `node` tree spent
- * three to seven seconds inside the helper on a busy box, so the old ceiling
- * killed the helper, the tree stayed up, and the stop answered `tree-survived`
- * for a tree that a slower taskkill would have cleared. Waiting longer costs a
- * stop that really is stuck nothing it did not already cost.
+ * machine, and twenty was still one: measured here, a forced `taskkill /T /F` of
+ * one `node` tree spent three and a half seconds on an idle box and twenty-four on
+ * a loaded one, so a twenty-second ceiling killed the helper, the tree stayed up,
+ * and the stop answered `tree-survived` for a tree a slower taskkill would have
+ * cleared. Waiting longer costs a stop that really is stuck nothing it did not
+ * already cost: the confirm window, not this ceiling, decides when a stop answers.
  */
-const TASKKILL_TIMEOUT_MS = 20_000;
+const TASKKILL_TIMEOUT_MS = 45_000;
 
 /**
  * Ask the whole tree to go away, politely or by force. Returns what the system
@@ -283,10 +303,11 @@ async function signalTree(
   if (platform === "win32") {
     // Windows has no process group a pid can address, so the tree is stopped
     // through `taskkill /T`, which walks the parent links from our pid. Without
-    // `/F` it asks each console program to close, which a program without a
-    // window cannot honour; `/F` terminates every process in the tree. The
-    // polite phase still goes first so a windowed program can close in its own
-    // time instead of being terminated outright.
+    // `/F` it asks each console program to close, which a program without a window
+    // cannot honour — and asking costs twelve seconds on an idle box to hear the
+    // refusal, so the stop skips that phase and goes straight to `/F`. A caller
+    // that starts a windowed program and wants it closed in its own time still gets
+    // the polite form from here; the tree stop does not.
     const args = ["/PID", String(pid), "/T"];
     if (phase === "force") args.push("/F");
     return runTaskkill(args, env);
@@ -393,6 +414,37 @@ function firstLine(text: string | undefined): string | undefined {
     .split(/\r?\n/)
     .map((line) => line.trim())
     .find((line) => line.length > 0);
+}
+
+/**
+ * A signal that was started but is not waited for yet. `now()` reports what the
+ * helper has already said, or undefined while it is still working; `result()`
+ * waits for it. Starting a helper and reading `now()` is how a phase that has run
+ * out of time moves on instead of paying for the helper to finish talking.
+ * A rejection is captured either way, so a helper failing in the background cannot
+ * surface as an unhandled rejection and take the process with it.
+ */
+function settle<T>(work: Promise<T>): { now: () => T | undefined; result: () => Promise<T> } {
+  let state: { ok: true; value: T } | { ok: false; error: unknown } | undefined;
+  const outcome = work.then(
+    (value) => {
+      state = { ok: true, value };
+      return value;
+    },
+    (error: unknown) => {
+      state = { ok: false, error };
+      throw error;
+    },
+  );
+  outcome.catch(() => undefined);
+  return {
+    now: () => (state?.ok === true ? state.value : undefined),
+    result: async () => {
+      await outcome;
+      if (state?.ok === true) return state.value;
+      throw state?.ok === false ? state.error : undefined;
+    },
+  };
 }
 
 function errorCode(error: unknown): string | undefined {

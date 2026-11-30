@@ -118,10 +118,9 @@ describe("stop", () => {
     expect(result.tookMs).toBeGreaterThanOrEqual(500);
     expect(result.outcome).toBe("stopped");
     expect(isAlive(pid)).toBe(false);
-    // A forced kill of one console tree spends seconds inside `taskkill`, and the
-    // helper now has twenty of them before the stop gives up (TASKKILL_TIMEOUT_MS):
-    // on a box running the rest of this suite that is past the default test timeout.
-  }, 90_000);
+    // The grace is measured here, but the forced kill after it still spends seconds
+    // inside `taskkill`; the file-level timeout above is what gives it room.
+  });
 
   it("kills a grandchild as well as the command that started it", async () => {
     const dir = await makeTempDir();
