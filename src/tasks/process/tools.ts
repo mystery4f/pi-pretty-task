@@ -434,7 +434,7 @@ function chainReport(view: ChainTaskView, steps: readonly (ProcessTaskView | und
   };
 }
 const RELOAD_NOTE =
-  "Templates are read when the extension loads, so a file edited during this session applies only after /reload or a new session.";
+  "The names above are captured at load; every call re-reads the files, so a template added or changed since applies without /reload.";
 /**
  * The tool description carries the template names, because an agent cannot read
  * `.pi/pretty-task.json` on its own: without this line the names are only
@@ -599,6 +599,13 @@ function stopHeadline(id: string, result: StopTaskResult): string {
  * exactly what the detach just fixed (ADR-0026). Background starts are never
  * refused — putting work in the background is the answer, not the problem.
  */
+/**
+ * Where a call gets its templates. A function is read on every call, so a file
+ * edited mid-session resolves without `/reload` (ADR-0029 revision); a plain map
+ * is the load-time snapshot, kept for callers that have nothing newer.
+ */
+export type TemplateResolver = (cwd?: string) => ReadonlyMap<string, CommandTemplate>;
+
 export interface ProcessToolOptions {
   readonly blockingRefusal?: () => string | undefined;
 }
@@ -606,9 +613,11 @@ export interface ProcessToolOptions {
 export function processTaskTools(
   tasks: ProcessTasks,
   chains: ChainTasks,
-  templates: ReadonlyMap<string, CommandTemplate> = new Map(),
+  templates: ReadonlyMap<string, CommandTemplate> | TemplateResolver = new Map(),
   options: ProcessToolOptions = {},
 ): ToolDefinition[] {
+  const resolveTemplates: TemplateResolver =
+    typeof templates === "function" ? templates : () => templates;
   /**
    * The task this session's last `pretty_task_bg_run` started, and whether that
    * call already waited for it. Only a `bg_wait` for exactly that task is the
@@ -650,17 +659,18 @@ export function processTaskTools(
   const run: ToolDefinition<typeof RunParameters> = {
     name: "pretty_task_bg_run",
     label: "Run in background",
-    description: runDescription(templates),
+    description: runDescription(resolveTemplates()),
     parameters: RunParameters,
     promptGuidelines: [...RUN_CHOICE_GUIDELINES],
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       // Resolve the template before any store call: an unknown name must not
       // leave a task behind, and an explicit field on the call wins over the
       // template's value. `env` is deliberately never templated.
-      const template = params.template === undefined ? undefined : templates.get(params.template);
+      const available = resolveTemplates(ctx.cwd);
+      const template = params.template === undefined ? undefined : available.get(params.template);
       if (params.template !== undefined && template === undefined) {
         // pi-lens-ignore: no-sort-without-comparator -- template names are plain words and the default string order is the intended one
-        const known = [...templates.keys()].sort();
+        const known = [...available.keys()].sort();
         const list = templateList(known);
         return text(
           `Unknown template ${JSON.stringify(params.template)}. Known templates: ${list}. The task was not started. ${RELOAD_NOTE}`,

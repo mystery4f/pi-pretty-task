@@ -55,22 +55,22 @@ Delete its key and leave the file valid JSON. If the file ends up with an empty
 
 1. Re-read the whole file and parse it: `node -e "JSON.parse(require('fs').readFileSync('.pi/pretty-task.json','utf8'))"`.
 2. Check every entry has a `command` and no `env`.
-3. Tell the user the reload rule below — this is the part people get wrong.
+3. Tell the user when the edit applies (below) — this is the part people get wrong.
 
-## The reload rule
+## When an edit applies
 
-The file is read **once, when the extension loads**. An edit made during a session
-changes nothing in that session: the old names, the old commands and the old tool
-description all stay until pi reloads.
+The file is re-read on **every `pretty_task_bg_run` call** (both layers merged, project
+over agent), so a template added or changed during a session resolves on the very next
+call — no `/reload` needed.
 
-- The new template becomes usable after `/reload` or in a new session. Write that in
-  the reply; do not claim a template works because the file now contains it.
-- The `pretty_task_bg_run` description is part of the prompt prefix a provider caches. A changed
-  file changes that text on the next load, so the cached prefix is paid again once.
-  Editing templates is therefore a deliberate, occasional action, not something to do
-  per turn.
+- Say that the new name works on the next call. Do not claim it needs `/reload`.
+- The `pretty_task_bg_run` description is still the snapshot taken at load: it is part
+  of the prompt prefix a provider caches. A changed file changes that text on the next
+  load, so the cached prefix is paid again once — never on the call that reads it.
 - Same file content always produces a byte-identical description, so reloading with
   no edit costs nothing.
+- A file that turns unreadable mid-session falls back to the load-time snapshot and
+  reports the problem once on stderr; it does not take the tools away.
 
 ## What the model sees
 
@@ -81,9 +81,9 @@ Command templates available here: build (npm run build), lint (npm run lint), te
 Unknown names answer with the names that do exist:
 
 ```
-Unknown template "tset". Known templates: "build", "lint", "test". The task was not started. Templates are read when the extension loads, so a file edited during this session applies only after /reload or a new session.
+Unknown template "tset". Known templates: "build", "lint", "test". The task was not started. The names above are captured at load; every call re-reads the files, so a template added or changed since applies without /reload.
 ```
 
-If a name is still missing after a reload, re-read the file: a malformed file is
+If the name the user just added is still missing, re-read the file: a malformed file is
 reported as `template configuration <file>: …` at load and that file is ignored as a
 whole, while the other file keeps working.

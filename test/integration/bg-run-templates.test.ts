@@ -134,7 +134,7 @@ describe("pretty_task_bg_run with a template", () => {
     expect(description.indexOf("lint (")).toBeLessThan(description.indexOf("test ("));
     expect(description).not.toContain("No command templates are configured");
     // A model that wrote a template and then saw it missing has to be told why.
-    expect(description).toContain("applies only after /reload or a new session");
+    expect(description).toContain("every call re-reads the files");
     // The description is part of the prompt prefix a provider caches: the same
     // configuration must produce a byte-identical string on every load, or a
     // restart or `/reload` would re-pay for the whole prefix.
@@ -175,6 +175,35 @@ describe("pretty_task_bg_run with a template", () => {
     const rejected = resultText(await harness.call("pretty_task_bg_run", { template: "nope" }));
     expect(rejected).toContain("… (80 in total)");
     expect(rejected.length).toBeLessThan(900);
+  });
+
+  it("resolves a template written mid-session without /reload and keeps the description", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const command = await writeScript(
+      dir.path,
+      "late.js",
+      "require('node:fs').writeFileSync('late-ran.txt', 'yes');\n",
+    );
+    const paths = templateConfigPaths(dir.path, join(dir.path, "agent"));
+    await writeConfig(paths.projectFile, { templates: { early: { command } } });
+    const harness = createHarness({ cwd: dir.path, sessionId: "session-template-hot" });
+    const description = harness.toolDescription("pretty_task_bg_run");
+
+    // The name is unknown to the load-time snapshot, which the answer still shows.
+    const before = resultText(await harness.call("pretty_task_bg_run", { template: "late" }));
+    expect(before).toContain('Unknown template "late"');
+
+    await writeConfig(paths.projectFile, { templates: { early: { command }, late: { command } } });
+
+    const started = await harness.call("pretty_task_bg_run", { template: "late" });
+    const task = started.details as TaskDetails;
+    trackPid(task);
+    expect((await waitForEnd(harness, task.id)).status).toBe("completed");
+    expect((await readFile(join(dir.path, "late-ran.txt"), "utf8")).trim()).toBe("yes");
+
+    // The description stays the load-time snapshot: it is the provider-cached prefix.
+    expect(harness.toolDescription("pretty_task_bg_run")).toBe(description);
   });
 
   it("rejects an unknown name before a task exists and lists the known names", async () => {

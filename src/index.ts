@@ -35,7 +35,7 @@ import {
 } from "./tasks/process/foreground.js";
 import { ProcessTasks, type ProcessTaskView } from "./tasks/process/process-tasks.js";
 import { loadTemplates } from "./tasks/process/templates.js";
-import { processTaskTools } from "./tasks/process/tools.js";
+import { processTaskTools, type TemplateResolver } from "./tasks/process/tools.js";
 import { LOOP_WAKE_CUSTOM_TYPE, renderLoopWake, sendLoopWake } from "./ui/loop-wake.js";
 import {
   type DetachedTaskDetails,
@@ -206,6 +206,30 @@ export function createExtension(
       process.stderr.write(`pi-pretty-task: ${message}\n`);
     });
   for (const problem of templates.problems) reportProblem(problem);
+
+  /**
+   * Templates are configuration a call picks up without `/reload` (ADR-0029
+   * revision): the registered description keeps the load-time snapshot so the
+   * prompt prefix stays byte-identical, and every call resolves the files as they
+   * are now. A file that turned unreadable falls back to that snapshot and is
+   * reported once — a broken edit must not take the tool away.
+   */
+  const reportedTemplateProblems = new Set(templates.problems);
+  const noteTemplateProblem = (problem: string): void => {
+    if (reportedTemplateProblems.has(problem)) return;
+    reportedTemplateProblems.add(problem);
+    reportProblem(problem);
+  };
+  const resolveTemplates: TemplateResolver = (cwd) => {
+    try {
+      const current = loadTemplates(readCurrentSettings(cwd).templatePaths);
+      for (const problem of current.problems) noteTemplateProblem(problem);
+      return current.templates;
+    } catch (error) {
+      noteTemplateProblem(error instanceof Error ? error.message : String(error));
+      return templates.templates;
+    }
+  };
 
   /**
    * Whether this instance still owns a session. pi invalidates a whole extension
@@ -473,7 +497,7 @@ export function createExtension(
     // The child is already named `loop #N`, which is the alias the notice shows.
     await notifyTaskFinished(sendNotice, view).catch(reportNoticeFailure);
   }
-  for (const tool of processTaskTools(processTasks, chainTasks, templates.templates, {
+  for (const tool of processTaskTools(processTasks, chainTasks, resolveTemplates, {
     // The same minute the front is closed for: a `wait: true` call holds the turn
     // open exactly the way a foreground command does (ADR-0026).
     blockingRefusal: () => foreground.window.refusal(),

@@ -82,6 +82,15 @@
 - 仅更新或删除顶层 `"settings"` 键（当该层 `"settings"` 的所有字段均被清除时移除 `"settings"` 键），原样保留同文件内的 `"templates"`；
 - 落盘后重跑 `readSettings()` 完成校验与内存热更新。
 
+## 修订 2026-11-30：模板每次调用重读，描述保持加载快照
+
+原「模板只在扩展加载时读一次」被取代。`processTaskTools` 的模板参数放宽为 `ReadonlyMap | TemplateResolver`；`pretty_task_bg_run` 在 `execute` 内按 `ctx.cwd` 现读模板（路径与两层合并规则仍由 `templateConfigPaths` / `loadTemplates` 决定，project 覆盖 agent），所以会话中改 `pretty-task.json`，下一次调用就能解析到新名字、新命令。
+
+- 仍只在加载时确定的两样：`pretty_task_bg_run` 的 `description`（提示词前缀缓存，同内容逐字节相同，改文件才在下次加载重付一次）与启动期设置 `adoptForeground`、`retentionDays`。
+- 解析失败的回落：模板文件在调用时坏掉（JSON 坏、字段非法、`"settings"` 校验抛错）不抛给调用方，回落到加载时快照，问题按去重文本写一次 stderr——坏的一次编辑不能让工具消失。
+- 提示句随之改写：`RELOAD_NOTE` 常量名保留、语义收窄为「名字是加载时快照，每次调用重读文件」，工具描述、未知名字报错、`skills/pretty-task-templates/SKILL.md` 与 `docs/configuration.md` 同步。
+- 测试：`test/integration/bg-run-templates.test.ts` 增加「会话中写入新模板 → 下一次调用可解析，且描述逐字节不变」。
+
 ## 不变的东西
 
 - `src/tasks/base/settings.ts` 仍是全仓库唯一读取 `process.env` 键的模块；

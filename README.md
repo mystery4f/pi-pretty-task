@@ -164,7 +164,7 @@ The bundled `pretty-task-unattended` skill carries the whole recipe — the file
 
 ## Bundled skills
 
-Two skills ship with the package and are offered by name: `pretty-task-unattended` (the overnight recipe above) and `pretty-task-templates` (adding or changing a command template — what the file must contain, which of the two files wins, and that an edit applies after `/reload`).
+Two skills ship with the package and are offered by name: `pretty-task-unattended` (the overnight recipe above) and `pretty-task-templates` (adding or changing a command template — what the file must contain, which of the two files wins, and that an edit applies to the next call without `/reload`).
 
 ## Tools
 
@@ -199,7 +199,7 @@ Every setting resolves across four layers — `process.env` (`PI_PRETTY_TASK_*`)
 
 The OSC 9 notification rings once per task and only on an ending: `completed`, `failed`, `killed` and `interrupted` write `\u001b]9;<name> <status>\u0007`, a running or paused task writes nothing, and `PI_PRETTY_TASK_NOTIFY=off` (or `"notify": "off"`) silences all of it. A terminal that ignores OSC 9 shows nothing at all, which is why the same ending is also a card.
 
-Command templates and `"settings"` share `<project>/.pi/pretty-task.json` and `~/.pi/agent/pretty-task.json`, project first. Editing settings from `/tasks` (`s`) writes atomically and preserves `"templates"` in the same file; templates and startup-only settings (`adoptForeground`, `retentionDays`) apply after `/reload`, while the remaining settings update the live session immediately. Adding or changing a template is covered by the bundled `pretty-task-templates` skill.
+Command templates and `"settings"` share `<project>/.pi/pretty-task.json` and `~/.pi/agent/pretty-task.json`, project first. Editing settings from `/tasks` (`s`) writes atomically and preserves `"templates"` in the same file; a template edit applies to the next `pretty_task_bg_run` call, while the two startup-only settings (`adoptForeground`, `retentionDays`) need `/reload` and the remaining settings update the live session immediately. Adding or changing a template is covered by the bundled `pretty-task-templates` skill.
 
 Full detail, including the four-layer rules, shell pairing, decoding order and per-call `cwd`/`env`: [docs/configuration.md](docs/configuration.md).
 
