@@ -2,6 +2,7 @@
 
 ## 2026-11-30
 
+- **observe**: {"relevance":"medium","slug":"obs-2026-11-30-pi-pretty-task","title":"pi-pretty-task 全量测试在负载下抖动：进程树终止家族假失败"}
 - **observe**: {"relevance":"high","slug":"obs-2026-11-30-adr-0028-wait-promptguidelines","title":"ADR-0028 描述消融：wait 规则三份副本收成 promptGuidelines 一份"}
 
 ## 2026-11-29

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-11-30T12:07:58.937Z",
+  "last_updated": "2026-11-30T13:34:44.846Z",
   "pages": {
     "sources/adr-dated-status-and-index-guard": {
       "type": "source",
@@ -521,6 +521,23 @@
       "relevance": "high",
       "observed_at": "2026-11-30T12:07:58.889Z",
       "source_context": "处理用户要求「把部分内容抽取到提示词注入」：核对清单属实后，消融 bg 工具描述里的重复规则",
+      "created": "2026-11-30",
+      "updated": "2026-11-30"
+    },
+    "sources/obs-2026-11-30-pi-pretty-task": {
+      "type": "source",
+      "title": "Observation: pi-pretty-task 全量测试在负载下抖动：进程树终止家族假失败",
+      "tags": [
+        "pi-pretty-task",
+        "testing",
+        "flake",
+        "windows"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-11-30-pi-pretty-task",
+      "relevance": "medium",
+      "observed_at": "2026-11-30T13:34:44.772Z",
+      "source_context": "issue #56 收尾：分项提交前跑五门禁",
       "created": "2026-11-30",
       "updated": "2026-11-30"
     },

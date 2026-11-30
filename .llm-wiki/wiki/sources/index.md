@@ -36,6 +36,7 @@
 - [Observation: pi-plugin 六相链补入发版、四层配置与设置页的实测规则](obs-2026-11-28-pi-plugin.md)
 - [Observation: bg_wait singular id removed after measuring and proving pi-schema passthrough](obs-2026-11-29-bg-wait-singular-id-removed-after-measuring-and-proving-pi-s.md)
 - [Observation: ADR-0028 描述消融：wait 规则三份副本收成 promptGuidelines 一份](obs-2026-11-30-adr-0028-wait-promptguidelines.md)
+- [Observation: pi-pretty-task 全量测试在负载下抖动：进程树终止家族假失败](obs-2026-11-30-pi-pretty-task.md)
 - [Diagnosing a pi extension that is installed but not loaded](pi-extension-not-loaded-diagnosis-load-check.md)
 - [pi 扩展实例失效后的 sendMessage 抛出会杀死进程](pi-extension-stale-instance-unhandled-rejection.md)
 - [pi 的 git 安装不带 devDeps，入口要写 .ts 而不是靠 prepare 构建](pi-git-install-omits-dev-deps-so-ship-ts-entry.md)
