@@ -191,3 +191,9 @@
 ## [2026-11-30T15:40:26.841Z] retro
 - slug: "empty-command-string-outranks-template", title: "空字符串 command 会压过 template 跑出假成功", category: "bugfix"
 
+## [2026-11-30T16:57:49.846Z] retro
+- slug: "windows-polite-taskkill-is-a-guaranteed-slow-failure", title: "Windows console trees refuse a polite taskkill after 12 to 41 seconds", category: "uncategorized"
+
+## [2026-11-30T16:57:59.374Z] retro
+- slug: "uniform-test-timeouts-mean-the-os-helper-stalled", title: "Uniform 35 s test timeouts were a stalled taskkill, not a code regression", category: "uncategorized"
+

@@ -79,9 +79,13 @@
     "sources/await-state-not-bytes-in-process-tests"
   ],
   "sources/subagent-structured-verdict-path": [],
-  "sources/taskkill-own-timeout-caused-tree-survived-flake": [],
+  "sources/taskkill-own-timeout-caused-tree-survived-flake": [
+    "sources/windows-polite-taskkill-is-a-guaranteed-slow-failure"
+  ],
   "sources/tool-choice-guidance-belongs-in-promptguidelines": [],
+  "sources/uniform-test-timeouts-mean-the-os-helper-stalled": [],
   "sources/windows-ci-slow-fsync-record-write": [],
+  "sources/windows-polite-taskkill-is-a-guaranteed-slow-failure": [],
   "sources/windows-taskkill-t-needs-force-for-console-node": [
     "sources/slow-suite-timings-not-workers"
   ],

@@ -2,6 +2,8 @@
 
 ## 2026-11-30
 
+- **retro**: {"category":"uncategorized","slug":"uniform-test-timeouts-mean-the-os-helper-stalled","title":"Uniform 35 s test timeouts were a stalled taskkill, not a code regression"}
+- **retro**: {"category":"uncategorized","slug":"windows-polite-taskkill-is-a-guaranteed-slow-failure","title":"Windows console trees refuse a polite taskkill after 12 to 41 seconds"}
 - **retro**: {"category":"bugfix","slug":"empty-command-string-outranks-template","title":"空字符串 command 会压过 template 跑出假成功"}
 - **retro**: {"category":"bugfix","slug":"taskkill-own-timeout-caused-tree-survived-flake","title":"测试抖动根因：taskkill 自身 5 秒超时"}
 - **observe**: {"relevance":"medium","slug":"obs-2026-11-30-pi-pretty-task","title":"pi-pretty-task 全量测试在负载下抖动：进程树终止家族假失败"}

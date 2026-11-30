@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-11-30T15:40:41.085Z",
+  "last_updated": "2026-11-30T16:57:59.409Z",
   "pages": {
     "sources/adr-dated-status-and-index-guard": {
       "type": "source",
@@ -716,6 +716,14 @@
       "created": "2026-11-28",
       "updated": "2026-11-28"
     },
+    "sources/uniform-test-timeouts-mean-the-os-helper-stalled": {
+      "type": "source",
+      "title": "Uniform 35 s test timeouts were a stalled taskkill, not a code regression",
+      "status": "insight",
+      "slug": "uniform-test-timeouts-mean-the-os-helper-stalled",
+      "created": "2026-11-30",
+      "updated": "2026-11-30"
+    },
     "sources/windows-ci-slow-fsync-record-write": {
       "type": "source",
       "title": "Windows CI: fsync per state write outran the record wait",
@@ -724,6 +732,14 @@
       "slug": "windows-ci-slow-fsync-record-write",
       "created": "2026-11-16",
       "updated": "2026-11-16"
+    },
+    "sources/windows-polite-taskkill-is-a-guaranteed-slow-failure": {
+      "type": "source",
+      "title": "Windows console trees refuse a polite taskkill after 12 to 41 seconds",
+      "status": "insight",
+      "slug": "windows-polite-taskkill-is-a-guaranteed-slow-failure",
+      "created": "2026-11-30",
+      "updated": "2026-11-30"
     },
     "sources/windows-taskkill-t-needs-force-for-console-node": {
       "type": "source",
