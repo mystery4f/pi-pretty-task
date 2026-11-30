@@ -68,6 +68,7 @@ Source references from the two upstream plugins are cloned under `.tmp/` (git-ig
 - `npm run build` — emit to `dist/` (`tsconfig.json`). The installed package points pi at `./src/index.ts` (pi transpiles it), so this is a check-and-release step, not a deploy step; `dist/` stays out of git.
 - `npm run lint` — Biome check; `npm run lint:fix` applies safe fixes.
 - `npm run test` — vitest over both projects (`unit`, `integration`); `npm run test:unit` runs the pure half in seconds.
+- A test that waits is a cost paid on every run: when a case spends seconds asleep, shrink the wait it asks for (a grace, a poll interval, a fixture's sleep) instead of raising its timeout, and treat a timeout bump as the last resort after the wait itself is gone. `npx vitest run --project integration --reporter=verbose` names the slow ones; the suite is expected to stay in minutes, not tens of minutes.
 - `npm run verify` — check, lint and test in one run; CI (`.github/workflows/verify.yml`) runs the same three. Run the gates one by one and read each exit code: a chained `a && b` has already hidden a broken typecheck.
 - Acceptance for v0.1 is the five lines at the bottom of `docs/scope-v1.md`. A change that breaks any of them is not done.
 - `npm run lint` output is piped through a plugin in this environment and occasionally comes back as `ESLint output (JSON parse failed…)` instead of Biome's report; when that happens run `./node_modules/.bin/biome check src test scripts` and read its exit code, do not call the gate green on the mangled run.
