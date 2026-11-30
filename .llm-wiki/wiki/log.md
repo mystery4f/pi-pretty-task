@@ -2,6 +2,8 @@
 
 ## 2026-11-30
 
+- **retro**: {"category":"bugfix","slug":"empty-command-string-outranks-template","title":"空字符串 command 会压过 template 跑出假成功"}
+- **retro**: {"category":"bugfix","slug":"taskkill-own-timeout-caused-tree-survived-flake","title":"测试抖动根因：taskkill 自身 5 秒超时"}
 - **observe**: {"relevance":"medium","slug":"obs-2026-11-30-pi-pretty-task","title":"pi-pretty-task 全量测试在负载下抖动：进程树终止家族假失败"}
 - **observe**: {"relevance":"high","slug":"obs-2026-11-30-adr-0028-wait-promptguidelines","title":"ADR-0028 描述消融：wait 规则三份副本收成 promptGuidelines 一份"}
 

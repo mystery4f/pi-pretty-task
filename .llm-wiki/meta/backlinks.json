@@ -5,6 +5,7 @@
   ],
   "sources/css-inside-a-js-template-literal-has-no-syntax-check": [],
   "sources/delete-remote-branch-via-gh-api": [],
+  "sources/empty-command-string-outranks-template": [],
   "sources/filtering-guards-silently-shrink-their-own-scope": [],
   "sources/git-cat-file-full-sha-flake-multipack": [],
   "sources/matt-implement-gate-needs-node-modules": [],
@@ -78,6 +79,7 @@
     "sources/await-state-not-bytes-in-process-tests"
   ],
   "sources/subagent-structured-verdict-path": [],
+  "sources/taskkill-own-timeout-caused-tree-survived-flake": [],
   "sources/tool-choice-guidance-belongs-in-promptguidelines": [],
   "sources/windows-ci-slow-fsync-record-write": [],
   "sources/windows-taskkill-t-needs-force-for-console-node": [
@@ -101,6 +103,7 @@
     "sources/adr-dated-status-and-index-guard",
     "sources/await-state-not-bytes-in-process-tests",
     "sources/delete-remote-branch-via-gh-api",
+    "sources/empty-command-string-outranks-template",
     "sources/pi-git-install-omits-dev-deps-so-ship-ts-entry",
     "sources/preview-pipeline-title-undefined-spread",
     "sources/preview-rerun-shifts-untouched-images",
@@ -108,6 +111,7 @@
     "sources/session-record-not-source-is-the-evidence",
     "sources/settings-view-env-warning-truncated-at-106",
     "sources/slow-suite-timings-not-workers",
+    "sources/taskkill-own-timeout-caused-tree-survived-flake",
     "sources/windows-taskkill-t-needs-force-for-console-node",
     "syntheses/pi-pretty-task-交接v02-收尾状态",
     "syntheses/release-1-0-0-publish-support",

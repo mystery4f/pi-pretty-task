@@ -8,6 +8,7 @@
 - [[sources/await-state-not-bytes-in-process-tests]] — 进程类测试要等状态，不要等字节 *(created: 2026-11-15)*
 - [[sources/css-inside-a-js-template-literal-has-no-syntax-check]] — 模板字面量里的 CSS 没有语法检查，坏了只出一个丑图 *(created: 2026-11-27)*
 - [[sources/delete-remote-branch-via-gh-api]] — 删远端分支走 gh API，git push --delete 会被拦 *(created: 2026-11-15)*
+- [[sources/empty-command-string-outranks-template]] — 空字符串 command 会压过 template 跑出假成功 *(created: 2026-11-30)*
 - [[sources/filtering-guards-silently-shrink-their-own-scope]] — 靠正则筛项的守卫会悄悄缩小自己的检查范围 *(created: 2026-11-27)*
 - [[sources/git-cat-file-full-sha-flake-multipack]] — git cat-file -e rejects a valid full SHA in a multi-pack repo *(created: 2026-11-25)*
 - [[sources/matt-implement-gate-needs-node-modules]] — A typed workflow gate returns null when its worktree lacks node_modules *(created: 2026-11-25)*
@@ -56,6 +57,7 @@
 - [[sources/settings-view-env-warning-truncated-at-106]] — pi-pretty-task settings view env warning truncated at 106 columns *(created: 2026-11-28)*
 - [[sources/slow-suite-timings-not-workers]] — 慢测试先治写死的时长，再谈并行度 *(created: 2026-11-15)*
 - [[sources/subagent-structured-verdict-path]] — Subagent structured verdicts live in structured-output/output.json, not the artifact md *(created: 2026-11-25)*
+- [[sources/taskkill-own-timeout-caused-tree-survived-flake]] — 测试抖动根因：taskkill 自身 5 秒超时 *(created: 2026-11-30)*
 - [[sources/tool-choice-guidance-belongs-in-promptguidelines]] — Tool-choice guidance ships as promptGuidelines, not config *(created: 2026-11-28)*
 - [[sources/windows-ci-slow-fsync-record-write]] — Windows CI: fsync per state write outran the record wait *(created: 2026-11-16)*
 - [[sources/windows-taskkill-t-needs-force-for-console-node]] — Windows 上 taskkill /T 不加 /F 停不下控制台 node *(created: 2026-11-15)*
@@ -70,4 +72,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-11-30T13:34:44.846Z* | *Total pages: 61*
+*Last updated: 2026-11-30T15:40:41.085Z* | *Total pages: 63*

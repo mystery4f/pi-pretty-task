@@ -185,3 +185,9 @@
 ## [2026-11-30T13:34:44.777Z] observe
 - slug: "obs-2026-11-30-pi-pretty-task", title: "pi-pretty-task 全量测试在负载下抖动：进程树终止家族假失败", relevance: "medium"
 
+## [2026-11-30T15:40:16.492Z] retro
+- slug: "taskkill-own-timeout-caused-tree-survived-flake", title: "测试抖动根因：taskkill 自身 5 秒超时", category: "bugfix"
+
+## [2026-11-30T15:40:26.841Z] retro
+- slug: "empty-command-string-outranks-template", title: "空字符串 command 会压过 template 跑出假成功", category: "bugfix"
+
