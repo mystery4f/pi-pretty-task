@@ -23,6 +23,7 @@ import {
   isAlive,
   killTree,
   makeTempDir,
+  TEST_KILL_CONFIRM_MS,
   TEST_KILL_GRACE_MS,
   waitFor,
   waitUntilReady,
@@ -76,6 +77,7 @@ describe("stop", () => {
 
     const result = await running.stop({
       graceMs: TEST_KILL_GRACE_MS,
+      confirmMs: TEST_KILL_CONFIRM_MS,
     });
 
     expect(result.outcome).toBe("stopped");
@@ -93,6 +95,7 @@ describe("stop", () => {
 
     const result = await running.stop({
       graceMs: TEST_KILL_GRACE_MS,
+      confirmMs: TEST_KILL_CONFIRM_MS,
     });
 
     expect(result.outcome).toBe("already-exited");
@@ -146,6 +149,7 @@ describe("stop", () => {
 
     const result = await running.stop({
       graceMs: TEST_KILL_GRACE_MS,
+      confirmMs: TEST_KILL_CONFIRM_MS,
     });
 
     expect(result.outcome).toBe("stopped");
@@ -160,6 +164,7 @@ describe("the store's kill reason", () => {
     const command = await writeScript(dir.path, "forever.js", "setInterval(() => {}, 1000);\n");
     const tasks = new ProcessTasks({
       killGraceMs: TEST_KILL_GRACE_MS,
+      killConfirmMs: TEST_KILL_CONFIRM_MS,
       sessions: new TaskSessions(),
     });
     const scope = { cwd: dir.path, sessionId: "session-timeout-kill" };
@@ -210,6 +215,7 @@ describe("the waits a stop spends", () => {
     const command = await writeScript(dir.path, "impatient.js", source);
     const tasks = new ProcessTasks({
       killGraceMs: TEST_KILL_GRACE_MS,
+      killConfirmMs: TEST_KILL_CONFIRM_MS,
       sessions: new TaskSessions(),
     });
     const scope = { cwd: dir.path, sessionId: "session-narrow-grace" };

@@ -26,7 +26,7 @@ import type { Component, KeybindingsManager, TUI } from "@earendil-works/pi-tui"
 
 import { createExtension, type ExtensionController } from "../../src/index.js";
 import type { LoopFire } from "../../src/tasks/loop/loop-tasks.js";
-import { TEST_FOLLOW_POLL_MS, TEST_KILL_GRACE_MS } from "./processes.js";
+import { TEST_FOLLOW_POLL_MS, TEST_KILL_CONFIRM_MS, TEST_KILL_GRACE_MS } from "./processes.js";
 
 /**
  * The process environment without this extension's own overrides. A machine-wide
@@ -101,9 +101,11 @@ export interface HarnessOptions {
    */
   readonly killGraceMs?: number;
   /**
-   * How long a forced kill gets to clear the tree. The harness leaves it at the
-   * supervisor's default: a confirmation window is an upper bound a real force
-   * kill answers in a poll, so narrowing it would only invite a false survivor.
+  /**
+   * How long a forced kill gets to clear the tree; defaults to the tests' fifteen
+   * seconds. A confirmation window is an upper bound a real force kill answers in,
+   * so the tests keep it wide: a loaded machine already turned the supervisor's
+   * five seconds into a false `tree-survived`.
    */
   readonly killConfirmMs?: number;
   /** How often a follow read looks at the output file; defaults to the tests' five milliseconds. */
@@ -490,8 +492,11 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
     writeTerminal: options.notificationWrite,
     // A stop and a follow are real here — real taskkill, real output file — and
     // only the waits between their steps are shortened: a suite that spent the
-    // production three seconds per kill was measuring its own patience (#32).
+    // production three seconds per kill was measuring its own patience (#32). The
+    // confirmation window goes the other way: the production five seconds reported
+    // a tree that was still leaving as a survivor.
     killGraceMs: options.killGraceMs ?? TEST_KILL_GRACE_MS,
+    killConfirmMs: options.killConfirmMs ?? TEST_KILL_CONFIRM_MS,
     followPollMs: options.followPollMs ?? TEST_FOLLOW_POLL_MS,
     ...(options.survivedRetryMs === undefined ? {} : { survivedRetryMs: options.survivedRetryMs }),
   });

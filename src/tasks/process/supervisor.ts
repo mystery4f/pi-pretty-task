@@ -259,8 +259,15 @@ export const KILL_GRACE_MS = 3000;
 export const KILL_CONFIRM_MS = 5000;
 /** Distance between two liveness checks while waiting. */
 const KILL_POLL_MS = 50;
-/** A helper that hangs must not hold up the kill. */
-const TASKKILL_TIMEOUT_MS = 5000;
+/**
+ * How long `taskkill` itself may take. Five seconds was a claim about an idle
+ * machine: measured here, a forced `taskkill /T /F` of one `node` tree spent
+ * three to seven seconds inside the helper on a busy box, so the old ceiling
+ * killed the helper, the tree stayed up, and the stop answered `tree-survived`
+ * for a tree that a slower taskkill would have cleared. Waiting longer costs a
+ * stop that really is stuck nothing it did not already cost.
+ */
+const TASKKILL_TIMEOUT_MS = 20_000;
 
 /**
  * Ask the whole tree to go away, politely or by force. Returns what the system
