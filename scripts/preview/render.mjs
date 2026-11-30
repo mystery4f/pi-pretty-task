@@ -507,7 +507,16 @@ export async function renderSearch() {
  * has, so the badges are the real resolution and not a caption typed by hand.
  */
 export async function renderSettings() {
-  const panelSource = { ...source, settings: () => settingsSnapshot };
+  // The template list sits under the settings rows and is reached by walking `↓` past
+  // the last one; the two names are the fixture file's own `templates` block.
+  const templates = () => ({
+    templates: new Map([
+      ["test", { command: "npm test" }],
+      ["build", { command: "npm run build" }],
+    ]),
+    problems: [],
+  });
+  const panelSource = { ...source, settings: () => settingsSnapshot, templates };
   // One `↓` lands on `maxRunningTasks`, the row that shows the whole model at once:
   // an env value, a project value, the `⚠ env` tag and a filled `Layers:` line.
   const frames = await drive(
