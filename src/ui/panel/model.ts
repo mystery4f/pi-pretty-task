@@ -16,9 +16,11 @@ import type {
   SettingScope,
   Settings,
   SettingsFileLayer,
+  TemplatePatch,
 } from "../../tasks/base/settings.js";
 import type { Task } from "../../tasks/base/task.js";
 import type { PromptPreview } from "../../tasks/loop/prompt-file.js";
+import type { TemplateCatalog } from "../../tasks/process/templates.js";
 
 /** Output lines the detail view shows at once. */
 /** Output lines a tall panel's detail window shows at once. */
@@ -225,6 +227,17 @@ export interface PanelSource {
     scope: SettingScope,
     patch: Partial<Record<SettingKey, SettingsFileLayer[SettingKey] | undefined>>,
   ): Promise<Settings>;
+  /**
+   * The command templates a `pretty_task_bg_run` call resolves right now, merged
+   * the way the tool merges them: the project file wins over the agent file by
+   * name. Absent when the panel has no template files to read.
+   */
+  templates?(): TemplateCatalog;
+  /**
+   * Write or remove one template in the active target file and return the merged
+   * result; a name the file already has is refused, never replaced.
+   */
+  updateTemplates?(scope: SettingScope, patch: TemplatePatch): Promise<TemplateCatalog>;
 }
 
 /**

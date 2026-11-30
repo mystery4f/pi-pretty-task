@@ -20,7 +20,12 @@ import { publishLoopFired, publishTaskFinished } from "./tasks/base/events.js";
 import { fireLabel } from "./tasks/base/format.js";
 import { pruneSessions } from "./tasks/base/retention.js";
 import type { TaskScope } from "./tasks/base/runtime-state.js";
-import { readSettings, type Settings, writeSettingsFile } from "./tasks/base/settings.js";
+import {
+  readSettings,
+  type Settings,
+  writeSettingsFile,
+  writeTemplateFile,
+} from "./tasks/base/settings.js";
 import { TaskSessions } from "./tasks/base/task-sessions.js";
 import { ChainTasks } from "./tasks/chain/chain-tasks.js";
 import { Iterations, retryBudget } from "./tasks/loop/iterations.js";
@@ -536,6 +541,16 @@ export function createExtension(
         foreground.setDetachAfterMs(settings.foregroundTimeoutMs);
         terminal.setEnabled(settings.notify);
         return settings;
+      },
+      templates: (cwd) => loadTemplates(readCurrentSettings(cwd).templatePaths),
+      updateTemplates: async (cwd, targetScope, patch) => {
+        const before = readCurrentSettings(cwd);
+        const filePath =
+          targetScope === "project"
+            ? before.templatePaths.projectFile
+            : before.templatePaths.agentFile;
+        await writeTemplateFile(filePath, patch, { platform: before.platform });
+        return loadTemplates(readCurrentSettings(cwd).templatePaths);
       },
     },
   );

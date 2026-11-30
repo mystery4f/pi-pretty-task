@@ -67,9 +67,9 @@ Opens with `/tasks` or `Shift↓`, and has three tabs — processes, loops, chai
 
 List keys: `↑/↓` select, `Enter` open, `k` stop, `a` stop all, `f` cycle filter (`all`/`running`/`failed`/`done`/`signal`), `o` toggle other sessions' records, `R` rerun, `c` show the output path, `/` search, `s` open settings, `x` close from the list, `1/2/3` pick a tab, `alt+q` close from anywhere (the first press leaves search mode).
 
-Detail keys: `↑/↓` scroll, `r` follow the log, `←` back to the list, `k` stop the one that is open, `R` rerun, `c` show the output path, `1/2/3` pick a tab, `alt+q` close.
+Detail keys: `↑/↓` scroll, `r` follow the log, `←` back to the list, `k` stop the one that is open, `R` rerun, `c` show the output path, `S` save the command as a template (named after the task id, without its `cwd`; a name the target file already has is refused), `1/2/3` pick a tab, `alt+q` close.
 
-Settings keys: `↑/↓` select a setting, `Enter` toggle or edit, `d` clear from the target file, `t` switch target file (`project` / `agent`), `←` back to the list, `alt+q` close.
+Settings keys: `↑/↓` select a setting, `Enter` toggle or edit, `d` clear the setting from the target file, or — once `↓` has walked past the last setting onto the template list — remove the template under the cursor, `t` switch target file (`project` / `agent`), `←` back to the list, `alt+q` close.
 
 ```text
 ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 tabs · / search · R rerun · a stop all · s settings · alt+q close
@@ -199,7 +199,7 @@ Every setting resolves across four layers — `process.env` (`PI_PRETTY_TASK_*`)
 
 The OSC 9 notification rings once per task and only on an ending: `completed`, `failed`, `killed` and `interrupted` write `\u001b]9;<name> <status>\u0007`, a running or paused task writes nothing, and `PI_PRETTY_TASK_NOTIFY=off` (or `"notify": "off"`) silences all of it. A terminal that ignores OSC 9 shows nothing at all, which is why the same ending is also a card.
 
-Command templates and `"settings"` share `<project>/.pi/pretty-task.json` and `~/.pi/agent/pretty-task.json`, project first. Editing settings from `/tasks` (`s`) writes atomically and preserves `"templates"` in the same file; a template edit applies to the next `pretty_task_bg_run` call, while the two startup-only settings (`adoptForeground`, `retentionDays`) need `/reload` and the remaining settings update the live session immediately. Adding or changing a template is covered by the bundled `pretty-task-templates` skill.
+Command templates and `"settings"` share `<project>/.pi/pretty-task.json` and `~/.pi/agent/pretty-task.json`, project first. Editing settings from `/tasks` (`s`) writes atomically and preserves `"templates"` in the same file; a template edit applies to the next `pretty_task_bg_run` call, while the two startup-only settings (`adoptForeground`, `retentionDays`) need `/reload` and the remaining settings update the live session immediately. The settings page also lists every template of the merged catalog with its command (`↓` past the last setting) and `d` removes the one under the cursor from the target file; the detail view's `S` saves a process's or command loop's command as a new template. Adding or changing a template by hand is covered by the bundled `pretty-task-templates` skill.
 
 Full detail, including the four-layer rules, shell pairing, decoding order and per-call `cwd`/`env`: [docs/configuration.md](docs/configuration.md).
 

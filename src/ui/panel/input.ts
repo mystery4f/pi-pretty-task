@@ -104,11 +104,16 @@ function handleSettingsInput(panel: TasksPanel, data: string): void {
     return;
   }
   if (matchesKey(data, "up")) {
-    panel.moveSettingsCursor(-1);
+    // Inside the template list, ↑ walks templates and only leaves it from the first one.
+    if (panel.onTemplateList() && panel.templateIndex > 0) panel.moveTemplateCursor(-1);
+    else panel.moveSettingsCursor(-1);
     return;
   }
   if (matchesKey(data, "down")) {
-    panel.moveSettingsCursor(1);
+    // The last setting hands ↓ over to the template list; inside it ↓ walks templates.
+    if (panel.onTemplateList() && panel.templateIndex < panel.currentTemplates().templates.size - 1)
+      panel.moveTemplateCursor(1);
+    else panel.moveSettingsCursor(1);
     return;
   }
   if (matchesKey(data, "enter") || data === " ") {
@@ -116,7 +121,8 @@ function handleSettingsInput(panel: TasksPanel, data: string): void {
     return;
   }
   if (data === "d" || data === "\x7f" || data === "\b") {
-    panel.clearSelectedSettingFromFile();
+    if (panel.onTemplateList()) panel.clearSelectedTemplateFromFile();
+    else panel.clearSelectedSettingFromFile();
   }
 }
 
@@ -219,6 +225,7 @@ function handleProcessDetailInput(panel: TasksPanel, data: string): void {
   if (data === "k") stopSelected(panel);
   if (data === "R") rerunSelected(panel);
   if (data === "c") showOutputPath(panel);
+  if (data === "S") panel.saveDetailAsTemplate();
 }
 
 function handleLoopDetailInput(panel: TasksPanel, data: string, task: PromptLoopTask): void {

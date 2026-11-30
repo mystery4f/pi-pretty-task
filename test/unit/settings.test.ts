@@ -26,6 +26,7 @@ import {
   RETENTION_DAYS_ENV,
   readSettings,
   writeSettingsFile,
+  writeTemplateFile,
 } from "../../src/tasks/base/settings.js";
 import { MAX_TIMEOUT_MS } from "../../src/tasks/process/limits.js";
 import {
@@ -34,9 +35,10 @@ import {
   SHELL_ENV,
   SHELL_PATH_ENV,
 } from "../../src/tasks/process/shell.js";
-import { templateConfigPaths } from "../../src/tasks/process/templates.js";
+import { loadTemplates, templateConfigPaths } from "../../src/tasks/process/templates.js";
+import { visibleSettingKeys } from "../../src/ui/panel/settings-view.js";
 import { TasksPanel } from "../../src/ui/panel/tasks-panel.js";
-import { createHarness } from "../support/extension-harness.js";
+import { createHarness, plainTheme } from "../support/extension-harness.js";
 import { makeTempDir } from "../support/processes.js";
 
 /** Every `.ts` file under `src/`, as paths relative to the repository root. */
@@ -816,5 +818,280 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     panel.handleInput("\u001b[D");
     expect(panel.mode).toBe("list");
     panel.dispose();
+  });
+
+  it("writeTemplateFile keeps the settings block of the same file byte for byte", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const filePath = join(dir.path, "project", ".pi", "pretty-task.json");
+    // Written by hand, so the settings block carries a key order and a nesting the
+    // writer would not produce itself: a re-serialised block would show up as a diff.
+    await writeJson(filePath, {
+      templates: { lint: { command: "npm run lint" } },
+      settings: { maxRunningTasks: 10, notify: "off" },
+    });
+    const before = await readFile(filePath, "utf8");
+
+    await writeTemplateFile(
+      filePath,
+      { name: "test", template: { command: "npm test", timeoutSeconds: 180 } },
+      { platform: "win32", probe: () => true },
+    );
+
+    const after = await readFile(filePath, "utf8");
+    // The hand-written file puts `templates` first, so the rewrite moves `settings` up:
+    // compare the block by its content, not by where it sits.
+    const settingsBlock = (text: string): string => {
+      const start = text.indexOf('"settings"');
+      return text.slice(start, text.indexOf("\n  }", start) + 4);
+    };
+    expect(settingsBlock(after)).toBe(settingsBlock(before));
+    expect(JSON.parse(after).templates).toEqual({
+      lint: { command: "npm run lint" },
+      test: { command: "npm test", timeoutSeconds: 180 },
+    });
+  });
+
+  it("writeTemplateFile refuses a name the file already has and removes only one that exists", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const filePath = join(dir.path, "project", ".pi", "pretty-task.json");
+    await writeJson(filePath, { templates: { lint: { command: "npm run lint" } } });
+    const options = { platform: "win32" as const, probe: () => true };
+
+    // A panel save must not be able to replace a hand-written template through a typo.
+    await expect(
+      writeTemplateFile(
+        filePath,
+        { name: "lint", template: { command: "npm run lint:fix" } },
+        options,
+      ),
+    ).rejects.toThrow(/already exists/);
+    expect(JSON.parse(await readFile(filePath, "utf8")).templates).toEqual({
+      lint: { command: "npm run lint" },
+    });
+
+    await expect(writeTemplateFile(filePath, { name: "test" }, options)).rejects.toThrow(
+      /no template "test"/,
+    );
+    await writeTemplateFile(filePath, { name: "lint" }, options);
+    expect(JSON.parse(await readFile(filePath, "utf8"))).toEqual({});
+  });
+
+  it("lists templates in the settings view and removes the one under the cursor with d", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const projectDir = join(dir.path, "project");
+    const agentDir = join(dir.path, "agent");
+    const paths = templateConfigPaths(projectDir, agentDir);
+    await writeJson(paths.projectFile, {
+      settings: { maxRunningTasks: 10 },
+      templates: { lint: { command: "npm run lint" }, test: { command: "npm test" } },
+    });
+
+    const current = readSettings({
+      env: { [NOTIFY_ENV]: "off" },
+      projectDir,
+      agentDir,
+      platform: "win32",
+      probe: () => true,
+    });
+    const panel = new TasksPanel({
+      tui: { requestRender: () => undefined, terminal: { rows: 45 } },
+      theme: plainTheme() as never,
+      done: () => undefined,
+      refreshMs: 0,
+      source: {
+        list: async () => [],
+        tail: async () => undefined,
+        stop: async () => undefined,
+        settings: () => current,
+        updateSettings: async () => current,
+        templates: () => loadTemplates(templateConfigPaths(projectDir, agentDir)),
+        updateTemplates: async (scope, patch) => {
+          const target = scope === "project" ? paths.projectFile : paths.agentFile;
+          await writeTemplateFile(target, patch, { platform: "win32", probe: () => true });
+          return loadTemplates(templateConfigPaths(projectDir, agentDir));
+        },
+      },
+    });
+    await panel.settle();
+    panel.handleInput("s");
+    await panel.settle();
+    expect(panel.mode).toBe("settings");
+
+    // ↓ past the last setting parks the cursor on the template list, which names each
+    // template and its command.
+    const settingCount = visibleSettingKeys(current).length;
+    for (let i = 0; i < settingCount; i += 1) panel.handleInput("\u001b[B");
+    await panel.settle();
+    expect(panel.onTemplateList()).toBe(true);
+    const screen = panel.render(106).join("\n");
+    expect(screen).toContain("TEMPLATES");
+    expect(screen).toContain("lint");
+    expect(screen).toContain("npm run lint");
+    expect(screen).toContain("test");
+    expect(screen).toContain("npm test");
+
+    // ↓ walks the templates, and `d` removes the one under the cursor from the target file.
+    panel.handleInput("\u001b[B");
+    panel.handleInput("d");
+    await panel.settle();
+    const after = JSON.parse(await readFile(paths.projectFile, "utf8")) as {
+      settings?: unknown;
+      templates?: Record<string, unknown>;
+    };
+    expect(after.templates).toEqual({ lint: { command: "npm run lint" } });
+    expect(after.settings).toEqual({ maxRunningTasks: 10 });
+    expect(panel.notice).toContain('removed "test"');
+  });
+
+  it("saves a process detail as a template with S and refuses a name the file already has", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const projectDir = join(dir.path, "project");
+    const agentDir = join(dir.path, "agent");
+    const paths = templateConfigPaths(projectDir, agentDir);
+    await writeJson(paths.projectFile, { templates: { build: { command: "npm run build" } } });
+    const current = readSettings({
+      env: { [NOTIFY_ENV]: "off" },
+      projectDir,
+      agentDir,
+      platform: "win32",
+      probe: () => true,
+    });
+    const panel = new TasksPanel({
+      tui: { requestRender: () => undefined, terminal: { rows: 45 } },
+      theme: plainTheme() as never,
+      done: () => undefined,
+      refreshMs: 0,
+      source: {
+        list: async () => [
+          {
+            task: {
+              id: "deploy1",
+              kind: "process",
+              name: "deploy",
+              status: "completed",
+              createdAt: 1_000,
+              updatedAt: 2_000,
+              command: "npm run deploy",
+              cwd: projectDir,
+              outputPath: join(projectDir, ".pi", "tasks", "s", "deploy1.output"),
+              outputBytes: 0,
+            },
+            elapsedMs: 1_000,
+            outputBytes: 0,
+          },
+        ],
+        tail: async () => undefined,
+        stop: async () => undefined,
+        settings: () => current,
+        updateSettings: async () => current,
+        templates: () => loadTemplates(templateConfigPaths(projectDir, agentDir)),
+        updateTemplates: async (scope, patch) => {
+          const target = scope === "project" ? paths.projectFile : paths.agentFile;
+          await writeTemplateFile(target, patch, { platform: "win32", probe: () => true });
+          return loadTemplates(templateConfigPaths(projectDir, agentDir));
+        },
+      },
+    });
+    await panel.settle();
+    panel.handleInput("\u001b[C");
+    await panel.settle();
+    expect(panel.mode).toBe("detail");
+    expect(panel.detailRow()?.task.id).toBe("deploy1");
+
+    // `S` writes the task's command under its id, without the absolute cwd it ran in.
+    panel.handleInput("S");
+    await panel.settle();
+    const saved = JSON.parse(await readFile(paths.projectFile, "utf8")) as {
+      templates?: Record<string, { command?: string; cwd?: string }>;
+    };
+    expect(saved.templates).toEqual({
+      build: { command: "npm run build" },
+      deploy1: { command: "npm run deploy" },
+    });
+    expect(saved.templates?.deploy1?.cwd).toBeUndefined();
+    expect(panel.notice).toContain('saved "deploy1"');
+
+    // A second press meets the name it just wrote and leaves the file alone.
+    panel.handleInput("S");
+    await panel.settle();
+    expect(panel.notice).toContain("already exists");
+    expect(JSON.parse(await readFile(paths.projectFile, "utf8"))).toEqual(saved);
+  });
+
+  it("tells a read-only source that templates cannot be saved", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const projectDir = join(dir.path, "project");
+    const agentDir = join(dir.path, "agent");
+    const current = readSettings({
+      env: { [NOTIFY_ENV]: "off" },
+      projectDir,
+      agentDir,
+      platform: "win32",
+      probe: () => true,
+    });
+    const panel = new TasksPanel({
+      tui: { requestRender: () => undefined, terminal: { rows: 45 } },
+      theme: plainTheme() as never,
+      done: () => undefined,
+      refreshMs: 0,
+      source: {
+        list: async () => [
+          {
+            task: {
+              id: "build9",
+              kind: "process",
+              name: "build",
+              status: "completed",
+              createdAt: 1_000,
+              updatedAt: 2_000,
+              command: "npm run build",
+              cwd: projectDir,
+              outputPath: join(projectDir, ".pi", "tasks", "s", "build9.output"),
+              outputBytes: 0,
+            },
+            elapsedMs: 1_000,
+            outputBytes: 0,
+          },
+        ],
+        tail: async () => undefined,
+        stop: async () => undefined,
+        settings: () => current,
+        updateSettings: async () => current,
+      },
+    });
+    await panel.settle();
+    panel.handleInput("\u001b[C");
+    await panel.settle();
+    expect(panel.mode).toBe("detail");
+    panel.handleInput("S");
+    expect(panel.notice).toBe("Templates are read-only in this view.");
+    expect(panel.notice).toBe("Templates are read-only in this view.");
+    // Without a writer the settings view has no template row to walk onto.
+    panel.handleInput("s");
+    await panel.settle();
+    const settingCount = visibleSettingKeys(current).length;
+    for (let i = 0; i < settingCount + 2; i += 1) panel.handleInput("\u001b[B");
+    await panel.settle();
+    expect(panel.onTemplateList()).toBe(false);
+  });
+  it("writeTemplateFile saves the command without the task's absolute cwd", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const filePath = join(dir.path, "project", ".pi", "pretty-task.json");
+
+    await writeTemplateFile(
+      filePath,
+      { name: "build", template: { command: "npm run build" } },
+      { platform: "win32", probe: () => true },
+    );
+
+    expect(JSON.parse(await readFile(filePath, "utf8")).templates).toEqual({
+      build: { command: "npm run build" },
+    });
   });
 });

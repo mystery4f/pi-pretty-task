@@ -13,6 +13,7 @@ import type { SettingScope, Settings } from "../../tasks/base/settings.js";
 import type { CmdLoopTask, FireRecord, PromptLoopTask } from "../../tasks/base/task.js";
 import type { Iteration } from "../../tasks/loop/iteration.js";
 import type { PromptPreview } from "../../tasks/loop/prompt-file.js";
+import type { TemplateCatalog } from "../../tasks/process/templates.js";
 import type { PanelFilter, PanelMode, PanelSource, PanelTab, PanelTaskView } from "./model.js";
 import type { RowMatch } from "./query.js";
 
@@ -62,6 +63,12 @@ export interface PanelView {
   readonly settingsIndex: number;
   readonly settingsEditing: boolean;
   readonly settingsDraft: string;
+  /** True while the settings cursor rests on the template list below the setting rows. */
+  readonly onTemplateList: () => boolean;
+  /** The merged catalog the settings view lists below the setting rows (ADR-0029). */
+  readonly currentTemplates: () => TemplateCatalog;
+  /** The template under the cursor once `onTemplateList` is true. */
+  readonly templateIndex: number;
   currentSettings(): Settings;
   detailRow(): PanelTaskView | undefined;
   currentIteration(task: PromptLoopTask): Iteration | undefined;

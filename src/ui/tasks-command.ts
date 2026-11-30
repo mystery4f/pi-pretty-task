@@ -25,12 +25,14 @@ import type {
   SettingScope,
   Settings,
   SettingsFileLayer,
+  TemplatePatch,
 } from "../tasks/base/settings.js";
 import type { Task } from "../tasks/base/task.js";
 import type { ChainTasks, ChainTaskView } from "../tasks/chain/chain-tasks.js";
 import type { LoopTasks, LoopTaskView } from "../tasks/loop/loop-tasks.js";
 import { readPromptPreview } from "../tasks/loop/prompt-file.js";
 import type { ProcessTasks, ProcessTaskView } from "../tasks/process/process-tasks.js";
+import type { TemplateCatalog } from "../tasks/process/templates.js";
 import { PANEL_HEIGHT_SHARE, PANEL_MARGIN, rowOf } from "./panel/model.js";
 import {
   DETAIL_TAIL_LINES,
@@ -111,6 +113,12 @@ export interface PanelSettingsBindings {
     scope: SettingScope,
     patch: Partial<Record<SettingKey, SettingsFileLayer[SettingKey] | undefined>>,
   ) => Promise<Settings>;
+  readonly templates: (cwd?: string) => TemplateCatalog;
+  readonly updateTemplates: (
+    cwd: string,
+    scope: SettingScope,
+    patch: TemplatePatch,
+  ) => Promise<TemplateCatalog>;
 }
 
 export function panelSourceFor(
@@ -145,6 +153,13 @@ export function panelSourceFor(
           settings: () => settingsBindings.settings(scope.cwd),
           updateSettings: (targetScope, patch) =>
             settingsBindings.updateSettings(scope.cwd, targetScope, patch),
+        }),
+    ...(settingsBindings === undefined
+      ? {}
+      : {
+          templates: () => settingsBindings.templates?.(scope.cwd),
+          updateTemplates: (targetScope, patch) =>
+            settingsBindings.updateTemplates(scope.cwd, targetScope, patch),
         }),
     async list() {
       // Children are listed too: the header counts them even when no page shows them

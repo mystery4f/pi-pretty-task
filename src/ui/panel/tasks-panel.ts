@@ -21,10 +21,12 @@ import {
   type SettingScope,
   type Settings,
   type SettingsFileLayer,
+  type TemplatePatch,
 } from "../../tasks/base/settings.js";
 import type { CmdLoopTask, FireRecord, PromptLoopTask, Task } from "../../tasks/base/task.js";
 import type { Iteration } from "../../tasks/loop/iteration.js";
 import type { PromptPreview } from "../../tasks/loop/prompt-file.js";
+import type { TemplateCatalog } from "../../tasks/process/templates.js";
 import { renderDetail, renderIterationDetail, windowRowsFor } from "./detail.js";
 import { messageOf } from "./format.js";
 import { handlePanelInput } from "./input.js";
@@ -195,7 +197,10 @@ export class TasksPanel implements Component, PanelView {
   settingsIndex = 0;
   settingsEditing = false;
   settingsDraft = "";
+  /** The template under the settings cursor; 0 is the first one, used once the cursor reaches the template list. */
+  templateIndex = 0;
   private cachedSettings: Settings | undefined;
+  private cachedTemplates: TemplateCatalog | undefined;
   /** Bytes each task had at the previous refresh, so the list can show `+4.1KB ↑`. */
   readonly lastBytes = new Map<string, number>();
   readonly recentGrowth = new Map<string, { bytes: number; at: number }>();
@@ -630,6 +635,8 @@ export class TasksPanel implements Component, PanelView {
   /** `s` on the list: open the four-layer settings view (ADR-0029). */
   openSettings(): void {
     this.cachedSettings = this.source.settings?.() ?? readSettings({ env: {} });
+    this.cachedTemplates = this.source.templates?.();
+    this.templateIndex = 0;
     this.mode = "settings";
     this.settingsEditing = false;
     this.settingsDraft = "";
@@ -656,10 +663,18 @@ export class TasksPanel implements Component, PanelView {
   }
 
   /** `↑` / `↓` in the settings view: move across the platform's setting keys. */
+  /** `↑` / `↓` in the settings view: settings first, then the template list (ADR-0029). */
   moveSettingsCursor(delta: number): void {
     const keys = visibleSettingKeys(this.currentSettings());
-    if (keys.length === 0) return;
-    this.settingsIndex = Math.min(keys.length - 1, Math.max(0, this.settingsIndex + delta));
+    // Read-only sources show no template list, and neither does a file without templates.
+    if (this.source.updateTemplates === undefined || this.currentTemplates().templates.size === 0) {
+      if (keys.length === 0) return;
+      this.settingsIndex = Math.min(keys.length - 1, Math.max(0, this.settingsIndex + delta));
+    } else {
+      // Keys.length is the template-list row: a clamp, not a wrap, so the list is never skipped.
+      this.settingsIndex = Math.min(keys.length, Math.max(0, this.settingsIndex + delta));
+    }
+    if (this.onTemplateList()) this.templateIndex = 0;
     this.paint();
   }
 
@@ -730,6 +745,61 @@ export class TasksPanel implements Component, PanelView {
       try {
         this.cachedSettings = await update(scope, patch);
         this.notice = formatSettingSavedNotice(key, scope, cleared, this.cachedSettings);
+      } catch (error) {
+        this.notice = messageOf(error);
+      }
+      this.paint();
+    });
+  }
+
+  /** The merged catalog the settings view lists; a read-only view shows none. */
+  currentTemplates(): TemplateCatalog {
+    return (
+      this.cachedTemplates ?? this.source.templates?.() ?? { templates: new Map(), problems: [] }
+    );
+  }
+  /** The cursor sits on the template list when it has walked past every setting row. */
+  onTemplateList(): boolean {
+    return this.settingsIndex >= visibleSettingKeys(this.currentSettings()).length;
+  }
+  moveTemplateCursor(delta: number): void {
+    const names = [...this.currentTemplates().templates.keys()];
+    this.templateIndex = Math.min(names.length - 1, Math.max(0, this.templateIndex + delta));
+  }
+  saveDetailAsTemplate(): void {
+    const task = this.detailRow()?.task;
+    if (task === undefined) return;
+    if (this.source.updateTemplates === undefined) {
+      this.notify("Templates are read-only in this view.");
+      return;
+    }
+    if (task.kind !== "process" && task.kind !== "cmd-loop") {
+      this.notify("Only a process or command loop has a command to save.");
+      return;
+    }
+    this.applyTemplatePatch(
+      { name: task.id, template: { command: task.command } },
+      `saved "${task.id}"`,
+    );
+  }
+  /** Removes the template under the cursor from the file the settings page is showing. */
+  clearSelectedTemplateFromFile(): void {
+    const name = [...this.currentTemplates().templates.keys()][this.templateIndex];
+    if (name === undefined) return;
+    this.applyTemplatePatch({ name }, `removed "${name}"`);
+  }
+
+  private applyTemplatePatch(patch: TemplatePatch, done: string): void {
+    const update = this.source.updateTemplates;
+    if (update === undefined) {
+      this.notify("Templates are read-only in this view.");
+      return;
+    }
+    const scope = this.settingsScope;
+    this.enqueue(async () => {
+      try {
+        this.cachedTemplates = await update(scope, patch);
+        this.notice = `Template ${done} in ${scope} file; the next call picks it up.`;
       } catch (error) {
         this.notice = messageOf(error);
       }

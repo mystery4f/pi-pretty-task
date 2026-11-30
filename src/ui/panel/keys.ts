@@ -22,14 +22,14 @@ export const LIST_KEYS: readonly string[] = [
 
 /** The keys under a process detail, widest first, for the same reason as `LIST_KEYS`. */
 export const PROCESS_KEYS: readonly string[] = [
-  "↑/↓ scroll · r follow · ← list · k stop · R rerun · c path · alt+q close",
+  "↑/↓ scroll · r follow · ← list · k stop · R rerun · c path · S save as template · alt+q close",
   "↑/↓ scroll · r follow · ← list · k stop · R rerun · c · alt+q",
   "↑/↓ · r follow · ← list · k stop · alt+q",
 ];
 
 /** The keys under the settings view, widest first (ADR-0029). */
 export const SETTINGS_KEYS: readonly string[] = [
-  "↑/↓ · Enter edit/toggle · d clear from file · t target (project/agent) · ← list · alt+q close",
+  "↑/↓ · Enter edit/toggle · d clear setting / remove template · t target (project/agent) · ← list · alt+q close",
   "↑/↓ · Enter edit · d clear · t target · ← list · alt+q close",
   "↑/↓ · Enter · d clear · t target · ← list · alt+q",
 ];

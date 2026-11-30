@@ -21,7 +21,7 @@ npm run preview:dump --only <label>          # 只打文字帧，不起浏览器
 | `docs/preview-cmdloop.png` | 打开一个命令 loop：每次 fire 的结局、exit code、耗时、大小，新的在上 | 失败有 exit code 可查，不做成一串同色的行 |
 | `docs/preview-failed.png` | 列表按 `f` 筛到 `failed`：两行都带 `exit 1`，表头仍数着被筛掉多少 | 筛选不会把失败的原因一起筛掉 |
 | `docs/preview-search.png` | 搜索框输入 `run`，命中名字、命令与 loop 的 prompt | 一次查询能同时搜三种记录 |
-| `docs/preview-settings.png` | 按 `s` 进入设置页：八项设置各带来源徽标（env / project / agent / default）、目标文件里的值、`live` 还是 `requires /reload`；选中行下面列出四层的值和遮蔽它的环境变量 | 四层优先级是看得见的：改哪一层、改了生不生效，不用翻文档 |
+| `docs/preview-settings.png` | 按 `s` 进入设置页：八项设置各带来源徽标（env / project / agent / default）、目标文件里的值、`live` 还是 `requires /reload`；选中行下面列出四层的值和遮蔽它的环境变量 | 四层优先级是看得见的：改哪一层、改了生不生效，不用翻文档。有模板时列表下方多一块 `TEMPLATES`：每个模板的名字与命令，`↓` 走过去、`d` 从目标文件删掉 |
 | `docs/preview-detach.png` | 改道卡本身：同一张卡的两个触发器（`ctrl+shift+b` 与计时器），带面板底色。卡片是会话条目，面板截图里看不到，只有这一张图能看 | 改道留得下，而且说清是谁结束的等待 |
 | `docs/preview-cards.png` | 三张消息卡片：失败任务的尾巴、signalled 命令 loop 的报告、一次唤醒送进来的 prompt | 不进 `/tasks` 也知道发生过什么，卡片和模型读到的是同一份事实 |
 | `docs/preview-status.png` | 面板关着时编辑器上方那一行：跑着 / 有信号 / 已结束 / 回来的入口 | 面板收起之后，摘要还在 |

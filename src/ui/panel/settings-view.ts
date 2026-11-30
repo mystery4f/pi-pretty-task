@@ -209,6 +209,7 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
     ` ${theme.fg("dim", `${pad("KEY", KEY_COL_WIDTH + 2)}${pad("EFFECTIVE", VALUE_COL_WIDTH)}${pad("SOURCE", SOURCE_COL_WIDTH)}${pad(`${scope.toUpperCase()} FILE`, FILE_COL_WIDTH)}APPLY`)}`,
   ];
 
+  const onTemplates = panel.onTemplateList();
   const selectedIndex = Math.min(keys.length - 1, Math.max(0, panel.settingsIndex));
   for (let i = 0; i < keys.length; i += 1) {
     const key = keys[i] ?? "outputCapBytes";
@@ -248,20 +249,47 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
     body.push(` ${pointer} ${keyCell}${valueCell}${badge}${fileCell}${tags.join(" · ")}`);
   }
 
-  const selectedKey = keys[selectedIndex] ?? "outputCapBytes";
-  const envName = SETTING_ENV_BY_KEY[selectedKey];
-  const shadowedBy = shadowingEnvVar(selectedKey, settings);
-  body.push("");
-  body.push(
-    ` ${theme.bold(selectedKey)} ${theme.fg("dim", `(${envName})`)} — ${SETTING_SUMMARY[selectedKey]}`,
-  );
-  body.push(
-    ` ${theme.fg("dim", "Layers:")} env=${formatLayerEntry(selectedKey, settings.layers.env)} · project=${formatLayerEntry(selectedKey, settings.layers.project)} · agent=${formatLayerEntry(selectedKey, settings.layers.agent)} · default=${formatLayerEntry(selectedKey, settings.layers.default)}`,
-  );
-  if (shadowedBy !== undefined) {
+  // The template list is one more row the cursor may rest on (ADR-0029): it names every
+  // template of the merged catalog and the command each one runs; `d` there removes the
+  // one under the inner cursor from the target file.
+  const templates = [...panel.currentTemplates().templates];
+  if (templates.length > 0) {
     body.push(
-      ` ${theme.fg("warning", `⚠ ${shadowedBy} is set in process.env: ${scope} edits save but stay inactive.`)}`,
+      theme.fg(
+        "dim",
+        ` ${pad("TEMPLATES", KEY_COL_WIDTH)}${pad("command", VALUE_COL_WIDTH)}${pad("", SOURCE_COL_WIDTH + FILE_COL_WIDTH)}`,
+      ),
     );
+    for (const [i, [name, template]] of templates.entries()) {
+      const isSelected = onTemplates && i === panel.templateIndex;
+      const pointer = isSelected ? theme.fg("accent", "▸") : " ";
+      const nameCell = isSelected
+        ? theme.bold(theme.fg("accent", pad(name, KEY_COL_WIDTH)))
+        : pad(name, KEY_COL_WIDTH);
+      const command = template.command.replace(/\s+/g, " ");
+      body.push(
+        ` ${pointer} ${nameCell}${pad(command, VALUE_COL_WIDTH)}${theme.fg("dim", "d remove")}`,
+      );
+    }
+  }
+
+  // The block below describes a setting; the template list has none.
+  const selectedKey = onTemplates ? undefined : keys[selectedIndex];
+  if (selectedKey !== undefined) {
+    const envName = SETTING_ENV_BY_KEY[selectedKey];
+    const shadowedBy = shadowingEnvVar(selectedKey, settings);
+    body.push("");
+    body.push(
+      ` ${theme.bold(selectedKey)} ${theme.fg("dim", `(${envName})`)} — ${SETTING_SUMMARY[selectedKey]}`,
+    );
+    body.push(
+      ` ${theme.fg("dim", "Layers:")} env=${formatLayerEntry(selectedKey, settings.layers.env)} · project=${formatLayerEntry(selectedKey, settings.layers.project)} · agent=${formatLayerEntry(selectedKey, settings.layers.agent)} · default=${formatLayerEntry(selectedKey, settings.layers.default)}`,
+    );
+    if (shadowedBy !== undefined) {
+      body.push(
+        ` ${theme.fg("warning", `⚠ ${shadowedBy} is set in process.env: ${scope} edits save but stay inactive.`)}`,
+      );
+    }
   }
   if (panel.notice !== undefined) {
     body.push(` ${theme.fg("warning", panel.notice)}`);
