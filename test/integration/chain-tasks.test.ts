@@ -264,7 +264,9 @@ describe("chain tasks", () => {
     // A second stop is answered with the record instead of stopping anything again.
     const again = await stores.chainTasks.stop(scope, second.chainId);
     expect(again?.outcome).toBe("already-finished");
-  });
+    // Two real stops of a console tree here, each spending seconds inside
+    // `taskkill` (TASKKILL_TIMEOUT_MS): past the default timeout on a loaded box.
+  }, 90_000);
 
   it("survives a restart with the same queue order, cursor and final status", async () => {
     const dir = await makeTempDir();
