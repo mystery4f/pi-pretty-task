@@ -91,6 +91,17 @@
 - 提示句随之改写：`RELOAD_NOTE` 常量名保留、语义收窄为「名字是加载时快照，每次调用重读文件」，工具描述、未知名字报错、`skills/pretty-task-templates/SKILL.md` 与 `docs/configuration.md` 同步。
 - 测试：`test/integration/bg-run-templates.test.ts` 增加「会话中写入新模板 → 下一次调用可解析，且描述逐字节不变」。
 
+## 修订 2026-11-30：面板能看模板、存模板、删模板
+
+原「面板只配置视图，模板不进面板」被取代。模板与设置同住一个文件、同一套 project/agent 两层，面板没有理由只让改一半：设置页在最后一项设置下面列出合并后目录里的每个模板（名字与命令），`↓` 走过去、`d` 从当前目标文件删掉；详情页的 `S` 把一个进程或 cmd loop 的命令存成新模板。两个方向共用一个新写入器。
+
+- `writeTemplateFile(filePath, patch)` 镜像 `writeSettingsFile`：读同一个文件、按 `parseTemplateConfig` 取当前模板、只改一个名字、把 `"templates"` 块写回，`"settings"` 块逐字节不动（反之亦然）。两者共用私有的 `readConfigDocument` 与 `withSection`，不复制粘贴改字段。
+- 同名拒绝，不覆盖：面板静默替换手写模板的风险（一个拼错的名字顶掉一条在用的命令）大于让用户先按 `d` 的成本。
+- 不存任务的绝对 `cwd`：它换一台机器就废，模板里的 `cwd` 应当是手写的相对路径。`timeoutSeconds` 同理取模板默认。
+- 名字取 `task.id`：它是面板里已经看得见、不会重复的那一个；改名留给手写文件。
+- `PanelSource` 新增可选的 `templates()` 与 `updateTemplates()`：没有写入器的 source（测试、只读嵌入）仍能打开设置页，只是 `S` 会提示只读、设置页不出现模板列表。
+- 键位随之变化：详情页 `S` 存模板，设置页 `d` 的说明改为「清设置 / 删模板」；`README.md`、`docs/previews.md` 同步。
+- 测试：`test/unit/settings.test.ts` 增加写入器三条（settings 块字节不变 / 同名拒绝与按名删除 / 不存 cwd）与面板三条（设置页列出模板并 `d` 删 / `S` 存并拒绝同名 / 只读 source 提示）。
 ## 不变的东西
 
 - `src/tasks/base/settings.ts` 仍是全仓库唯一读取 `process.env` 键的模块；
