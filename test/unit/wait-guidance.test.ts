@@ -1,11 +1,10 @@
 /**
- * The run-choice rule as text, pinned where it is cheap to check (ADR-0028).
+ * The tool text as text, pinned where it is cheap to check (ADR-0028, ADR-0032).
  *
- * Three claims are worth a test rather than a habit. The guidelines are literals,
- * because anything that changes between turns would make every request a cache
- * miss while looking like a helpful dynamic hint. The description stays under a
- * ceiling, because it is part of the tool schema and is paid on the first request
- * of every session. And the nudge is one sentence about a pattern, never about a
+ * Two claims are worth a test rather than a habit. The description says what the
+ * tool does and nothing else, so the template names — a value of one parameter —
+ * live in that parameter's description and the description itself cannot grow
+ * with the config. And the nudge is one sentence about a pattern, never about a
  * particular task, so it cannot leak an id into the next turn's prompt.
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
@@ -17,15 +16,10 @@ import { TaskSessions } from "../../src/tasks/base/task-sessions.js";
 import { ChainTasks } from "../../src/tasks/chain/chain-tasks.js";
 import { ProcessTasks } from "../../src/tasks/process/process-tasks.js";
 import type { CommandTemplate } from "../../src/tasks/process/templates.js";
-import {
-  processTaskTools,
-  RUN_CHOICE_GUIDELINES,
-  WAIT_AFTER_RUN_NUDGE,
-  WAIT_CHOICE_GUIDELINES,
-} from "../../src/tasks/process/tools.js";
+import { processTaskTools, WAIT_AFTER_RUN_NUDGE } from "../../src/tasks/process/tools.js";
 
-/** The description's ceiling, list of templates included: the measured worst case plus a little room. */
-const DESCRIPTION_LIMIT = 800;
+/** The `template` description's ceiling, list of templates included. */
+const TEMPLATE_DESCRIPTION_LIMIT = 900;
 
 /** The tools as pi registers them, without a turn ever reaching a store. */
 function registered(templates: ReadonlyMap<string, CommandTemplate> = new Map()) {
@@ -38,10 +32,17 @@ function registered(templates: ReadonlyMap<string, CommandTemplate> = new Map())
   );
 }
 
-function description(templates?: ReadonlyMap<string, CommandTemplate>): string {
+function runTool(templates?: ReadonlyMap<string, CommandTemplate>) {
   const run = registered(templates).find((tool) => tool.name === "pretty_task_bg_run");
   if (run === undefined) throw new Error("pretty_task_bg_run is not registered");
-  return run.description;
+  return run;
+}
+
+function templateDescription(templates?: ReadonlyMap<string, CommandTemplate>): string {
+  const parameters = runTool(templates).parameters as {
+    properties?: { template?: { description?: string } };
+  };
+  return parameters.properties?.template?.description ?? "";
 }
 
 /** More templates than the budget holds, so the list is the worst case, not a short one. */
@@ -55,70 +56,61 @@ function manyTemplates(): ReadonlyMap<string, CommandTemplate> {
   return templates;
 }
 
-describe("the run-choice guidelines", () => {
-  it("are literals, not text assembled per turn", () => {
-    // Deep equality against the expected words is the point: a template string
-    // with a clock or a counter in it would compile and be invisible at runtime.
-    expect(RUN_CHOICE_GUIDELINES).toEqual([
-      "Start every `pretty_task_bg_run` that does not conflict with the others in the same turn, never one after another; serialise only when two commands write the same output directory, port or lock.",
-      "Work that must outlive the call goes to `pretty_task_bg_run`, and waking the agent on a schedule goes to `pretty_task_loop_create`: queue a step behind another with `after`, and keep one wake channel per task.",
-      "If you have other work you could do while a command runs, do not wait for it: start it with no `wait`, keep the task id, finish that work, then read the result with `pretty_task_bg_logs`, `pretty_task_bg_grep` or `pretty_task_bg_wait`.",
-      "Wait inside the call only when all four hold: the command ends by itself, its result is what the next step needs, it should finish within 600 seconds, and you have nothing else to do meanwhile — then pass `wait: true` and `waitSeconds` (expected seconds plus 60, at most 600).",
-      "Leave `wait` off when the result is not needed yet, when the command may run past 600 seconds, or when its duration cannot be estimated; a task id is enough and the answer returns the same second.",
-      "Spend no task on work that ends in a few seconds: use `bash`. A command that never ends (a dev server, a watcher) is started once in the background and read with `pretty_task_bg_logs follow`; `tail -f` is never started as a task.",
-      "When several commands must run one after another and each step depends on the previous one succeeding (exit 0), queue the follow-up commands with `after` instead of waiting between them to start the next step by hand.",
-    ]);
-    expect(WAIT_CHOICE_GUIDELINES).toEqual([
-      "Never `pretty_task_bg_wait` the task your previous `pretty_task_bg_run` started: when its result is what you need, wait inside that run with `wait: true` and `waitSeconds`.",
-    ]);
-  });
-
-  it("carry nothing that changes between turns", () => {
-    const text = [...RUN_CHOICE_GUIDELINES, ...WAIT_CHOICE_GUIDELINES].join("\n");
-    // A date, a task id or a count of running tasks here would miss the cache
-    // on every turn of a session that keeps working (ADR-0028).
-    expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}/u);
-    expect(text).not.toMatch(/bg-[a-z0-9]{5}/u);
-    expect(text).not.toMatch(/\b\d+ (?:tasks?|runs?|running)\b/u);
-    // The two numbers that are allowed are the rule's own ceiling and margin.
-    expect(text).toContain("600 seconds");
-    expect(text).toContain("plus 60");
-  });
-
-  it("are attached to the tools whose decision they describe", () => {
-    const tools = registered();
-    const run = tools.find((tool) => tool.name === "pretty_task_bg_run");
-    const wait = tools.find((tool) => tool.name === "pretty_task_bg_wait");
-    expect(run?.promptGuidelines).toEqual([...RUN_CHOICE_GUIDELINES]);
-    expect(wait?.promptGuidelines).toEqual([...WAIT_CHOICE_GUIDELINES]);
-  });
-});
-
 describe("the run description", () => {
-  it("carries the mechanism only, not the choice: the rule lives in the guidelines alone", () => {
-    expect(description()).toContain("With `wait: true` it answers when the command ends");
-    // Three copies of the four conditions once sat in the schema as well; each one
-    // was a place for the wording to drift from the shipped rule (ADR-0028, revision 2026-11-30).
-    expect(description()).not.toContain("600 seconds");
-    expect(description()).not.toContain("nothing else");
+  it("says what the tool does, and stops there", () => {
+    // The one line the model picks this tool with. `after` and `wait` are the
+    // parameters' own business, and how several runs relate is the usage spec's
+    // (ADR-0032): a second copy here is a second place to drift.
+    expect(runTool().description).toBe(
+      "Run a command in the background and return a task id at once, without waiting.",
+    );
+  });
+
+  it("carries no template names and no reload note", () => {
+    const text = runTool(manyTemplates()).description;
+    expect(text).not.toContain("Command templates available here");
+    expect(text).not.toContain("captured at load");
   });
 
   it("keeps the rule out of the parameter descriptions too", () => {
-    const run = registered().find((tool) => tool.name === "pretty_task_bg_run");
-    const wait = (run?.parameters as { properties?: { wait?: { description?: string } } })
-      ?.properties?.wait;
-    const text: string = wait?.description ?? "";
+    const parameters = runTool().parameters as {
+      properties?: { wait?: { description?: string } };
+    };
+    const text: string = parameters.properties?.wait?.description ?? "";
     expect(text).toContain("Keep the call open until the command ends");
     expect(text).not.toContain("600 seconds");
     expect(text).not.toContain("next step needs");
   });
+});
 
-  it("stays under its ceiling with no templates at all", () => {
-    expect(description().length).toBeLessThanOrEqual(DESCRIPTION_LIMIT);
+describe("the template description", () => {
+  it("names what this load can accept", () => {
+    const templates = new Map<string, CommandTemplate>([["build", { command: "npm run build" }]]);
+    const text = templateDescription(templates);
+    expect(text).toContain("build (npm run build)");
+    // Without the names the only way to learn them is to fail a call.
+    expect(text).toContain("An unknown name is rejected with the names that do exist");
   });
 
-  it("stays under its ceiling when the template list is at its budget", () => {
-    expect(description(manyTemplates()).length).toBeLessThanOrEqual(DESCRIPTION_LIMIT);
+  it("says so when nothing is configured", () => {
+    expect(templateDescription()).toContain("No command templates are configured");
+    expect(templateDescription()).not.toContain("Command templates available here");
+  });
+
+  it("states when the names were read", () => {
+    // A stale name reported as a bug costs a round; the note is what prevents it.
+    expect(templateDescription()).toContain("captured at load");
+    expect(templateDescription()).toContain("without /reload");
+  });
+
+  it("stays under its ceiling with no templates at all", () => {
+    expect(templateDescription().length).toBeLessThanOrEqual(TEMPLATE_DESCRIPTION_LIMIT);
+  });
+
+  it("stays under its ceiling when the list is at its budget", () => {
+    expect(templateDescription(manyTemplates()).length).toBeLessThanOrEqual(
+      TEMPLATE_DESCRIPTION_LIMIT,
+    );
   });
 });
 

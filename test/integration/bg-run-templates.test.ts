@@ -30,6 +30,19 @@ async function writeConfig(path: string, value: unknown): Promise<void> {
   await writeFile(path, JSON.stringify(value, null, 2), "utf8");
 }
 
+/**
+ * The `template` parameter's description. The names a call may pass are a value of
+ * one parameter, so they live there: the tool description says what the tool does
+ * and stops (ADR-0032). The text is still generated once at registration, because
+ * it is part of the provider-cached prefix.
+ */
+function templateDescription(harness: Harness): string {
+  const parameters = harness.toolParameters("pretty_task_bg_run") as {
+    properties?: { template?: { description?: string } };
+  };
+  return parameters.properties?.template?.description ?? "";
+}
+
 async function waitForEnd(harness: Harness, id: string): Promise<TaskDetails> {
   await waitFor("the task to finish", async () => {
     const status = await harness.call("pretty_task_bg_status", { id });
@@ -112,7 +125,7 @@ describe("pretty_task_bg_run with a template", () => {
     expect((await readFile(join(dir.path, "lint.txt"), "utf8")).trim()).toBe("agent lint");
   });
 
-  it("names the configured templates in the tool description the model reads", async () => {
+  it("names the configured templates in the `template` parameter the model reads", async () => {
     const dir = await makeTempDir();
     cleanup.push(dir.dispose);
     const command = await writeScript(dir.path, "noop.js", "process.exit(0);\n");
@@ -122,13 +135,12 @@ describe("pretty_task_bg_run with a template", () => {
     });
     const harness = createHarness({ cwd: dir.path, sessionId: "session-template-described" });
 
-    const description = harness.toolDescription("pretty_task_bg_run");
+    const description = templateDescription(harness);
 
     expect(description).toContain("Command templates available here:");
-    // The blocking contract lives in the base sentence, so every configuration of
-    // this description carries it — a model that only ever calls the tool with a
-    // template still learns that `wait: true` exists (ADR-0025).
-    expect(description).toContain("With `wait: true`");
+    // The tool description is one sentence about what the tool does, and the
+    // blocking contract sits on `wait` where the switch is (ADR-0032).
+    expect(harness.toolDescription("pretty_task_bg_run")).not.toContain("template");
     expect(description).toContain("lint (");
     expect(description).toContain("test (");
     expect(description.indexOf("lint (")).toBeLessThan(description.indexOf("test ("));
@@ -139,13 +151,13 @@ describe("pretty_task_bg_run with a template", () => {
     // configuration must produce a byte-identical string on every load, or a
     // restart or `/reload` would re-pay for the whole prefix.
     const again = createHarness({ cwd: dir.path, sessionId: "session-template-described-again" });
-    expect(again.toolDescription("pretty_task_bg_run")).toBe(description);
+    expect(templateDescription(again)).toBe(description);
   });
 
   it("says so when no template is configured at all", () => {
     const harness = createHarness({ cwd: process.cwd(), sessionId: "session-template-none" });
 
-    expect(harness.toolDescription("pretty_task_bg_run")).toContain(
+    expect(templateDescription(harness)).toContain(
       "No command templates are configured, so `template` is rejected.",
     );
   });
@@ -190,11 +202,10 @@ describe("pretty_task_bg_run with a template", () => {
     await writeConfig(paths.projectFile, { templates });
     const harness = createHarness({ cwd: dir.path, sessionId: "session-template-many" });
 
-    const description = harness.toolDescription("pretty_task_bg_run");
+    const description = templateDescription(harness);
 
-    // 418 characters of base sentence, 27 of lead-in, 300 of list, 134 of reload
-    // note: the base carries the `wait: true` contract since ADR-0025, so the ceiling
-    // moved with it instead of the sentence being trimmed for the test's sake.
+    // The base sentence, the lead-in, the budgeted list and the reload note: the
+    // list is what grows with the configuration, so the ceiling covers it.
     expect(description.length).toBeLessThan(900);
     expect(description).toContain("…");
     expect(description).toContain("Command templates available here:");
@@ -215,7 +226,7 @@ describe("pretty_task_bg_run with a template", () => {
     const paths = templateConfigPaths(dir.path, join(dir.path, "agent"));
     await writeConfig(paths.projectFile, { templates: { early: { command } } });
     const harness = createHarness({ cwd: dir.path, sessionId: "session-template-hot" });
-    const description = harness.toolDescription("pretty_task_bg_run");
+    const description = templateDescription(harness);
 
     // The name is unknown to the load-time snapshot, which the answer still shows.
     const before = resultText(await harness.call("pretty_task_bg_run", { template: "late" }));
@@ -230,7 +241,7 @@ describe("pretty_task_bg_run with a template", () => {
     expect((await readFile(join(dir.path, "late-ran.txt"), "utf8")).trim()).toBe("yes");
 
     // The description stays the load-time snapshot: it is the provider-cached prefix.
-    expect(harness.toolDescription("pretty_task_bg_run")).toBe(description);
+    expect(templateDescription(harness)).toBe(description);
   });
 
   it("rejects an unknown name before a task exists and lists the known names", async () => {

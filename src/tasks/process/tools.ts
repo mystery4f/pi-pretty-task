@@ -52,32 +52,16 @@ import type {
 } from "./process-tasks.js";
 import type { CommandTemplate } from "./templates.js";
 
-/**
- * The run-choice rule the model reads on every request, in two halves: how a
- * command is started (here) and which started task may be waited for (below).
- *
- * `ToolDefinition.promptGuidelines` is where pi puts a constant into its own
- * Guidelines section, so this text is paid once and then stays in the cached
- * prefix. That is why every entry is a literal: a timestamp, a count or a task
- * list would change every turn and turn every request into a cache miss
- * (ADR-0028). A test pins the text for the same reason.
- */
-export const RUN_CHOICE_GUIDELINES = [
-  "Start every `pretty_task_bg_run` that does not conflict with the others in the same turn, never one after another; serialise only when two commands write the same output directory, port or lock.",
-  "Work that must outlive the call goes to `pretty_task_bg_run`, and waking the agent on a schedule goes to `pretty_task_loop_create`: queue a step behind another with `after`, and keep one wake channel per task.",
-  "If you have other work you could do while a command runs, do not wait for it: start it with no `wait`, keep the task id, finish that work, then read the result with `pretty_task_bg_logs`, `pretty_task_bg_grep` or `pretty_task_bg_wait`.",
-  "Wait inside the call only when all four hold: the command ends by itself, its result is what the next step needs, it should finish within 600 seconds, and you have nothing else to do meanwhile — then pass `wait: true` and `waitSeconds` (expected seconds plus 60, at most 600).",
-  "Leave `wait` off when the result is not needed yet, when the command may run past 600 seconds, or when its duration cannot be estimated; a task id is enough and the answer returns the same second.",
-  "Spend no task on work that ends in a few seconds: use `bash`. A command that never ends (a dev server, a watcher) is started once in the background and read with `pretty_task_bg_logs follow`; `tail -f` is never started as a task.",
-  "When several commands must run one after another and each step depends on the previous one succeeding (exit 0), queue the follow-up commands with `after` instead of waiting between them to start the next step by hand.",
-];
-/** The other half of the rule: which existing task a wait is for. */
-export const WAIT_CHOICE_GUIDELINES = [
-  "Never `pretty_task_bg_wait` the task your previous `pretty_task_bg_run` started: when its result is what you need, wait inside that run with `wait: true` and `waitSeconds`.",
-];
 /** The nudge a matching `bg_wait` ends with: one line, so it cannot be read as general advice. */
 export const WAIT_AFTER_RUN_NUDGE =
   "Next time put the wait in that run: `pretty_task_bg_run` with `wait: true` and `waitSeconds` answers with the output tail itself, without a second turn.";
+/**
+ * Invariant half of `template`'s description. The names this load accepts are
+ * appended by `templateDescription`, because they are a value of this parameter
+ * and not part of what the tool does (ADR-0032).
+ */
+const TEMPLATE_BASE =
+  "Name of a command template. The project's `.pi/pretty-task.json` wins over the agent's `pretty-task.json`, which sits in `$PI_CODING_AGENT_DIR` (default `~/.pi/agent`). The template fills in `command`, `cwd` and `timeoutSeconds`; an explicit field on this call wins. An unknown name is rejected with the names that do exist.";
 const RunParameters = Type.Object({
   command: Type.Optional(
     Type.String({
@@ -87,8 +71,7 @@ const RunParameters = Type.Object({
   ),
   template: Type.Optional(
     Type.String({
-      description:
-        "Name of a command template. The project's `.pi/pretty-task.json` wins over the agent's `pretty-task.json`, which sits in `$PI_CODING_AGENT_DIR` (default `~/.pi/agent`). The template fills in `command`, `cwd` and `timeoutSeconds`; an explicit field on this call wins. An unknown name is rejected with the names that do exist.",
+      description: TEMPLATE_BASE,
     }),
   ),
   name: Type.Optional(
@@ -438,24 +421,30 @@ function chainReport(view: ChainTaskView, steps: readonly (ProcessTaskView | und
 const RELOAD_NOTE =
   "The names above are captured at load; every call re-reads the files, so a template added or changed since applies without /reload.";
 /**
- * The tool description carries the template names, because an agent cannot read
- * `.pi/pretty-task.json` on its own: without this line the names are only
- * discovered by failing a call. The budget keeps the description short enough
- * to stay in a model's attention even with a large template file.
+ * The one line the model picks this tool with, and nothing else: the template
+ * names are a value of `template` and live in that parameter's description, and
+ * how several runs relate to one another is the usage spec's job (ADR-0032).
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
-function runDescription(templates: ReadonlyMap<string, CommandTemplate>): string {
-  const base =
-    "Run a command in the background and return a task id at once, without waiting. With `after`, it queues behind a task or chain instead. With `wait: true` it answers when the command ends, with its output tail, exit code and kill reason.";
+const RUN_DESCRIPTION =
+  "Run a command in the background and return a task id at once, without waiting.";
+
+/**
+ * `template`'s description carrying the names this load accepts, because an
+ * agent cannot read `.pi/pretty-task.json` on its own: without this line the
+ * names are only discovered by failing a call. The budget keeps it short enough
+ * to stay in a model's attention even with a large template file.
+ */
+function templateDescription(templates: ReadonlyMap<string, CommandTemplate>): string {
   // pi-lens-ignore: no-sort-without-comparator -- template names are plain words and the default string order is the intended one
   const names = [...templates.keys()].sort();
   if (names.length === 0) {
-    return `${base} No command templates are configured, so \`template\` is rejected. ${RELOAD_NOTE}`;
+    return `${TEMPLATE_BASE} No command templates are configured, so \`template\` is rejected. ${RELOAD_NOTE}`;
   }
   // Three shapes, cheapest that still fits: every name with its command, then names
-  // alone, then as many names as the budget holds. The description must not grow
-  // with the file, or a large `pretty-task.json` would bloat every request.
+  // alone, then as many names as the budget holds. The list must not grow with the
+  // file, or a large `pretty-task.json` would bloat every request.
   const entries = names.map(
     (name) => `${name} (${commandHint(templates.get(name)?.command ?? "")})`,
   );
@@ -463,7 +452,18 @@ function runDescription(templates: ReadonlyMap<string, CommandTemplate>): string
     withinBudget(entries, TEMPLATE_BUDGET) ??
     withinBudget(names, TEMPLATE_BUDGET) ??
     clipped(names, TEMPLATE_BUDGET);
-  return `${base} Command templates available here: ${list}. ${RELOAD_NOTE}`;
+  return `${TEMPLATE_BASE} Command templates available here: ${list}. ${RELOAD_NOTE}`;
+}
+
+/** `RunParameters`, with `template` carrying the names resolved for this load. */
+function runParameters(templates: ReadonlyMap<string, CommandTemplate>): typeof RunParameters {
+  return {
+    ...RunParameters,
+    properties: {
+      ...RunParameters.properties,
+      template: Type.Optional(Type.String({ description: templateDescription(templates) })),
+    },
+  };
 }
 
 /** Characters the template list may take in the description, commands included. */
@@ -658,12 +658,16 @@ export function processTaskTools(
       : `Task ${id} is a chain and writes no output of its own: every step has its own. Its current step is ${current}; read that with its own id, or pretty_task_bg_status id=${id} for the queue.`;
   };
 
+  // Resolved once, at registration: the names a call may pass are part of the
+  // parameter's description, and the same list must come out byte-identical on a
+  // second load or the prefix cache is re-paid for nothing.
+  const registeredTemplates = resolveTemplates();
+
   const run: ToolDefinition<typeof RunParameters> = {
     name: "pretty_task_bg_run",
     label: "Run in background",
-    description: runDescription(resolveTemplates()),
-    parameters: RunParameters,
-    promptGuidelines: [...RUN_CHOICE_GUIDELINES],
+    description: RUN_DESCRIPTION,
+    parameters: runParameters(registeredTemplates),
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       // Resolve the template before any store call: an unknown name must not
       // leave a task behind, and an explicit field on the call wins over the
@@ -1046,7 +1050,6 @@ export function processTaskTools(
     description:
       'Wait for one or more background tasks (`ids`, with `mode: "all" | "any"`) to end under one shared timeout, then return the final view and output tail of every task that finished. A timeout is not an error: it returns the running view with waited: false. Cancelling the call (Esc) ends the wait at once and leaves the tasks running.',
     parameters: WaitParameters,
-    promptGuidelines: [...WAIT_CHOICE_GUIDELINES],
     // The abort signal is honoured: an Esc must release the turn instead of
     // holding it until the deadline. The task itself is never touched.
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {

@@ -92,3 +92,7 @@
 同一批候选里没进常量的两条，以及理由：`bg_run` 收 bash 方言属于工具机制，写在 `shell` 参数描述里，读参数的人才会照做；「长 git push 用 `bg_run`」只是「活过调用」的一个实例，单独立条会让人以为只有 git 该这样。issue #55 里最低优先级的第三条（自己杀掉的任务报 `killed`，一句话说清原因继续）也留在运行时：终止原因已经出现在 `bg_kill` 与 `bg_logs` 的答复里，再加一条常量等于让模型读两遍同一句。
 
 代价是前缀长了约 500 字符，只付一次；单测 `test/unit/wait-guidance.test.ts` 的逐字断言同步更新，仍是唯一的一份。
+
+## 修订 2026-12-01：落点改为注入的系统提示词节
+
+`promptGuidelines` 的平铺形状装不下这份规范，`RUN_CHOICE_GUIDELINES` / `WAIT_CHOICE_GUIDELINES` 与它们的 `promptGuidelines` 已整体删除，规则改由 `USAGE_SPEC` 以 `<pretty-task>` 节注入（见 ADR-0032）。本 ADR 的判据、四格分类与 `WAIT_AFTER_RUN_NUDGE` 继续有效；上文凡是「改这一处常量即可」的说法，现在指向 `src/prompt/usage-spec.ts`。

@@ -16,6 +16,7 @@ import {
   type ExtensionAPI,
   type ExtensionUIContext,
 } from "@earendil-works/pi-coding-agent";
+import { attachUsageSection } from "./prompt/usage-spec.js";
 import { publishLoopFired, publishTaskFinished } from "./tasks/base/events.js";
 import { fireLabel } from "./tasks/base/format.js";
 import { pruneSessions } from "./tasks/base/retention.js";
@@ -683,6 +684,15 @@ export function createExtension(
 
   startTimer();
 
+  // The usage spec is a system-prompt section, not a tool guideline: it is one
+  // block per tool and pi diffs sections against what the model already has, so
+  // the text is paid once and the cached prefix survives (ADR-0032). `sections`
+  // is written in place, never rebuilt, so the section cannot move in the prompt.
+  // The handler is registered once per load, which is what makes `/reload` and a
+  // new session inject it again.
+  pi.on("before_agent_start", async (event) => {
+    attachUsageSection(event.systemPromptOptions);
+  });
   pi.on("session_start", async (_event, ctx) => {
     const scope = { cwd: ctx.cwd, sessionId: ctx.sessionManager.getSessionId() };
     await loops.attach(scope);

@@ -61,6 +61,67 @@ Source references from the two upstream plugins are cloned under `.tmp/` (git-ig
 `large-class` and `high-complexity` stay visible on purpose: they name real debt (the four stores and two panel classes) and a split is a design change that needs an ADR, not a lint fix.
 
 
+## Tool text
+
+What the model reads about these tools is written in three places, and a sentence belongs to exactly one of them.
+
+- The tool description says what the tool does, and stops there: it is the text the model picks a tool with.
+- A parameter's description says what that parameter means in this call, including the values it accepts. Runtime values the model needs in order to call at all — the template names, the accepted shells — are generated there at registration time, so they stay in the prefix and a new config applies after `/reload`.
+- The usage spec says how the calls relate to one another: several runs in one turn, a task and the loop that reads it, what a killed task means. It is injected into the system prompt as the `<pretty-task>` section by the `before_agent_start` handler in `src/index.ts`, and only when the session holds at least one of these tools.
+
+The shipped copy is `USAGE_SPEC` in `src/prompt/usage-spec.ts`; the block below is the same text, kept here so the whole spec can be read and reviewed as one thing, and `test/unit/usage-spec.test.ts` fails when the two disagree.
+
+<!-- usage-spec:start -->
+```text
+PRETTY-TASK USAGE
+
+These tools run a command in the background and wake this session on a schedule.
+
+pretty_task_bg_run — start
+- A command that ends in seconds is a bash call; do not give it a task record.
+- Prefer not to wait. Once a task is running, do the work this turn still has and come back for the result; a start that waits in the same call buys nothing.
+- Start in parallel. Commands that share no output directory, port or lock go out in the same turn, not one turn apart; serialise only what contends.
+- A command that needs an earlier result goes behind that task with after, not between turns.
+- Leave wait off unless that result is the next step and the command ends by itself inside the seconds you are willing to spend.
+
+pretty_task_bg_logs — read the tail
+- A task that is still running and you want to know where it got to: read the output tail.
+- Only what arrived since your last read: one follow.
+
+pretty_task_bg_grep — find one line
+- Large output and all you need is whether one line, one error, is in it: search it instead of reading it.
+
+pretty_task_bg_wait — wait for an earlier task
+- The target is a task started elsewhere, never the one this call would start itself.
+- The answer carries the output tail and, when the task has ended, its exit code.
+
+pretty_task_bg_kill — stop
+- Stop a task that is no longer needed, that holds a file or port the next step wants, or that blocks the next step.
+- killed is an ordinary outcome: say in one line why it was stopped, then continue.
+
+pretty_task_bg_status — the inventory
+- Which tasks exist and what state one is in. No output.
+
+pretty_task_loop_create — wake on a schedule
+- Anything that must happen again while this session stays open is a loop, not a sleep.
+- A prompt loop sends text into the session; a command loop runs a command. Give exactly one.
+
+pretty_task_loop_list — the schedules
+- How often each loop fires, how many times it has fired, when it fires next.
+
+pretty_task_loop_update — change a loop
+- Pause, resume, complete, retune the schedule, replace what a prompt loop says.
+
+pretty_task_loop_delete — remove
+- Delete the record with its history, not just its schedule.
+
+pretty_task_loop_fire — run one fire now
+- Run a command loop ahead of its slot. Only a command loop can be fired by hand.
+
+Across the two families: one task carries one wake channel. A task a turn started is read by a turn; a task a loop started is read by that loop.
+```
+<!-- usage-spec:end -->
+
 ## Verification
 
 - A fresh clone has no `node_modules`: run `npm ci` first, or every script fails with an unhelpful `'tsc' 不是内部或外部命令`.

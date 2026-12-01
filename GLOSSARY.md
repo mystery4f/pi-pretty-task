@@ -37,8 +37,16 @@ _Avoid_: running command, live process, session command
 _Avoid_: foreground run, sync task, foreground task
 
 **Run choice**:
-每次起命令前的三选一。占前台的普通 `bash`：几秒就结束的琐事。Blocked run（`wait: true`）：命令自己会结束、结果正是下一步的前提、预计 ≤600 秒，并且此刻手上没有别的活可干——四条全中才等，且必须带 `waitSeconds`（预计秒数加 60，上限 600）。真后台（不带 `wait`）：结果现在不用，或预计超过 600 秒，或估不出时长，或者手上还有别的活可以在它跑着的时候干——那就先干别的，回头用 `pretty_task_bg_logs` / `pretty_task_bg_grep` / 对更早起任务的 `pretty_task_bg_wait` 取结果。永不结束的命令（dev server、watcher）起一次后台后用 `pretty_task_bg_logs follow` 看，绝不把 `tail -f` 当任务起；对上一次调用刚起的任务再 `bg_wait` 不属于任何一格，那次等待本该在 run 里。规则以常量形式随插件装在 `promptGuidelines` 里，装好即生效，不靠人写进配置文件（ADR-0028）。
+每次起命令前的三选一。占前台的普通 `bash`：几秒就结束的琐事。Blocked run（`wait: true`）：命令自己会结束、结果正是下一步的前提、预计 ≤600 秒，并且此刻手上没有别的活可干——四条全中才等，且必须带 `waitSeconds`（预计秒数加 60，上限 600）。真后台（不带 `wait`）：结果现在不用，或预计超过 600 秒，或估不出时长，或者手上还有别的活可以在它跑着的时候干——那就先干别的，回头用 `pretty_task_bg_logs` / `pretty_task_bg_grep` / 对更早起任务的 `pretty_task_bg_wait` 取结果。永不结束的命令（dev server、watcher）起一次后台后用 `pretty_task_bg_logs follow` 看，绝不把 `tail -f` 当任务起；对上一次调用刚起的任务再 `bg_wait` 不属于任何一格，那次等待本该在 run 里。规则写在使用规范（Usage spec）里随插件注入，装好即生效，不靠人写进配置文件（ADR-0028、ADR-0032）。
 _Avoid_: wait policy, blocking strategy, sync mode
+
+**Usage spec**:
+注入到系统提示词 `<pretty-task>` 节的那份插件使用规范：调用之间的关系——同一轮里几条命令怎么排、任务和读它的那趟轮次怎么配、被杀掉的任务算什么。按工具分块，一条规则只写在它那个工具的块里，别的工具名出现时只能是「不要用我」的否定句；跨工具只剩「一个任务只挂一个唤醒通道」一条。只在会话确实持有本插件工具时注入，`before_agent_start` 里写进 `systemPromptOptions.sections` 的同一个键，不重建记录，所以既不会重排序也不会让前缀缓存失效（ADR-0032）。
+_Avoid_: guidelines, prompt, instructions
+
+**Run ordering**:
+同一轮里多条命令怎么排：互不冲突（不写同一输出目录、端口或锁）就一起起，有先后依赖用 `after` 排队而不是一轮轮手等，只有真冲突才串行。判据只看冲突面，不看命令长短（ADR-0028 修订 2026-11-30、ADR-0032）。
+_Avoid_: parallelism, batching
 
 **Detached**:
 一条前台命令被改道而成的那条 Process task：进程没重启，只是不再有人等它的结果。记录带 `origin: "foreground"`，在面板里与普通 Process task 同页同行，用 `pretty_task_bg_logs` / `bg_wait` / `bg_kill` 一视同仁。改道不是失败也不是取消：Esc 仍是「杀掉」，改道是「放它走」。
