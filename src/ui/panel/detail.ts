@@ -55,6 +55,11 @@ export function renderDetail(panel: PanelView, width: number): string[] {
   return renderProcessDetail(panel, width);
 }
 
+/**
+ * A chain detail: the queue in run order, one line per step with the status, the
+ * duration and the exit code it ended with. The step at the cursor is marked, so
+ * the list says what is running now and what never got its turn (ADR-0012).
+ */
 export function renderChainDetail(panel: PanelView, row: PanelTaskView, width: number): string[] {
   const theme = panel.theme;
   const task = row.task;
@@ -185,6 +190,7 @@ export function renderProcessDetail(panel: PanelView, width: number): string[] {
   );
 }
 
+/** The output tail, inside its own thin border so it reads as a window, not a field. */
 export function outputBox(
   panel: PanelView,
   width: number,
@@ -215,6 +221,7 @@ export function outputBox(
   return lines;
 }
 
+/** A loop detail: schedule facts, then the iterations it produced, newest first. */
 export function renderLoopDetail(panel: PanelView, row: PanelTaskView, width: number): string[] {
   const theme = panel.theme;
   const task = row.task;
@@ -298,6 +305,7 @@ export function renderLoopDetail(panel: PanelView, row: PanelTaskView, width: nu
   );
 }
 
+/** A command loop detail: schedule facts, then the fires it produced, newest first. */
 export function renderCommandLoopDetail(
   panel: PanelView,
   row: PanelTaskView,
@@ -398,6 +406,7 @@ export function renderCommandLoopDetail(
   );
 }
 
+/** An iteration detail: the tool calls that turn made, oldest first; `←` goes back. */
 export function renderIterationDetail(panel: PanelView, width: number): string[] {
   const theme = panel.theme;
   const row = panel.detailRow();
@@ -480,6 +489,7 @@ export function renderIterationDetail(panel: PanelView, width: number): string[]
   );
 }
 
+/** One call row: its subject (a command stands out), then its result or error. */
 export function callLine(
   panel: PanelView,
   call: IterationCall,
@@ -497,6 +507,7 @@ export function callLine(
   return `${prefix}${body}${theme.fg(CALL_COLOUR[call.status], status)}`;
 }
 
+/** Where the visible window sits: following the newest line, or a frozen range. */
 export function position(panel: PanelView): string {
   if (panel.following || panel.detailLines.length === 0) return "following tail · ↑ scroll";
   const [from, to] = window(panel);
@@ -566,6 +577,7 @@ export function fitFields(
   return [...kept, panel.theme.fg("dim", hidden)];
 }
 
+/** Visible slice of the detail buffer, as half-open `[from, to)`. */
 export function window(panel: PanelView): [number, number] {
   const total = panel.detailLines.length;
   const to = Math.max(0, total - panel.scrollBack);
@@ -651,11 +663,17 @@ function promptBlock(panel: PanelView, warning: string | undefined): string[] {
   ];
 }
 
+/**
+ * The session that owns a row, printed only when it is not this one: the list had
+ * room for six characters, the detail has room to name the whole session so a
+ * reader can go and ask it (ticket #27).
+ */
 export function sessionField(panel: PanelView, row: PanelTaskView): string[] {
   if (!foreign(panel, row) || row.sessionId === undefined) return [];
   return field(panel, "Session", panel.theme.fg("dim", row.sessionId));
 }
 
+/** Absolute clock plus age: the list shows only the age, the detail can afford both. */
 export function updatedText(panel: PanelView, updatedAt: number): string {
   const age = formatDuration(Math.max(0, panel.now() - updatedAt));
   return `${formatClockTime(updatedAt)} · ${age} ago`;

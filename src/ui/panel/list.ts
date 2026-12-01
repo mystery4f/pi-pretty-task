@@ -95,6 +95,13 @@ export function renderList(panel: PanelView, width: number): string[] {
   return listFrame(panel, body, width);
 }
 
+/**
+ * The list's header, in the shape of the two-row banner the other task plugin
+ * draws above its editor: a ruled title, then one tally per ending. The counts
+ * come from every record in the session, so no page and no filter can hide a
+ * failure (ADR-0012). Below them, the page band names where the reader is and
+ * which status filter is on; the query line stays under it.
+ */
 export function listHeader(panel: PanelView, width: number): string[] {
   const theme = panel.theme;
   const heading = theme.fg("borderMuted", "──") + theme.fg("text", " Background Tasks ");
@@ -112,6 +119,13 @@ export function listHeader(panel: PanelView, width: number): string[] {
   return lines;
 }
 
+/**
+ * `1 Processes 2 │ 2 Loops 1 │ 3 Chains · filter: running`: each tab carries how
+ * much of its kind is live right now, so a page the reader is not on still says
+ * whether it holds work. The page being read is washed with the selection colour,
+ * so the band doubles as where-am-I and as the keys that get you elsewhere
+ * (ADR-0012, `1`/`2`/`3`).
+ */
 export function tabBand(panel: PanelView): string {
   const theme = panel.theme;
   const pages = PANEL_TABS.map((tab, index) => {
@@ -129,6 +143,7 @@ export function tabBand(panel: PanelView): string {
   return `${pages.join(divider)}${theme.fg("muted", `· filter: ${panel.filter}`)}`;
 }
 
+/** How many rows on that page are live; a paused loop still counts as owed a turn. */
 export function liveCount(panel: PanelView, tab: PanelTab): number {
   return panel.allRows.filter(
     (row) =>
@@ -136,6 +151,7 @@ export function liveCount(panel: PanelView, tab: PanelTab): number {
   ).length;
 }
 
+/** One `dot label number` per ending, in the order the reader cares about. */
 export function countsLine(panel: PanelView): string {
   const theme = panel.theme;
   const counts = { running: 0, succeeded: 0, failed: 0, timeout: 0, killed: 0 };
@@ -177,6 +193,7 @@ export function countsLine(panel: PanelView): string {
     .join("  ");
 }
 
+/** The list's keys, the same on every page (ADR-0012): one model, three lists. */
 export function listFooter(_panel: PanelView, room: number): string {
   return fittedFooter(LIST_KEYS, room);
 }
@@ -199,6 +216,7 @@ export function foregroundHint(panel: PanelView): string | undefined {
   return `↪ ${front}, ${held} · ctrl+shift+b lets one go`;
 }
 
+/** The box around the rows: the header sits above it, the keys inside the bottom. */
 export function listFrame(panel: PanelView, body: string[], width: number): string[] {
   const theme = panel.theme;
   const inner = Math.max(1, width - 2);
@@ -231,6 +249,11 @@ export function listFrame(panel: PanelView, body: string[], width: number): stri
   return lines;
 }
 
+/**
+ * One list row, in the shape of a process listing: pointer, live dot, name, id,
+ * status, then the numbers. Every cell is padded before it is coloured, so the
+ * border stays straight whatever the theme does with escapes.
+ */
 export function listRow(
   panel: PanelView,
   row: PanelTaskView,
@@ -317,6 +340,11 @@ export function listRow(
     : line;
 }
 
+/**
+ * The fire strip: newest STRIP_CELLS fires, oldest left, one coloured cell each.
+ * On a narrow row the oldest cells drop first, and when nothing fits the strip is
+ * omitted rather than wrapped, so the row keeps its shape (ADR-0015).
+ */
 export function fireStrip(panel: PanelView, task: CmdLoopTask, room: number): string {
   const theme = panel.theme;
   // Manual fires are left out: the strip tracks the schedule, and a probe started
@@ -334,12 +362,14 @@ export function fireStrip(panel: PanelView, task: CmdLoopTask, room: number): st
   return cells.map((cell) => cell.themed).join(" ");
 }
 
+/** The record a chain step id names, or undefined while its record is missing. */
 export function stepRecord(panel: PanelView, id: string): Task | undefined {
   // Both stores are searched: a chain `o` brought in still has to name its steps,
   // and those records live in the session that owns it (ticket #27).
   return [...panel.allRows, ...panel.otherRows].find((row) => row.task.id === id)?.task;
 }
 
+/** Which step a chain is on, in words a reader does not have to decode a cursor for. */
 export function chainPlace(_panel: PanelView, task: ChainTask): string {
   if (task.steps.length === 0) return "no step queued";
   if (task.cursor >= task.steps.length)
@@ -347,6 +377,12 @@ export function chainPlace(_panel: PanelView, task: ChainTask): string {
   return `step ${String(task.cursor + 1)} of ${String(task.steps.length)}`;
 }
 
+/**
+ * The chain's own column: its steps in run order, joined by arrows, with the step at
+ * the cursor in the accent colour and bold. On a narrow row the steps it has already
+ * got through drop first, newest kept, and a leading ellipsis says something was
+ * left out — a chain never wraps and never hides the step that is running (ADR-0012).
+ */
 export function chainCells(
   panel: PanelView,
   row: PanelTaskView,
@@ -417,6 +453,12 @@ export function chainCells(
   return { plain, themed: panel.theme.fg(nameColour(task), plain) };
 }
 
+/**
+ * The field's text in its own colour, with the query's characters in the accent
+ * weight. The match is computed on the bare text and applied here, fragment by
+ * fragment, so a theme's escapes never reach the matcher and the padding keeps
+ * its width.
+ */
 export function highlight(
   panel: PanelView,
   text: string,
@@ -448,6 +490,7 @@ export function selectedIndex(panel: PanelView): number {
   return panel.rows.findIndex((row) => row.task.id === panel.selectedId);
 }
 
+/** True for a row `o` brought in from another session: readable, never writable. */
 export function foreign(panel: PanelView, row: PanelTaskView | undefined): boolean {
   return row?.sessionId !== undefined && row.sessionId !== panel.source.sessionId;
 }
