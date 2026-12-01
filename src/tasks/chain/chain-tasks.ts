@@ -133,6 +133,10 @@ export class ChainTasks {
     // lost while the step it added is already running.
     await this.sessions.persist(session);
     await this.advanceChain(session, chain);
+    // An append can land in the window between `revive` reading the chain as running
+    // and the ending pass that marks what the chain held: that pass then had no such
+    // step to mark, and the step would wait forever (windows-latest CI, run 46604858101).
+    await this.settleMissedTurn(session, chain, step.id);
     return { chain, step };
   }
 
@@ -303,6 +307,30 @@ export class ChainTasks {
     }
     await this.sessions.persist(session);
     this.onFinish?.(this.view(chain));
+  }
+
+  /**
+   * Tell one freshly appended step that its turn will never come, using the statuses the
+   * ending pass would have left: `skipped` behind a failure, `stopped` behind a stop.
+   */
+  private async settleMissedTurn(
+    session: OwnedTaskSession,
+    chain: ChainTask,
+    stepId: string,
+  ): Promise<void> {
+    if (chain.status === "running") return;
+    const step = session.tasks.get(stepId);
+    if (step === undefined || step.kind !== "process" || step.status !== "waiting") return;
+    const at = this.now();
+    step.endedAt = at;
+    step.updatedAt = at;
+    if (chain.status === "failed") {
+      step.status = "skipped";
+      step.error = `parent ${chain.id} did not succeed: ${chain.error ?? "a step failed"}`;
+    } else {
+      step.status = "stopped";
+    }
+    await this.sessions.persist(session);
   }
 
   /**
