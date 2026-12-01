@@ -5,6 +5,10 @@
  * callers that start work out of sight — a command loop's fire and a chain's next
  * step — end with the reason written where the reader looks.
  *
+ * Every case here runs over a fake supervisor, the tool-level ones included: the
+ * cap is a decision about records, so refusing a start needs no child process
+ * behind the ones already running (issue #59).
+ *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
@@ -20,13 +24,11 @@ import {
 } from "../../src/tasks/process/process-tasks.js";
 import { createHarness, resultText } from "../support/extension-harness.js";
 import { fakeSupervisor } from "../support/fake-supervisor.js";
-import { killTree, makeTempDir, waitFor, writeScript } from "../support/processes.js";
+import { makeTempDir, waitFor } from "../support/processes.js";
 
 const cleanup: Array<() => Promise<void>> = [];
-const spawned: number[] = [];
 
 afterEach(async () => {
-  while (spawned.length > 0) await killTree(spawned.pop());
   while (cleanup.length > 0) await cleanup.pop()?.();
 });
 
@@ -173,22 +175,23 @@ describe("the running-task cap", () => {
 });
 
 describe("the running-task cap through the tools", () => {
-  it("refuses the second pretty_task_bg_run with a message naming the limit", {
-    timeout: 40_000,
-  }, async () => {
+  it("refuses the second pretty_task_bg_run with a message naming the limit", async () => {
     const dir = await makeTempDir();
     cleanup.push(dir.dispose);
-    const command = await writeScript(dir.path, "sleeper.js", "setInterval(() => {}, 1000);\n");
+    // A fake supervisor answers the start, so the holder is *running* without a
+    // process: the cap counts records, and proving a refusal never needed a
+    // child that then had to be killed (issue #59).
     const harness = createHarness(
       { cwd: dir.path, sessionId: "session-cap-tool" },
-      { env: { [MAX_RUNNING_TASKS_ENV]: "1" } },
+      { env: { [MAX_RUNNING_TASKS_ENV]: "1" }, supervise: fakeSupervisor().supervise },
     );
 
-    const first = await harness.call("pretty_task_bg_run", { command, name: "holder" });
-    const held = first.details as { id: string; pid?: number };
-    if (held.pid !== undefined) spawned.push(held.pid);
+    await harness.call("pretty_task_bg_run", { command: "sleep 1", name: "holder" });
 
-    const refused = await harness.call("pretty_task_bg_run", { command, name: "second" });
+    const refused = await harness.call("pretty_task_bg_run", {
+      command: "sleep 1",
+      name: "second",
+    });
     const drawn = resultText(refused);
     expect(drawn).toContain("already has 1 running process tasks; the limit is 1");
     expect(drawn).toContain(MAX_RUNNING_TASKS_ENV);
@@ -198,25 +201,24 @@ describe("the running-task cap through the tools", () => {
     expect((listed.details as { tasks: unknown[] }).tasks).toHaveLength(1);
   });
 
-  it("records a refused fire as failed with the reason instead of leaving it pending", {
-    timeout: 40_000,
-  }, async () => {
+  it("records a refused fire as failed with the reason instead of leaving it pending", async () => {
     const dir = await makeTempDir();
     cleanup.push(dir.dispose);
-    const command = await writeScript(dir.path, "sleeper.js", "setInterval(() => {}, 1000);\n");
     let now = Date.UTC(2026, 0, 1, 9, 0, 0);
     const harness = createHarness(
       { cwd: dir.path, sessionId: "session-cap-fire" },
-      { now: () => now, env: { [MAX_RUNNING_TASKS_ENV]: "1" } },
+      {
+        now: () => now,
+        env: { [MAX_RUNNING_TASKS_ENV]: "1" },
+        supervise: fakeSupervisor().supervise,
+      },
     );
 
-    const first = await harness.call("pretty_task_bg_run", { command, name: "holder" });
-    const held = first.details as { id: string; pid?: number };
-    if (held.pid !== undefined) spawned.push(held.pid);
+    await harness.call("pretty_task_bg_run", { command: "sleep 1", name: "holder" });
 
     const created = await harness.call("pretty_task_loop_create", {
       schedule: "10s",
-      command,
+      command: "sleep 1",
       name: "watch",
     });
     const loop = created.details as { id: string; nextFireAt?: number };

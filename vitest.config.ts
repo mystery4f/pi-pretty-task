@@ -8,6 +8,16 @@
  * tests that spawn a real child and stop a real tree. `npm test` runs both; the
  * `test:unit` script is the inner loop for a change that cannot reach a process.
  *
+ * Nothing under `test/unit/` may spawn a child process (issue #59): a spawn is
+ * the integration contract, and a unit case that needs one is measuring the OS
+ * instead of the code. Measured history: `--project unit` took 23.3s of test time
+ * over 30 files until 2026-12-01, almost all of it in one file that spawned a
+ * child per case (18.4s wall on the machine that filed #59, 9.4s on this one).
+ * With every unit case over a fake supervisor — the two tool-level cap cases
+ * included, since a cap refusal is a decision about records — and the real
+ * directory hold moved to `test/integration/temp-dir.test.ts`, this machine
+ * runs 29 files and 427 tests in 5.6s.
+ *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 

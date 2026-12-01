@@ -26,6 +26,7 @@ import type { Component, KeybindingsManager, TUI } from "@earendil-works/pi-tui"
 
 import { createExtension, type ExtensionController } from "../../src/index.js";
 import type { LoopFire } from "../../src/tasks/loop/loop-tasks.js";
+import type { RunningProcess, StartProcessOptions } from "../../src/tasks/process/supervisor.js";
 import { TEST_FOLLOW_POLL_MS, TEST_KILL_CONFIRM_MS, TEST_KILL_GRACE_MS } from "./processes.js";
 
 /**
@@ -112,6 +113,12 @@ export interface HarnessOptions {
   readonly followPollMs?: number;
   /** How long a stop that lost to a surviving tree waits before retrying. */
   readonly survivedRetryMs?: number;
+  /**
+   * How a spawned command is supervised; absent, a real child is spawned. A
+   * test passes a fake so a start answers without a process, which is how the
+   * running-task cap is proved without paying for a spawn (issue #59).
+   */
+  readonly supervise?: (options: StartProcessOptions) => RunningProcess;
   /**
    * Receives the terminal notification bytes. The production writer is silent
    * unless stdout is a TTY, and a test runner's stdout is a pipe.
@@ -499,6 +506,7 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
     killConfirmMs: options.killConfirmMs ?? TEST_KILL_CONFIRM_MS,
     followPollMs: options.followPollMs ?? TEST_FOLLOW_POLL_MS,
     ...(options.survivedRetryMs === undefined ? {} : { survivedRetryMs: options.survivedRetryMs }),
+    ...(options.supervise === undefined ? {} : { supervise: options.supervise }),
   });
 
   return {

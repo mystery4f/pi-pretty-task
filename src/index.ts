@@ -39,6 +39,7 @@ import {
   ForegroundRunner,
 } from "./tasks/process/foreground.js";
 import { ProcessTasks, type ProcessTaskView } from "./tasks/process/process-tasks.js";
+import type { RunningProcess, StartProcessOptions } from "./tasks/process/supervisor.js";
 import { loadTemplates } from "./tasks/process/templates.js";
 import { processTaskTools, type TemplateResolver } from "./tasks/process/tools.js";
 import { LOOP_WAKE_CUSTOM_TYPE, renderLoopWake, sendLoopWake } from "./ui/loop-wake.js";
@@ -91,6 +92,14 @@ export interface ExtensionOptions {
    * defaults to a second.
    */
   readonly survivedRetryMs?: number;
+  /**
+   * How a spawned command is supervised; absent, a real child is spawned and a
+   * real tree is signalled. A test passes a fake so a record is *running* with
+   * no process behind it: the running-task cap counts records, so refusing the
+   * next start needs no child, and spawning one to prove the refusal made the
+   * unit suite wait on process creation instead of the rule (issue #59).
+   */
+  readonly supervise?: (options: StartProcessOptions) => RunningProcess;
   /** Project root holding `.pi/pretty-task.json`; defaults to `process.cwd()`. */
   readonly projectDir?: string;
   /** Agent settings directory; defaults to `PI_CODING_AGENT_DIR`, then pi's own default. */
@@ -392,6 +401,7 @@ export function createExtension(
     killConfirmMs: options.killConfirmMs,
     followPollMs: options.followPollMs,
     survivedRetryMs: options.survivedRetryMs,
+    supervise: options.supervise,
     // The store does not await the announcement; a notice outlives the task.
     onFinish: (view) => {
       // Published first, and only here: the store awaited the write before

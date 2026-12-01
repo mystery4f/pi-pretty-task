@@ -29,7 +29,7 @@ src/tasks/process/      spawn, process-tree kill, output files, exit codes
 src/tasks/loop/         interval scheduling, pump, fire → sendMessage, iteration recording
 src/ui/                 /tasks overlay (both kinds), detail view, message renderers
 docs/                   scope + ADRs + reviews (prose docs in Chinese)
-test/unit/              tests whose subject never leaves the process
+test/unit/              tests whose subject never leaves the process, and spawns nothing
 test/integration/       tests that spawn a real child and stop a real tree
 test/support/           harness, temp directories, `waitFor`, process helpers
 scripts/preview/        renders docs/preview* from the built panel (`npm run preview`)
