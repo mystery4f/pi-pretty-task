@@ -40,7 +40,7 @@ const CreateParameters = Type.Object({
   command: Type.Optional(
     Type.String({
       description:
-        "Shell command to run as a background process on each fire, exactly like pretty_task_bg_run. Give this or `prompt`, never both. A fire that comes due while the previous one still runs is skipped and shown as skipped, not started twice.",
+        "Shell command to run as a background process on each fire, exactly like pretty_task_bg_run. Give this or `prompt`, never both.",
     }),
   ),
   cwd: Type.Optional(
@@ -64,7 +64,7 @@ const CreateParameters = Type.Object({
   wakeOnFailure: Type.Optional(
     Type.Boolean({
       description:
-        "Send a notice into this session when a fire fails (exit code, duration, last output lines); a healthy fire stays silent. Defaults to true. A fire whose exit code is listed in `notifyExitCodes` is a signal rather than a failure and wakes the session either way. Only valid with `command`.",
+        "Send a notice into this session when a fire fails (exit code, duration, last output lines); a healthy fire stays silent. Defaults to true. Only valid with `command`.",
     }),
   ),
   name: Type.Optional(
@@ -113,13 +113,13 @@ const UpdateParameters = Type.Object({
   schedule: Type.Optional(
     Type.String({
       description:
-        "New schedule for the same loop, in the forms pretty_task_loop_create accepts. The loop keeps its id, fire count and every recorded iteration; a running loop is re-armed from this update, never from the slot the old schedule had picked. An invalid expression is refused and the old schedule stays in force.",
+        "New schedule for the same loop, in the forms pretty_task_loop_create accepts. An invalid expression is refused and the old schedule stays in force.",
     }),
   ),
   prompt: Type.Optional(
     Type.String({
       description:
-        "New text for a prompt loop to send on every fire, replacing what its prompt file holds now. This is how to refine the wording: the loop keeps its id, fire count and every recorded iteration, and the prompt given at create time stays the seed it falls back to. Only for a prompt loop (a command loop runs no prompt), and the text cannot be blank. If the file cannot be written, the old text stays in place and the reply says so.",
+        "New text for a prompt loop to send on every fire, replacing what its prompt file holds now; the text given at create time stays the seed the file falls back to. Only for a prompt loop, and the text cannot be blank. If the file cannot be written the old text stays in place and the reply says so.",
     }),
   ),
 });
@@ -459,7 +459,7 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
     name: "pretty_task_loop_create",
     label: "Create a loop",
     description:
-      "Schedule something to happen on a recurrence. With `prompt`, each fire sends that message into this session and starts a new agent turn; the wake is delivered when the agent is idle, so a busy agent delays it instead of losing it. With `command`, each fire runs that shell command as an ordinary background process task (like pretty_task_bg_run) and nothing is sent into the session unless the fire fails and wakeOnFailure is on, or its exit code is one of `notifyExitCodes` (a signal: it wakes once per raised condition and keeps its schedule); a fire that comes due while the previous one still runs is skipped and recorded as skipped. A fire that fails backs the schedule off: its next fire moves later, doubling on each consecutive failure up to one hour, and the first success puts it back on the slot — so a loop that keeps failing runs less often than its expression says. Give exactly one of prompt and command. The schedule is an interval (30s, 10m, 2h) or a five-field cron expression in local time (0 9 * * 1-5). Use pretty_task_loop_list to watch it and pretty_task_loop_delete to stop it.",
+      "Schedule something to happen on a recurrence. A prompt loop sends its message into this session and starts a turn, delivered when the agent is idle so a busy agent delays it instead of losing it; a command loop runs a shell command as an ordinary background process task and says nothing unless a fire fails or raises a signal. A fire that comes due while the previous one still runs is skipped and recorded as skipped. A failing fire backs the schedule off — doubling on each consecutive failure up to an hour — and the first success puts it back on the slot.",
     parameters: CreateParameters,
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       try {
@@ -504,7 +504,7 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
     name: "pretty_task_loop_list",
     label: "List loops",
     description:
-      "Show loops of this session with their raw schedule, next fire time, fire count and status. A fire is counted at its scheduled time; for a prompt loop it is delivered only when the agent is idle, and for a command loop it is started immediately or skipped when the previous fire still runs. Pass an id to also get that loop's history, newest first: a prompt loop's iterations with the tool calls each turn made, or a command loop's fires with their time, outcome, exit code, duration and output size. Omit the id to list them all.",
+      "Show this session's loops: schedule, next fire time, fire count and status. Pass an id to add that loop's history, newest first — a prompt loop's iterations with the tool calls each turn made, or a command loop's fires with their outcome.",
     parameters: ListParameters,
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const scope = scopeOf(ctx);
@@ -549,7 +549,7 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
     name: "pretty_task_loop_update",
     label: "Pause, resume, complete, retune or reword a loop",
     description:
-      "Change a loop without deleting its history: pause stops fires, resume re-arms from now, complete ends it, and schedule retunes when it fires. A retune keeps the id, the fire count and every recorded iteration; a running loop's next fire is computed from this update rather than from the slot the old schedule had already picked, a paused loop keeps the new schedule and arms onto it when resumed, and an invalid expression is refused with the old schedule still in force. action=rearm does the same arithmetic without changing the expression, which is the way back onto a slot after a failure or a resume pushed the next fire late; action=clear-signal drops an outstanding signal on a command loop that declared notifyExitCodes, so a condition you have already dealt with stops muting the next report. Both keep the id, the fire count and every iteration. Pausing or completing also cancels a wake that is still waiting for the agent to be idle, so the loop will not wake the model after you stop it. prompt replaces the text a prompt loop sends on every fire, which is the way to refine its wording without deleting the loop: the id, the fire count and every recorded iteration survive, and the text given at create time stays the seed the file falls back to. A prompt only fits a prompt loop; if its file cannot be written the old text stays in place and the reply says so.",
+      "Change a loop without ending it: the id, the fire count and the recorded history survive every action, and a retune is computed from this update rather than from the slot the old schedule had already picked. Pausing or completing also cancels a wake still waiting for the agent to be idle, so a stopped loop does not wake the model.",
     parameters: UpdateParameters,
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const id = params.id.trim();
@@ -605,7 +605,7 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
     name: "pretty_task_loop_fire",
     label: "Fire a command loop now",
     description:
-      "Run one fire of a command loop right now instead of waiting for its slot: the way to test a command without paying a schedule slot and a backoff. The fire goes into the loop's history as `m1`, `m2`, … with its own output file; it takes no fire number from the schedule, does not move the next fire time, and leaves the failure streak and any outstanding signal exactly as they were. Only a command loop can be fired this way, and only while it is running or paused.",
+      "Run one fire of a command loop right now instead of waiting for its slot, the way to test a command without paying a schedule slot and a backoff. The fire takes no fire number, does not move the next fire time, and leaves the failure streak and any outstanding signal as they were. Command loops only, and only while running or paused.",
     parameters: FireParameters,
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const id = params.id.trim();

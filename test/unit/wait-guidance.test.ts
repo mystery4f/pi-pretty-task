@@ -77,7 +77,7 @@ describe("the run description", () => {
       properties?: { wait?: { description?: string } };
     };
     const text: string = parameters.properties?.wait?.description ?? "";
-    expect(text).toContain("Keep the call open until the command ends");
+    expect(text).toContain("Keep this call open until the command ends");
     expect(text).not.toContain("600 seconds");
     expect(text).not.toContain("next step needs");
   });
