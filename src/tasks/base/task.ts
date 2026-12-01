@@ -170,6 +170,24 @@ export interface FireRecord {
 }
 
 /**
+ * A cheap gate on a prompt loop's fire (ADR-0033). One shape ships — a path that
+ * must exist — and the shape is the key being present rather than a `type` field,
+ * the way a subscriber is recognised by `notifyExitCodes` (ADR-0018).
+ */
+export interface LoopGuard {
+  /** The path that must exist; absolute, a relative one having been resolved at create. */
+  readonly path: string;
+}
+
+/** Why one due fire of a guarded prompt loop did not wake the model (ADR-0033). */
+export interface GuardRefusal {
+  /** Epoch milliseconds the pump found the gate closed. */
+  readonly at: number;
+  /** What the gate said: the path that is missing, or the error that hid it. */
+  readonly reason: string;
+}
+
+/**
  * Fields a loop keeps whatever it fires. The scheduler only sees this shape, so
  * an prompt loop and a cmd loop share one pump, one pause/resume/complete set of
  * transitions and one fire counter.
@@ -220,6 +238,17 @@ export interface PromptLoopTask extends LoopBase {
    * record would race the schedule.
    */
   promptWarning?: string;
+
+  /**
+   * The gate a fire must pass before it wakes the model (ADR-0033). Absent means
+   * every due fire wakes it, which is what a prompt loop did before the field
+   * existed. Mutable on purpose — an update replaces the gate in place.
+   */
+  guard?: LoopGuard;
+  /** Due fires the gate refused in a row, cleared by the next fire that passes. */
+  consecutiveRefusals?: number;
+  /** The most recent refusal, cleared with the streak so the two never disagree. */
+  lastGuardRefusal?: GuardRefusal;
   /**
    * The turns this schedule woke, oldest first, each a child record and never a
    * task of its own (ADR-0002). Capped by ITERATION_HISTORY_LIMIT.

@@ -34,55 +34,63 @@ const CreateParameters = Type.Object({
   prompt: Type.Optional(
     Type.String({
       description:
-        "Message sent into the session each time the loop fires; it starts a new turn. It is saved as the loop's prompt file, and every fire reads that file, so editing it changes what the loop says without recreating the loop. Give this or `command`, never both.",
+        "Message sent into the session on each fire; it starts a new turn. Saved as the loop's prompt file, which every fire reads, so editing the file changes what the loop says. Give this or `command`, never both.",
     }),
+  ),
+  guard: Type.Optional(
+    Type.Object(
+      { path: Type.String() },
+      {
+        description:
+          "Wake the session only while this path exists; a refused fire is recorded and wakes nobody. Only with `prompt`.",
+      },
+    ),
   ),
   command: Type.Optional(
     Type.String({
       description:
-        "Shell command to run as a background process on each fire, exactly like pretty_task_bg_run. Give this or `prompt`, never both.",
+        "Shell command to run in the background on each fire, like pretty_task_bg_run. Give this or `prompt`, never both.",
     }),
   ),
   cwd: Type.Optional(
     Type.String({
       description:
-        "Working directory of a command loop; relative paths resolve against the session directory. Only valid with `command`.",
+        "Working directory of a command loop; relative paths resolve against the session directory.",
     }),
   ),
   env: Type.Optional(
     Type.Record(Type.String(), Type.String(), {
       description:
-        "Extra environment variables for a command loop, layered over the session environment. Only valid with `command`.",
+        "Extra environment variables for a command loop, layered over the session environment.",
     }),
   ),
   notifyExitCodes: Type.Optional(
     Type.Array(Type.Integer({ minimum: 1, maximum: 255 }), {
       description:
-        "Exit codes that mean `the check has something to report`, not `the loop is broken`, for example [1]. A fire with one of them is recorded as signalled: it wakes this session once per raised condition, keeps its schedule and never backs off; a later success clears the signal. Exit 0 is always success. Only valid with `command`.",
+        "Exit codes that mean `the check has something to report`, not `the loop is broken`, for example [1]. Such a fire is recorded as signalled: it wakes this session once per raised condition, keeps its schedule and never backs off; a later success clears the signal.",
     }),
   ),
   wakeOnFailure: Type.Optional(
     Type.Boolean({
       description:
-        "Send a notice into this session when a fire fails (exit code, duration, last output lines); a healthy fire stays silent. Defaults to true. Only valid with `command`.",
+        "Send a notice into this session when a fire fails (exit code, duration, last output lines); a healthy fire stays silent. Defaults to true.",
     }),
   ),
   name: Type.Optional(
     Type.String({
       description:
-        "Short purpose of the loop, not its prompt: why it keeps waking the session, in a few words the panel can show. Example: `为 CI 生成 changelog`. Optional; without it the loop falls back to its prompt's first line.",
+        "Short purpose of the loop, not its prompt, in a few words the panel can show; the prompt's first line is the fallback.",
     }),
   ),
   maxFires: Type.Optional(
     Type.Integer({
       minimum: 1,
-      description: "Stop after this many fires. Omit it for no limit.",
+      description: "Stop after this many fires; omit for no limit.",
     }),
   ),
   expiresIn: Type.Optional(
     Type.String({
-      description:
-        "Stop this long after creation, using the same shorthand (for example 30m or 2h).",
+      description: "Stop this long after creation, in the same shorthand.",
     }),
   ),
 });
@@ -120,6 +128,11 @@ const UpdateParameters = Type.Object({
     Type.String({
       description:
         "New text for a prompt loop to send on every fire, replacing what its prompt file holds now; the text given at create time stays the seed the file falls back to. Only for a prompt loop, and the text cannot be blank. If the file cannot be written the old text stays in place and the reply says so.",
+    }),
+  ),
+  guard: Type.Optional(
+    Type.Union([Type.Object({ path: Type.String() }), Type.Literal("off")], {
+      description: "New gate for the loop, or `off` to drop it; the refusal streak starts over.",
     }),
   ),
 });
@@ -186,6 +199,19 @@ export function describeLoop(view: LoopTaskView): string {
     // with, while the file is what every fire reads (ADR-0024).
     if (view.promptFile !== undefined) lines.push(`prompt file: ${view.promptFile}`);
     if (task.promptWarning !== undefined) lines.push(`prompt warning: ${task.promptWarning}`);
+    if (task.guard !== undefined) lines.push(`guard: ${task.guard.path}`);
+    if ((task.consecutiveRefusals ?? 0) > 0) {
+      // The count alone would not say whether the gate is closed right now or was
+      // thirty minutes ago, so the newest refusal travels with it (ADR-0033).
+      const since =
+        task.lastGuardRefusal === undefined
+          ? ""
+          : ` · ${new Date(task.lastGuardRefusal.at).toISOString()}`;
+      lines.push(`refused: ${String(task.consecutiveRefusals)} in a row${since}`);
+      if (task.lastGuardRefusal !== undefined) {
+        lines.push(`guard reason: ${task.lastGuardRefusal.reason}`);
+      }
+    }
   } else {
     if (task.cwd !== undefined) lines.push(`cwd: ${task.cwd}`);
     if (task.wakeOnFailure === false) lines.push("wake on failure: off");
@@ -360,6 +386,9 @@ function loopDetails(
       prompt: task.prompt,
       promptFile: view.promptFile,
       promptWarning: task.promptWarning,
+      guard: task.guard,
+      consecutiveRefusals: task.consecutiveRefusals,
+      lastGuardRefusal: task.lastGuardRefusal,
       iterationCount: task.iterations.length,
       droppedIterations: task.droppedIterations,
       lastError: task.lastError,
@@ -432,6 +461,13 @@ function updateHeadline(id: string, result: Awaited<ReturnType<LoopTasks["update
     }
     case "prompt-write-failed":
       return `Could not replace the prompt of loop ${id} (${name}); its prompt file still holds the previous text.`;
+    case "guarded": {
+      const gate = result.view.task.kind === "prompt-loop" ? result.view.task.guard : undefined;
+      const where = gate === undefined ? "" : ` on ${gate.path}`;
+      return `Gated loop ${id} (${name})${where}: a fire wakes the session only while that path exists, and a refused fire is recorded instead.`;
+    }
+    case "unguarded":
+      return `Removed the gate from loop ${id} (${name}); every fire wakes the session again.`;
   }
 }
 
@@ -477,6 +513,7 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
           ...(params.name === undefined ? {} : { name: params.name }),
           ...(params.maxFires === undefined ? {} : { maxFires: params.maxFires }),
           ...(params.expiresIn === undefined ? {} : { expiresIn: params.expiresIn }),
+          ...(params.guard === undefined ? {} : { guard: params.guard }),
         });
         return {
           content: [
@@ -569,6 +606,7 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
         ...(params.action === undefined ? {} : { action: params.action }),
         ...(params.schedule === undefined ? {} : { schedule: params.schedule }),
         ...(params.prompt === undefined ? {} : { prompt: params.prompt }),
+        ...(params.guard === undefined ? {} : { guard: params.guard }),
       };
       try {
         const result = await loops.update(input);

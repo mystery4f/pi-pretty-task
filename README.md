@@ -116,6 +116,7 @@ pretty_task_bg_kill   id: "bg-4xq81"
 
 pretty_task_loop_create schedule: "10m", prompt: "Check the deploy and report drift."
 pretty_task_loop_create schedule: "0 9 * * 1-5", command: "npm run nightly"
+pretty_task_loop_create schedule: "10m", prompt: "Check the deploy and report drift.", guard: { path: ".pi/deploy-ready" }
 pretty_task_loop_update id: "lp-9f3kd", action: "pause"
 pretty_task_loop_update id: "lp-9f3kd", prompt: "Check the deploy, and report only drift."
 pretty_task_loop_fire   id: "lc-7k2m9"
@@ -159,6 +160,7 @@ A prompt loop is a clock: every fire delivers a message into the session and sta
 - Put a closing contract in the loop's prompt: tick the item that finished, and when nothing is left call `pretty_task_loop_update id=<id> action=complete`.
 - Fine-tune the wording without touching the schedule: every fire reads the loop's prompt file (the path `pretty_task_loop_list` prints, and the loop's page in `/tasks` shows along with its first three lines and when the file last changed), so an edit takes effect on the next fire and deleting the loop deletes the file. The same change goes through `pretty_task_loop_update id=<id> prompt="…"` when the agent is the one refining the wording: the loop keeps its id, fire count and iteration history, the text given at create time stays the seed the file falls back to, and a write that cannot land leaves the old text in place and says so in the reply.
 - Always pass `maxFires`. It is the only stop that does not depend on the model's own judgement.
+- Gate a loop that mostly finds nothing to do: `guard: { path: "…" }` lets a fire wake the session only while that file or directory exists — relative paths resolve against the session directory. A refused fire is recorded instead of delivered (`refused: 12 in a row` in `pretty_task_loop_list`, `⏸ guard` on its row in `/tasks`, and a `guard` stop in the `f` filter), does not count as a fire, and never wakes the model; `maxFires` therefore still means wakes. Remove it with `pretty_task_loop_update id=<id> guard="off"`. The gate is checked when the fire is due, so expect up to one interval of lag after the file appears. A command loop has no `guard`: its exit code is already the gate.
 
 The bundled `pretty-task-unattended` skill carries the whole recipe — the file shape, the exact contract text, and what to read the next morning. Ask for it in plain words ("run this unattended overnight") and it fills in the calls.
 

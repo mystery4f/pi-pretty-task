@@ -271,7 +271,7 @@ export type PanelMode = "list" | "detail" | "iteration" | "settings";
 export type PanelTab = "processes" | "loops" | "chains";
 
 /** The status filter `f` cycles, applied inside whichever page is open (ADR-0012). */
-export type PanelFilter = "all" | "running" | "signal" | "failed" | "done";
+export type PanelFilter = "all" | "running" | "signal" | "guard" | "failed" | "done";
 
 /** The pages in the order `1`, `2`, `3` and the `tab` key walk them. */
 export const PANEL_TABS: readonly PanelTab[] = ["processes", "loops", "chains"];
@@ -285,11 +285,20 @@ export const TAB_KEY: ReadonlyMap<string, PanelTab> = new Map([
 
 /**
  * The filters in the order `f` walks them, starting from the one the panel opens
- * on. `signal` sits last because it is the narrowest reading of a live row: a
- * command loop with its latch up is still `running` (ADR-0018), so the walk
- * reaches it after the three ordinary endings instead of in the middle of them.
+ * on. The two narrow readings sit last because each is a live row with something
+ * outstanding rather than an ordinary ending: a command loop with its latch up is
+ * still `running` (ADR-0018), and a prompt loop whose gate keeps refusing has a
+ * schedule that is fine (ADR-0033), so the walk reaches both after the three
+ * ordinary readings instead of in the middle of them.
  */
-export const PANEL_FILTERS: readonly PanelFilter[] = ["all", "running", "failed", "done", "signal"];
+export const PANEL_FILTERS: readonly PanelFilter[] = [
+  "all",
+  "running",
+  "failed",
+  "done",
+  "signal",
+  "guard",
+];
 
 /**
  * The filter a freshly opened panel starts on: every status. A session whose work

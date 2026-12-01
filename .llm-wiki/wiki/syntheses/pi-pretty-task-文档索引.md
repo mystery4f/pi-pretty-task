@@ -2,7 +2,7 @@
 type: synthesis
 title: pi-pretty-task 文档索引
 created: 2026-11-13
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # pi-pretty-task 文档索引
@@ -56,6 +56,7 @@ updated: 2026-12-01
 | [0030 `pretty_task_bg_wait` 支持多任务 `ids` 与 `mode: "all" \| "any"`](../../docs/adr/0030-wait-accepts-multiple-task-ids.md) | `pretty_task_bg_wait` 只接受 `ids`（1–20 个）（同日修订移除单数 `id`，残留 `id` 显式拒绝）及 `mode: "all" \| "any"`（默认 `"all"`），共用同一 `timeoutSeconds` 截止窗口；基于 `holdTurn` 与 `session.waiters` 实现并在 `any` 触发或 Esc 中断时立即释放其余全部监听器；多任务完成态按已完成任务数均分 16 KiB 输出尾部预算，遇 Chain id 整次拒绝并指路当前步骤 |
 | [0031 触发源从约定目录自动发现，并把它的接口作为公开 API 冻结](../../docs/adr/0031-trigger-sources-are-discovered-and-public.md) | 公开面只开子路径 `pi-pretty-task/sources`（`exports` → `dist`），仅导出 `TriggerSource` / `TriggerSignal` / `pollSource`，内部类型一律不出；接口两个方法 `watch(emit)` / `stop()` 加自足的三标量 `TriggerSignal{loopId,key,at}`，三条冻结契约（签名只加可选成员、同事件同 key、`stop()` 幂等且其后 emit 忽略）；自动发现走两层约定目录（`$PI_CODING_AGENT_DIR/pretty-task/sources/` 与 `<project>/.pi/pretty-task/sources/`，`*.mjs`，`export default` 对象或 `(ctx)=>TriggerSource` 工厂，`ctx` 只给 `now/log/notify`），同 id 用户级优先并通知被跳过者，单文件失败只禁用自己；触发走 `arm()` 改 `nextFireAt` 后调既有 `pump()`，先落盘 `lastSignalKey` 再改时间 |
 | [0032 使用规范作为一个系统提示词节注入](../../docs/adr/0032-usage-spec-is-a-system-prompt-section.md) | 工具文字分三层：工具描述只写这个工具干什么（模型挑工具的依据），参数描述写该参数这次的语义与取值（模板名在注册时生成进 `template` 描述，受 300 字符预算约束），跨调用跨工具的规则统一进 `USAGE_SPEC`；落点从 `promptGuidelines` 换成 `before_agent_start` 里往 `systemPromptOptions.sections` 写一个 `<pretty-task>` 节（pi 对 sections 做 diff，只补一条 system 消息，缓存前缀不重付），只在 `selectedTools` 含本插件工具时注入；`RUN_CHOICE_GUIDELINES` / `WAIT_CHOICE_GUIDELINES` 整块删除；规范按工具分块、别的工具名只以否定句出现、跨工具只剩「一个任务只挂一个唤醒通道」；仓库 `AGENTS.md` 留同一份原文作审阅副本，单测比对两处文本 |
+| [0033 prompt loop 的可选守卫：fire 前查一个路径](../../docs/adr/0033-guard-gates-a-prompt-loop-fire.md) | 闸是 prompt loop 记录上可选 `guard: { path }`，不是新工具也不是新 kind（参数挂在 `loop_create`/`loop_update` 上，不占 `USAGE_SPEC` 预算）；形状只有「路径必须存在」且不存 `type`（沿用 ADR-0018「形状由存在的键推出」），相对路径创建时落绝对路径；在 `pumpOnce` 的 prompt 分支、`fires += 1` 之前评估，被拒的一发不产生 Fire/Iteration、不推进 `fires`，另记 `consecutiveRefusals` 与 `lastGuardRefusal`（下次通过即清空），档期照常推进但不进 `noteFailure`；fail closed（ENOENT/EACCES/ENOTDIR 一律拒绝）；拒绝永不唤醒模型，只落记录与面板（`loop_list` 的 guard/refused 两行、行上 `⏸ guard`、详情页 Guard/Refused/Guard says、`f` 过滤环多一档 `guard`）；`loop_update` 的 `guard` 收 `{path}` 或 `"off"` 并清连击。命令型闸另开一票 |
 
 ## 工具链与代码风格
 

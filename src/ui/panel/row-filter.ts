@@ -44,6 +44,10 @@ export function passesFilter(task: Task, filter: PanelFilter): boolean {
       // A raised signal is its own answer: the loop waits for its next slot, so
       // it is neither a failure nor an ordinary running row (ADR-0018).
       return task.kind === "cmd-loop" && task.signalRaised === true;
+    case "guard":
+      // A refused fire is not a failure and the loop is not idle: the gate is
+      // closed (ADR-0033), which is what this filter is for.
+      return task.kind === "prompt-loop" && (task.consecutiveRefusals ?? 0) > 0;
     case "failed":
       return task.status === "failed";
     case "done":

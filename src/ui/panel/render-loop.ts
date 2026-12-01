@@ -46,6 +46,17 @@ export function renderLoopDetail(panel: PanelView, row: PanelTaskView, width: nu
       ? []
       : block(panel, "Last error", theme.fg(STATUS_COLOUR.failed, task.lastError))),
   ];
+  // A closed gate is neither a failure nor an idle loop, so it draws beside the
+  // failure streak rather than inside it: the schedule is fine and the gate is
+  // what stopped the fire (ADR-0033).
+  const refusals = task.consecutiveRefusals ?? 0;
+  const guardFacts: string[] = [
+    ...(task.guard === undefined ? [] : field(panel, "Guard", task.guard.path)),
+    ...(refusals > 0 ? field(panel, "Refused", `${String(refusals)} in a row`) : []),
+    ...(task.lastGuardRefusal === undefined
+      ? []
+      : block(panel, "Guard says", theme.fg("warning", task.lastGuardRefusal.reason))),
+  ];
   const groups: string[][] = [
     field(panel, "Status", theme.fg(colour, task.status)),
     field(panel, "Kind", task.kind),
@@ -61,6 +72,7 @@ export function renderLoopDetail(panel: PanelView, row: PanelTaskView, width: nu
       task.lastFireAt === undefined ? "—" : formatClockTime(task.lastFireAt),
     ),
     failureFacts,
+    guardFacts,
     task.expiresAt === undefined ? [] : field(panel, "Expires", formatClockTime(task.expiresAt)),
     task.endedAt === undefined ? [] : field(panel, "Ended", formatClockTime(task.endedAt)),
     task.error === undefined ? [] : block(panel, "Error", theme.fg(colour, task.error)),

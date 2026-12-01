@@ -60,6 +60,10 @@ _Avoid_: alert, notification, event, warning
 Cmd loop task 的 `signalRaised`：信号已经报过、还没被清除。落闩只有两条路——一发 `success`（`exit 0` 就是「条件已清除」），或人手动清（`action="clear-signal"`）。被 skip 的那一发不落闩，所以漏一格不会压住下一次报告。它挂在「观测到信号」这个事件上，不是「唤醒已被处理」的账本：脚本自己记住「已通知」、条件没变就 `exit 0` 的写法完全成立，那一发顺手落闩，之后条件再变才重新唤醒。
 _Avoid_: flag, state, dedupe, suppress
 
+**Guard**:
+Prompt loop task 的可选闸 `guard: { path }`：只有这个路径存在时，到点的那一发才唤醒会话（ADR-0033）。被拒的一发落进 `consecutiveRefusals` 与 `lastGuardRefusal`，不推进 `fires`、不产生 Fire 与 Iteration、从不唤醒模型；闸打开后的第一发通过即清空两者。它只在到点那一刻评估，所以标记文件出现后最多再等一格档期。命令 loop 没有 guard——它的退出码就是闸。
+_Avoid_: condition, precondition, trigger filter, predicate
+
 **Chain task**:
 `kind: "chain"` 的 Task。自己不跑任何进程，只持有一条队列（`steps`，按顺序的 Process task id 数组）和游标。一次只跑一格：当前格退出码为 0 才推进；非零则链失败，余下各格标为 `skipped`；用户终止则余下各格标为 `stopped`。
 _Avoid_: pipeline, workflow, DAG, batch

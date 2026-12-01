@@ -237,6 +237,16 @@ export function signalWord(task: Task): string {
   return task.kind === "cmd-loop" && task.signalRaised === true ? "⚑ signal" : "";
 }
 
+/**
+ * A prompt loop whose gate keeps refusing (ADR-0033). The loop is running and its
+ * schedule is fine; the gate is simply closed, so the badge rides beside the status
+ * rather than replacing it.
+ */
+export function guardWord(task: Task): string {
+  const refusals = task.kind === "prompt-loop" ? (task.consecutiveRefusals ?? 0) : 0;
+  return refusals > 0 ? "⏸ guard" : "";
+}
+
 /** Fires that never ran because the previous one still was, appended to the count. */
 export function missedText(task: CmdLoopTask): string {
   const missed = task.missedFires ?? 0;
