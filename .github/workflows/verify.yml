@@ -21,7 +21,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      # The registry connection on ubuntu-latest resets now and then; npm's default
+      # retries gave up after 16 minutes on run 46607237261, red on the install rather
+      # than on anything this repository did.
+      - run: npm ci --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000
       - run: npm run check
       - run: npm run lint
       - run: npm test
