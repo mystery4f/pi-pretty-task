@@ -47,6 +47,7 @@
   ],
   "sources/obs-2026-11-30-adr-0028-wait-promptguidelines": [],
   "sources/obs-2026-11-30-pi-pretty-task": [],
+  "sources/obs-2026-12-01-pi-pretty-task-40-4-b25f512-shim": [],
   "sources/pi-extension-not-loaded-diagnosis-load-check": [],
   "sources/pi-extension-stale-instance-unhandled-rejection": [],
   "sources/pi-git-install-omits-dev-deps-so-ship-ts-entry": [

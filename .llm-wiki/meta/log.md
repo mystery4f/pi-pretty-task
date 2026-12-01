@@ -197,3 +197,6 @@
 ## [2026-11-30T16:57:59.374Z] retro
 - slug: "uniform-test-timeouts-mean-the-os-helper-stalled", title: "Uniform 35 s test timeouts were a stalled taskkill, not a code regression", category: "uncategorized"
 
+## [2026-12-01T17:04:02.392Z] observe
+- slug: "obs-2026-12-01-pi-pretty-task-40-4-b25f512-shim", title: "pi-pretty-task #40 验收第 4 条被 b25f512 的重命名取代，不加 shim", relevance: "medium"
+
