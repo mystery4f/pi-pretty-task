@@ -61,12 +61,12 @@ export const WAIT_AFTER_RUN_NUDGE =
  * and not part of what the tool does (ADR-0032).
  */
 const TEMPLATE_BASE =
-  "Name of a command template. The project's `.pi/pretty-task.json` wins over the agent's `pretty-task.json`, which sits in `$PI_CODING_AGENT_DIR` (default `~/.pi/agent`). The template fills in `command`, `cwd` and `timeoutSeconds`; an explicit field on this call wins. An unknown name is rejected with the names that do exist.";
+  "Name of a command template: the project's `.pi/pretty-task.json` wins over the agent's. The template fills in `command`, `cwd` and `timeoutSeconds`; an explicit field on this call wins. An unknown name is rejected with the names that do exist.";
 const RunParameters = Type.Object({
   command: Type.Optional(
     Type.String({
       description:
-        "Shell command to run in the background. Omit it to use the command from `template`; when both are given, this command wins. The shell depends on the platform and on the extension's configuration; `shell` picks another one for this call. Write the command in the dialect of that shell: cmd joins with `&`, while sh and bash treat `&` as background and need `;` or `&&`. Output is stored as raw bytes.",
+        "Shell command to run in the background. Omit it to use the command from `template`; a `command` given here wins over it. It runs in the configured shell unless `shell` names another, so write it in that dialect. Output is stored as raw bytes.",
     }),
   ),
   template: Type.Optional(
@@ -116,13 +116,13 @@ const RunParameters = Type.Object({
   wait: Type.Optional(
     Type.Boolean({
       description:
-        "Keep the call open until the command ends, then answer with its output tail, exit code and kill reason instead of a task id. One answer, at the end — nothing streams while it waits, and the panel already shows the same output. Esc ends the wait and leaves the task running; `timeoutSeconds` still kills it; `ctrl+shift+b` moves the call to the background with `↪ moved to bg-…` and no exit code. `waitSeconds` bounds how long this call waits; a command that never ends otherwise holds it until Esc. Cannot be combined with `after`: a queued step has not started yet. Refused for a minute after a detach: the front has just been freed, and this call would hold it again.",
+        "Keep this call open until the command ends, then answer with its output tail, exit code and kill reason instead of a task id. One answer, at the end: nothing streams while it waits, and the panel already shows the same output. Esc ends the wait and leaves the task running; `ctrl+shift+b` moves it to the background (`↪ moved to bg-…`, no exit code). Cannot be combined with `after`. Refused for a minute after a detach.",
     }),
   ),
   waitSeconds: Type.Optional(
     Type.Number({
       description:
-        "How long this call may wait, in seconds (1–600), when `wait: true` is set. Absent means no limit: the call waits until the command ends, Esc, or `ctrl+shift+b`. Reaching the deadline ends only the wait — the task keeps running, the answer says the deadline passed — so it is not the same as `timeoutSeconds`, which stops the task. Refused without `wait: true`.",
+        "How long this call may wait, in seconds (1–600), with `wait: true`. Absent means no limit: the call waits for the command, Esc or `ctrl+shift+b`. Reaching the deadline ends only the wait — the task keeps running and the answer says so — unlike `timeoutSeconds`, which stops the task. Refused without `wait: true`.",
     }),
   ),
 });
@@ -201,7 +201,7 @@ const GrepParameters = Type.Object({
   id: Type.String({ description: "Task id whose output to search." }),
   pattern: Type.String({
     description:
-      "Plain text to look for, matched as a substring of a single line. Not a regular expression: `.` and `*` are ordinary characters. Case is ignored unless `ignoreCase` is false.",
+      "Plain text to look for, matched as a substring of a single line. Not a regular expression: `.` and `*` are ordinary characters.",
   }),
   ignoreCase: Type.Optional(
     Type.Boolean({
@@ -1164,7 +1164,7 @@ export function processTaskTools(
     name: "pretty_task_bg_grep",
     label: "Search background task output",
     description:
-      "Search a background task's whole output file for a plain substring and return only the matching lines, each prefixed with its line number. Case is ignored unless `ignoreCase` is false. The answer is bounded in lines and bytes, and it says how many matches it left out.",
+      "Search a background task's whole output file for a plain substring and return only the matching lines, each prefixed with its line number. The answer is bounded in lines and bytes, and it says how many matches it left out.",
     parameters: GrepParameters,
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const id = params.id.trim();

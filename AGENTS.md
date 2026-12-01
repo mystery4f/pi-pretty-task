@@ -71,6 +71,8 @@ What the model reads about these tools is written in three places, and a sentenc
 
 The shipped copy is `USAGE_SPEC` in `src/prompt/usage-spec.ts`; the block below is the same text, kept here so the whole spec can be read and reviewed as one thing, and `test/unit/usage-spec.test.ts` fails when the two disagree.
 
+What this text costs is measured, never estimated: `node scripts/tool-text.mjs` (after `npm run build`) reads the registered tool definitions and prints one row per tool — description, parameter text, schema, total — then the injected spec and the sum. A regex over `src/` cannot answer that question: it counts interpolation holes as text and cannot see a sentence that moved from a description into a parameter. `test/unit/tool-text.test.ts` holds two lines: a sentence of a tool description may not reappear in one of that tool's parameter descriptions, and the schema plus the spec stays under 15,600 characters — adding a sentence means removing one.
+
 <!-- usage-spec:start -->
 ```text
 PRETTY-TASK USAGE

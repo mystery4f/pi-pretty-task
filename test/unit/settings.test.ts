@@ -50,6 +50,14 @@ async function sourceFiles(): Promise<readonly string[]> {
     .map((entry) => join(entry.parentPath, entry.name).slice(root.length + 1));
 }
 
+/**
+ * A Windows environment that already has Git Bash, so a `win32` read resolves the
+ * default bash from `env` instead of asking the machine it runs on: the first source
+ * `findWindowsBash` consults is `EXEPATH`, otherwise a Linux runner finds nothing and
+ * the read throws (ubuntu-latest, run 46610474448).
+ */
+const WIN_ENV = { EXEPATH: "C:\\Program Files\\Git\\bin" };
+
 describe("settings", () => {
   it("builds the whole configuration from a plain object", () => {
     const settings = readSettings({
@@ -321,7 +329,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
 
     // Layer 4: default (no files, no env)
     const winDefault = readSettings({
-      env: {},
+      env: { ...WIN_ENV },
       projectDir,
       agentDir,
       platform: "win32",
@@ -352,7 +360,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
       },
     });
     const fromAgent = readSettings({
-      env: {},
+      env: { ...WIN_ENV },
       projectDir,
       agentDir,
       platform: "win32",
@@ -395,7 +403,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
       },
     });
     const fromProject = readSettings({
-      env: {},
+      env: { ...WIN_ENV },
       projectDir,
       agentDir,
       platform: "win32",
@@ -591,7 +599,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     });
     expect(() =>
       readSettings({
-        env: {},
+        env: { ...WIN_ENV },
         projectDir,
         agentDir,
         platform: "win32",
@@ -674,7 +682,13 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
 
     await writeJson(paths.projectFile, { settings: { posixShell: "bash" } });
     expect(() =>
-      readSettings({ env: {}, projectDir, agentDir, platform: "win32", probe: () => true }),
+      readSettings({
+        env: { ...WIN_ENV },
+        projectDir,
+        agentDir,
+        platform: "win32",
+        probe: () => true,
+      }),
     ).toThrow(/settings\.posixShell does not apply on win32/);
   });
 
@@ -702,7 +716,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     });
 
     let current = readSettings({
-      env: { [NOTIFY_ENV]: "off" },
+      env: { ...WIN_ENV, [NOTIFY_ENV]: "off" },
       projectDir,
       agentDir,
       platform: "win32",
@@ -731,7 +745,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
           const target = scope === "project" ? paths.projectFile : paths.agentFile;
           await writeSettingsFile(target, patch, { platform: "win32", probe: () => true });
           current = readSettings({
-            env: { [NOTIFY_ENV]: "off" },
+            env: { ...WIN_ENV, [NOTIFY_ENV]: "off" },
             projectDir,
             agentDir,
             platform: "win32",
@@ -894,7 +908,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     });
 
     const current = readSettings({
-      env: { [NOTIFY_ENV]: "off" },
+      env: { ...WIN_ENV, [NOTIFY_ENV]: "off" },
       projectDir,
       agentDir,
       platform: "win32",
@@ -966,7 +980,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     const paths = templateConfigPaths(projectDir, agentDir);
     await writeJson(paths.projectFile, { templates: { build: { command: "npm run build" } } });
     const current = readSettings({
-      env: { [NOTIFY_ENV]: "off" },
+      env: { ...WIN_ENV, [NOTIFY_ENV]: "off" },
       projectDir,
       agentDir,
       platform: "win32",
@@ -1040,7 +1054,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     const projectDir = join(dir.path, "project");
     const agentDir = join(dir.path, "agent");
     const current = readSettings({
-      env: { [NOTIFY_ENV]: "off" },
+      env: { ...WIN_ENV, [NOTIFY_ENV]: "off" },
       projectDir,
       agentDir,
       platform: "win32",

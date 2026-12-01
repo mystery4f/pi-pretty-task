@@ -21,7 +21,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      # ubuntu-latest resets the registry connection now and then, and a cache
+      # entry npm cannot revalidate fails the job before any gate runs (run
+      # 46607237261). A transient error also makes npm skip the optional
+      # platform package biome needs, which only shows up at lint time (run
+      # 46614813565), so the install checks the binary and retries clean.
+      - name: Install
+        shell: bash
+        run: |
+          npm ci || { npm cache clean --force; npm ci; }
+          node ./node_modules/@biomejs/biome/bin/biome --version \
+            || { npm cache clean --force; npm ci; }
       - run: npm run check
       - run: npm run lint
       - run: npm test

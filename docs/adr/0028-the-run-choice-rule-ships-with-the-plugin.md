@@ -96,3 +96,13 @@
 ## 修订 2026-12-01：落点改为注入的系统提示词节
 
 `promptGuidelines` 的平铺形状装不下这份规范，`RUN_CHOICE_GUIDELINES` / `WAIT_CHOICE_GUIDELINES` 与它们的 `promptGuidelines` 已整体删除，规则改由 `USAGE_SPEC` 以 `<pretty-task>` 节注入（见 ADR-0032）。本 ADR 的判据、四格分类与 `WAIT_AFTER_RUN_NUDGE` 继续有效；上文凡是「改这一处常量即可」的说法，现在指向 `src/prompt/usage-spec.ts`。
+
+## 修订 2026-12-01：消融沿到 loop 工具（issue #57）
+
+同一遍消融此前只做过 process 工具，loop 四个工具从未过一遍。现在按同一条判据（一句规则只有一个家）收完，并留下两件可以复核的东西。
+
+- `scripts/tool-text.mjs` 量的是 **pi 实际注册的构建产物**，不是源码里的字面量：正则数 `description` 会把插值算成文本，量不出「一句话从描述搬到参数」的差别。输出每个工具一行 `desc / param-text / schema / total`，末尾给出 schema 与注入规范之和。
+- 实测：工具文本 16,204 → 13,053 字符（其中 `loop_create` 1,101 → 560、`loop_update` 1,375 → 332、`loop_list` 529 → 238、`loop_fire` 465 → 335；`bg_run` 的 `command` 与 `shell` 各写一遍的 shell 方言段、`wait` 与 `waitSeconds` 的重复段、`template` 与 `command` 各写一遍的优先级、`bg_grep` 描述与 `pattern` 各写一遍的大小写规则，各收成一处）。加注入规范 2,436 字符，首个请求前的开销 18,640 → 15,489。
+- `test/unit/tool-text.test.ts` 钉两条：同一句（≥40 字符）不得同时出现在工具描述与该工具的某个参数描述里；schema 与注入规范之和 ≤ 15,600 字符。上限不宽松是故意的——下一句要加，得先删掉一句旧的。
+
+参数各自的取值域不动：`schedule` 的格式示例、`template` 的配置优先级与加载快照、`notifyExitCodes` 的信号语义，删了就变成「模型猜参数」。
