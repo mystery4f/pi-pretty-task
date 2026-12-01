@@ -188,6 +188,10 @@ describe("pretty_task_bg_run after", () => {
     const chainId = deploy.parentId ?? "";
 
     await waitForStatus(harness, chainId, "failed");
+    // The chain turns failed the moment the failing step ends; the step behind it is
+    // marked skipped just after, so waiting for the chain alone can read a queue that
+    // still says waiting — the flake windows-latest reported on run 46603599792.
+    await waitForStatus(harness, deploy.id, "skipped");
     const queue = resultText(await harness.call("pretty_task_bg_status", { id: chainId }));
     expect(queue).toContain("failed");
     expect(queue).toContain("skipped");
