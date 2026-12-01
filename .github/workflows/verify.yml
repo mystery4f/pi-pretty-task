@@ -21,10 +21,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # The registry connection on ubuntu-latest resets now and then; npm's default
-      # retries gave up after 16 minutes on run 46607237261, red on the install rather
-      # than on anything this repository did.
-      - run: npm ci --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000
+      # ubuntu-latest resets the registry connection now and then, and a restore of a
+      # cache entry npm then cannot revalidate fails the job before any gate runs
+      # (run 46607237261). Retries live in .npmrc; the second attempt drops the cache.
+      - name: Install
+        run: npm ci || (npm cache clean --force && npm ci)
       - run: npm run check
       - run: npm run lint
       - run: npm test
