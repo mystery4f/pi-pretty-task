@@ -41,6 +41,12 @@ export function formatSize(row: PanelTaskView): string {
   return row.task.kind === "process" ? formatBytes(row.outputBytes) : "—";
 }
 
+/** Whitespace-free lines of an output tail, newest last. */
+export function tailLines(text: string, count: number): string[] {
+  const lines = text.split("\n").filter((line) => line.trim().length > 0);
+  return lines.slice(Math.max(0, lines.length - count));
+}
+
 /** The live dot: running is loud, a stopped task is a hollow ring, paused is a warning. */
 export function dotColour(task: Task): ThemeColor {
   if (task.status === "running") return STATUS_COLOUR.running;

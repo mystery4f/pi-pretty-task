@@ -13,31 +13,36 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { type Component, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { formatBytes } from "../../tasks/base/format.js";
-import {
-  readSettings,
-  type SettingKey,
-  type SettingScope,
-  type Settings,
-  type SettingsFileLayer,
-  type TemplatePatch,
-} from "../../tasks/base/settings.js";
+import type { Component } from "@earendil-works/pi-tui";
+import { readSettings, type SettingScope, type Settings } from "../../tasks/base/settings.js";
 import type { CmdLoopTask, FireRecord, PromptLoopTask, Task } from "../../tasks/base/task.js";
 import type { Iteration } from "../../tasks/loop/iteration.js";
 import type { PromptPreview } from "../../tasks/loop/prompt-file.js";
 import type { TemplateCatalog } from "../../tasks/process/templates.js";
-import { renderDetail, renderIterationDetail, windowRowsFor } from "./detail.js";
-import { messageOf } from "./format.js";
+import {
+  activateSelectedSetting,
+  cancelSettingEdit,
+  clearSelectedSettingFromFile,
+  clearSelectedTemplateFromFile,
+  closeSettings,
+  commitSettingEdit,
+  enterSettingsDraft,
+  moveSettingsCursor,
+  moveTemplateCursor,
+  onTemplateList,
+  openSettings,
+  saveDetailAsTemplate,
+  toggleSettingsScope,
+} from "./config.js";
+import { renderDetail, renderIterationDetail } from "./detail.js";
+import { messageOf, tailLines } from "./format.js";
+import { frame } from "./frame.js";
 import { handlePanelInput } from "./input.js";
-import { renderList, stepRecord } from "./list.js";
+import { renderList } from "./list.js";
 import {
   DEFAULT_PANEL_FILTER,
   DEFAULT_RENDER_ROWS,
   DETAIL_TAIL_LINES,
-  LIST_VISIBLE_ROWS,
-  listWindow,
-  PANEL_FILTERS,
   type PanelFilter,
   type PanelMode,
   type PanelSource,
@@ -45,20 +50,33 @@ import {
   type PanelTaskView,
   type PanelTerminal,
   panelHeightBudget,
-  QUERY_MAX_LENGTH,
   type TasksPanelOptions,
 } from "./model.js";
-import { bestFieldMatch, type RowMatch } from "./query.js";
-import { inTab, passesFilter } from "./row-filter.js";
 import {
-  formatSettingSavedNotice,
-  initialDraftForSetting,
-  isCycleSettingKey,
-  nextCycledSettingPatch,
-  parseDraftSettingPatch,
-  renderSettingsView,
-  visibleSettingKeys,
-} from "./settings-view.js";
+  backToList,
+  backToLoopPage,
+  beginSearch,
+  clearCallCursor,
+  clearFireCursor,
+  cycleFilter,
+  endSearch,
+  enterQuery,
+  followTail,
+  moveCursor,
+  openIterationPage,
+  openPage,
+  openProcessPage,
+  scrollCalls,
+  scrollTail,
+  selectPage,
+  showDetailOf,
+  showFire,
+  toggleOthers,
+} from "./navigation.js";
+import { mostRecentlyChangedFirst } from "./order.js";
+import type { RowMatch } from "./query.js";
+import { applyFilters, growthText, keepSelection, matchField, trackGrowth } from "./selection.js";
+import { renderSettingsView } from "./settings-view.js";
 import type { PanelView } from "./view.js";
 
 export * from "./format.js";
@@ -86,41 +104,6 @@ export function lastPanelTab(): PanelTab {
 export function rememberPanelTab(tab: PanelTab): void {
   rememberedTab = tab;
 }
-/**
- * Most recently changed first, not most recently created: a task that just ended
- * or just fired is what the reader wants, while a long job that only grew would
- * otherwise sink under every fresh row (ADR-0010).
- */
-function mostRecentlyChangedFirst(left: PanelTaskView, right: PanelTaskView): number {
-  return right.task.updatedAt - left.task.updatedAt;
-}
-
-/**
- * Best query match first; rows that match equally keep the recency order, so a
- * search never scrambles the work it ranks the same.
- */
-function bestMatchFirst(
-  scores: ReadonlyMap<PanelTaskView, RowMatch>,
-): (left: PanelTaskView, right: PanelTaskView) => number {
-  return (left, right) => {
-    const byMatch = (scores.get(right)?.score ?? 0) - (scores.get(left)?.score ?? 0);
-    return byMatch !== 0 ? byMatch : mostRecentlyChangedFirst(left, right);
-  };
-}
-
-/** The newest fire a loop has recorded; a process has none, so its detail opens on the tail. */
-function newestFire(task: Task | undefined): number | undefined {
-  if (task?.kind === "prompt-loop") return task.iterations.at(-1)?.fire;
-  if (task?.kind === "cmd-loop") return task.fireHistory.at(-1)?.fire;
-  return undefined;
-}
-
-/** Whitespace-free lines of an output tail, newest last. */
-function tailLines(text: string, count: number): string[] {
-  const lines = text.split("\n").filter((line) => line.trim().length > 0);
-  return lines.slice(Math.max(0, lines.length - count));
-}
-
 export class TasksPanel implements Component, PanelView {
   readonly tui: PanelTerminal;
   readonly theme: Theme;
@@ -199,8 +182,8 @@ export class TasksPanel implements Component, PanelView {
   settingsDraft = "";
   /** The template under the settings cursor; 0 is the first one, used once the cursor reaches the template list. */
   templateIndex = 0;
-  private cachedSettings: Settings | undefined;
-  private cachedTemplates: TemplateCatalog | undefined;
+  cachedSettings: Settings | undefined;
+  cachedTemplates: TemplateCatalog | undefined;
   /** Bytes each task had at the previous refresh, so the list can show `+4.1KB ↑`. */
   readonly lastBytes = new Map<string, number>();
   readonly recentGrowth = new Map<string, { bytes: number; at: number }>();
@@ -279,26 +262,7 @@ export class TasksPanel implements Component, PanelView {
    * follow either narrowing (ADR-0012).
    */
   applyFilters(): void {
-    this.matchScores.clear();
-    const page = (rows: readonly PanelTaskView[]): PanelTaskView[] =>
-      rows
-        .filter((row) => inTab(row.task, this.tab))
-        .filter((row) => passesFilter(row.task, this.filter))
-        .filter((row) => {
-          if (this.query.length === 0) return true;
-          const match = this.matchField(row.task);
-          if (match === undefined) return false;
-          this.matchScores.set(row, match);
-          return true;
-        });
-    // Another session's rows join the page only behind `o`, and they obey the same
-    // page, filter and query as this session's own, so a search never reaches across
-    // into another session by accident (ticket #27).
-    const shown = [...page(this.allRows), ...page(this.otherRows)];
-    this.rows = shown.sort(
-      this.query.length === 0 ? mostRecentlyChangedFirst : bestMatchFirst(this.matchScores),
-    );
-    this.keepSelection();
+    applyFilters(this);
   }
 
   /**
@@ -307,16 +271,7 @@ export class TasksPanel implements Component, PanelView {
    * display — a step's command, a fire's id — can bring a row back (ticket #27).
    */
   matchField(task: Task): RowMatch | undefined {
-    // A chain row displays its step names, so those are matchable words; a step
-    // with no name is not one.
-    const steps: { name: string; index: number }[] = [];
-    if (task.kind === "chain") {
-      task.steps.forEach((id, index) => {
-        const name = stepRecord(this, id)?.name ?? "";
-        if (name !== "") steps.push({ name, index });
-      });
-    }
-    return bestFieldMatch(task, this.query, steps);
+    return matchField(this, task);
   }
 
   /**
@@ -325,15 +280,7 @@ export class TasksPanel implements Component, PanelView {
    * window follows it; a query never hides the row a reader is standing on.
    */
   keepSelection(): void {
-    const index = this.rows.findIndex((row) => row.task.id === this.selectedId);
-    if (index < 0) {
-      this.selectedId = this.rows[0]?.task.id;
-      this.listTop = 0;
-      return;
-    }
-    if (index < this.listTop) this.listTop = index;
-    const rows = listWindow(this.rows.length, this.renderHeight).rows;
-    if (index >= this.listTop + rows) this.listTop = index - rows + 1;
+    keepSelection(this);
   }
   /**
    * Remember how much each task grew since the last look, so a list row can say
@@ -341,20 +288,12 @@ export class TasksPanel implements Component, PanelView {
    * final size and shows no arrow.
    */
   trackGrowth(): void {
-    const now = Date.now();
-    for (const row of this.rows) {
-      const before = this.lastBytes.get(row.task.id);
-      this.lastBytes.set(row.task.id, row.outputBytes);
-      if (before === undefined || row.outputBytes <= before) continue;
-      this.recentGrowth.set(row.task.id, { bytes: row.outputBytes - before, at: now });
-    }
+    trackGrowth(this);
   }
 
   /** The `+size ↑` a still-growing task shows for a few seconds after a refresh. */
   growthText(row: PanelTaskView): string {
-    const recent = this.recentGrowth.get(row.task.id);
-    if (recent === undefined || Date.now() - recent.at >= 3000) return "";
-    return ` ${this.theme.fg("warning", `+${formatBytes(recent.bytes)} ↑`)}`;
+    return growthText(this, row);
   }
   render(width: number): string[] {
     // Field values are cut against the frame they sit in, so the frame never has to
@@ -401,32 +340,22 @@ export class TasksPanel implements Component, PanelView {
 
   /** `/` — the next keystrokes are a query, not a command. */
   beginSearch(): void {
-    this.searching = true;
-    this.paint();
+    beginSearch(this);
   }
 
   /** `alt+q` in search — the query stays on screen, the keys go back to commands. */
   endSearch(): void {
-    this.searching = false;
-    this.paint();
+    endSearch(this);
   }
 
   /** Re-filter on a new query and paint; every record is already in hand. */
   enterQuery(query: string): void {
-    this.query = query.slice(0, QUERY_MAX_LENGTH);
-    this.applyFilters();
-    this.paint();
+    enterQuery(this, query);
   }
 
   /** Move the list cursor by `delta`, keeping the selected row on screen. */
   moveCursor(delta: number): void {
-    if (this.rows.length === 0) return;
-    const current = this.rows.findIndex((row) => row.task.id === this.selectedId);
-    const base = current === -1 ? 0 : current;
-    const next = Math.min(this.rows.length - 1, Math.max(0, base + delta));
-    this.selectRow(this.rows[next]?.task.id);
-    this.scrollListTo(next);
-    this.paint();
+    moveCursor(this, delta);
   }
 
   /** Point the list at one row, without moving the window. */
@@ -434,49 +363,14 @@ export class TasksPanel implements Component, PanelView {
     this.selectedId = id;
   }
 
-  /** Keep row `index` inside the list window. */
-  private scrollListTo(index: number): void {
-    if (index < this.listTop) this.listTop = index;
-    const rows = listWindow(this.rows.length, this.renderHeight).rows;
-    if (index >= this.listTop + rows) this.listTop = index - rows + 1;
-  }
-
   /** Enter on the list: open the selected record, or say there is nothing to open. */
   openPage(): void {
-    if (this.rows.length === 0) {
-      this.notify(
-        "No tasks to open yet — run a command with pretty_task_bg_run and it appears here.",
-      );
-      return;
-    }
-    this.detailId = this.selectedId;
-    this.mode = "detail";
-    this.following = true;
-    this.scrollBack = 0;
-    this.callTop = 0;
-    const row = this.detailRow();
-    // A loop opens on its newest history row; a process opens on its output tail.
-    this.iterationFire = newestFire(row?.task);
-    this.iterationTop = 0;
-    this.enqueue(async () => {
-      await this.readTail();
-      await this.readPrompt();
-      this.paint();
-    });
+    openPage(this);
   }
 
   /** Enter on a fire: the process record it left behind, at its own tail. */
   openProcessPage(taskId: string, fire: number): void {
-    this.iterationFire = fire;
-    this.detailId = taskId;
-    this.mode = "detail";
-    this.following = true;
-    this.scrollBack = 0;
-    this.enqueue(async () => {
-      await this.readTail();
-      await this.readPrompt();
-      this.paint();
-    });
+    openProcessPage(this, taskId, fire);
   }
 
   /**
@@ -485,111 +379,57 @@ export class TasksPanel implements Component, PanelView {
    * rather than leaving a hole until the next refresh tick.
    */
   showDetailOf(id: string | undefined): void {
-    this.detailId = id;
-    this.enqueue(async () => {
-      await this.readTail();
-      await this.readPrompt();
-      this.paint();
-    });
+    showDetailOf(this, id);
   }
 
   /** Enter on an iteration: the calls of one turn. */
   openIterationPage(fire: number): void {
-    this.iterationFire = fire;
-    this.callTop = 0;
-    this.mode = "iteration";
-    this.paint();
+    openIterationPage(this, fire);
   }
 
   /** `←` out of a detail: back to the list the reader came from. */
   backToList(): void {
-    this.mode = "list";
-    this.paint();
+    backToList(this);
   }
 
   /** `←` out of an iteration: back to the detail of the loop it belongs to. */
   backToLoopPage(): void {
-    this.mode = "detail";
-    this.callTop = 0;
-    this.paint();
+    backToLoopPage(this);
   }
 
   /** `←` out of a loop detail: the fire cursor has no meaning in the list. */
   clearFireCursor(): void {
-    this.iterationTop = 0;
+    clearFireCursor(this);
   }
 
   /** `←` out of an iteration detail: the next one opens at its own top. */
   clearCallCursor(): void {
-    this.callTop = 0;
+    clearCallCursor(this);
   }
 
   /** Walk the newest-first history, keeping the picked fire and its window. */
   showFire(fire: number, index: number): void {
-    this.iterationFire = fire;
-    if (index < this.iterationTop) this.iterationTop = index;
-    const rows = windowRowsFor(this.renderHeight, LIST_VISIBLE_ROWS, 2);
-    if (index >= this.iterationTop + rows) {
-      this.iterationTop = index - rows + 1;
-    }
-    this.paint();
+    showFire(this, fire, index);
   }
 
   /** Two new lines come from the reader scrolling back through the output. */
   scrollTail(delta: number): void {
-    const oldest = Math.max(0, this.detailLines.length - windowRowsFor(this.renderHeight));
-    const next = Math.min(oldest, Math.max(0, this.scrollBack + delta));
-    if (next === this.scrollBack) return;
-    this.scrollBack = next;
-    if (next > 0) {
-      // Scrolled up: the buffer is frozen so the reader's place stays put.
-      this.following = false;
-      this.paint();
-      return;
-    }
-    // Back at the newest line: the tail moves again, freshly read.
-    this.followTail();
+    scrollTail(this, delta);
   }
 
   /** `r`, or scrolling back to the newest line: read the tail again and follow it. */
   followTail(): void {
-    this.following = true;
-    this.scrollBack = 0;
-    this.enqueue(async () => {
-      await this.readTail();
-      await this.readPrompt();
-      this.paint();
-    });
+    followTail(this);
   }
 
   /** Move the call cursor inside one iteration, never past its oldest call. */
   scrollCalls(delta: number, calls: number): void {
-    const oldest = Math.max(0, calls - windowRowsFor(this.renderHeight));
-    const next = Math.min(oldest, Math.max(0, this.callTop + delta));
-    if (next === this.callTop) return;
-    this.callTop = next;
-    this.paint();
+    scrollCalls(this, delta, calls);
   }
 
   /** A page key: take the whole keyboard to that page and drop the detail behind it. */
   selectPage(next: PanelTab): void {
-    if (next === this.tab && this.mode === "list" && !this.searching) return;
-    this.selectedByTab[this.tab] = this.selectedId;
-    this.tab = next;
-    this.remember(next);
-    this.mode = "list";
-    this.searching = false;
-    this.detailId = undefined;
-    this.detailLines = [];
-    this.detailError = undefined;
-    this.promptPreview = undefined;
-    this.following = true;
-    this.scrollBack = 0;
-    this.selectedId = this.selectedByTab[next];
-    this.listTop = 0;
-    this.notice = undefined;
-    this.applyFilters();
-    this.paint();
+    selectPage(this, next);
   }
 
   /**
@@ -597,32 +437,12 @@ export class TasksPanel implements Component, PanelView {
    * round again. The order lives in `PANEL_FILTERS`; this method reads it.
    */
   cycleFilter(): void {
-    const index = PANEL_FILTERS.indexOf(this.filter);
-    this.filter = PANEL_FILTERS[(index + 1) % PANEL_FILTERS.length] ?? "all";
-    // Every record is already in hand, so the filter narrows the view without a read.
-    this.applyFilters();
-    this.notify(this.filter === "all" ? "showing every status" : `showing ${this.filter}`);
+    cycleFilter(this);
   }
 
   /** `o`: add or drop the rows another session started, read-only (ticket #27). */
   toggleOthers(): void {
-    this.showOthers = !this.showOthers;
-    if (!this.showOthers) {
-      this.otherRows = [];
-      this.notify("showing this session only");
-    } else if (this.source.others === undefined) {
-      this.notify("No other sessions can be seen from here.");
-    } else {
-      this.notify("showing other sessions read-only");
-    }
-    this.applyFilters();
-    this.paint();
-    if (this.showOthers) {
-      this.enqueue(async () => {
-        await this.refresh();
-        this.paint();
-      });
-    }
+    toggleOthers(this);
   }
   /** Current four-layer settings snapshot, refreshing from the source when available. */
   currentSettings(): Settings {
@@ -634,122 +454,48 @@ export class TasksPanel implements Component, PanelView {
 
   /** `s` on the list: open the four-layer settings view (ADR-0029). */
   openSettings(): void {
-    this.cachedSettings = this.source.settings?.() ?? readSettings({ env: {} });
-    this.cachedTemplates = this.source.templates?.();
-    this.templateIndex = 0;
-    this.mode = "settings";
-    this.settingsEditing = false;
-    this.settingsDraft = "";
-    this.notice = undefined;
-    this.paint();
+    openSettings(this);
   }
 
   /** `←` or `Esc` from the settings view: return to the task list. */
   closeSettings(): void {
-    this.settingsEditing = false;
-    this.settingsDraft = "";
-    this.mode = "list";
-    this.notice = undefined;
-    this.paint();
+    closeSettings(this);
   }
 
   /** `t` or `Tab` in the settings view: switch the target file between project and agent. */
   toggleSettingsScope(): void {
-    this.settingsScope = this.settingsScope === "project" ? "agent" : "project";
-    this.settingsEditing = false;
-    this.settingsDraft = "";
-    this.notice = undefined;
-    this.paint();
+    toggleSettingsScope(this);
   }
 
   /** `↑` / `↓` in the settings view: move across the platform's setting keys. */
   /** `↑` / `↓` in the settings view: settings first, then the template list (ADR-0029). */
   moveSettingsCursor(delta: number): void {
-    const keys = visibleSettingKeys(this.currentSettings());
-    // Read-only sources show no template list, and neither does a file without templates.
-    if (this.source.updateTemplates === undefined || this.currentTemplates().templates.size === 0) {
-      if (keys.length === 0) return;
-      this.settingsIndex = Math.min(keys.length - 1, Math.max(0, this.settingsIndex + delta));
-    } else {
-      // Keys.length is the template-list row: a clamp, not a wrap, so the list is never skipped.
-      this.settingsIndex = Math.min(keys.length, Math.max(0, this.settingsIndex + delta));
-    }
-    if (this.onTemplateList()) this.templateIndex = 0;
-    this.paint();
+    moveSettingsCursor(this, delta);
   }
 
   /** `Enter` in the settings view: cycle an enum/toggle key or open inline text edit. */
   activateSelectedSetting(): void {
-    const settings = this.currentSettings();
-    const keys = visibleSettingKeys(settings);
-    const key = keys[this.settingsIndex];
-    if (key === undefined) return;
-    if (isCycleSettingKey(key)) {
-      const patch = nextCycledSettingPatch(key, this.settingsScope, settings);
-      this.applySettingPatch(key, patch, false);
-      return;
-    }
-    this.settingsEditing = true;
-    this.settingsDraft = initialDraftForSetting(key, this.settingsScope, settings);
-    this.notice = undefined;
-    this.paint();
+    activateSelectedSetting(this);
   }
 
   /** Update the inline text draft while editing a numeric or path setting. */
   enterSettingsDraft(draft: string): void {
-    this.settingsDraft = draft.slice(0, 256);
-    this.paint();
+    enterSettingsDraft(this, draft);
   }
 
   /** `Esc` or `alt+q` while editing a setting value: discard the draft and stay in settings. */
   cancelSettingEdit(): void {
-    this.settingsEditing = false;
-    this.settingsDraft = "";
-    this.paint();
+    cancelSettingEdit(this);
   }
 
   /** `Enter` while editing a setting value: validate and write the draft to the active target file. */
   commitSettingEdit(): void {
-    const settings = this.currentSettings();
-    const keys = visibleSettingKeys(settings);
-    const key = keys[this.settingsIndex];
-    if (key === undefined) return;
-    const cleared = this.settingsDraft.trim() === "";
-    const patch = parseDraftSettingPatch(key, this.settingsDraft, this.settingsScope, settings);
-    this.settingsEditing = false;
-    this.settingsDraft = "";
-    this.applySettingPatch(key, patch, cleared);
+    commitSettingEdit(this);
   }
 
   /** `d` in the settings view: remove the selected setting from the active target file. */
   clearSelectedSettingFromFile(): void {
-    const settings = this.currentSettings();
-    const keys = visibleSettingKeys(settings);
-    const key = keys[this.settingsIndex];
-    if (key === undefined) return;
-    this.applySettingPatch(key, { [key]: undefined }, true);
-  }
-
-  private applySettingPatch(
-    key: SettingKey,
-    patch: Partial<Record<SettingKey, SettingsFileLayer[SettingKey] | undefined>>,
-    cleared: boolean,
-  ): void {
-    const update = this.source.updateSettings;
-    if (update === undefined) {
-      this.notify("Settings are read-only in this view.");
-      return;
-    }
-    const scope = this.settingsScope;
-    this.enqueue(async () => {
-      try {
-        this.cachedSettings = await update(scope, patch);
-        this.notice = formatSettingSavedNotice(key, scope, cleared, this.cachedSettings);
-      } catch (error) {
-        this.notice = messageOf(error);
-      }
-      this.paint();
-    });
+    clearSelectedSettingFromFile(this);
   }
 
   /** The merged catalog the settings view lists; a read-only view shows none. */
@@ -760,51 +506,17 @@ export class TasksPanel implements Component, PanelView {
   }
   /** The cursor sits on the template list when it has walked past every setting row. */
   onTemplateList(): boolean {
-    return this.settingsIndex >= visibleSettingKeys(this.currentSettings()).length;
+    return onTemplateList(this);
   }
   moveTemplateCursor(delta: number): void {
-    const names = [...this.currentTemplates().templates.keys()];
-    this.templateIndex = Math.min(names.length - 1, Math.max(0, this.templateIndex + delta));
+    moveTemplateCursor(this, delta);
   }
   saveDetailAsTemplate(): void {
-    const task = this.detailRow()?.task;
-    if (task === undefined) return;
-    if (this.source.updateTemplates === undefined) {
-      this.notify("Templates are read-only in this view.");
-      return;
-    }
-    if (task.kind !== "process" && task.kind !== "cmd-loop") {
-      this.notify("Only a process or command loop has a command to save.");
-      return;
-    }
-    this.applyTemplatePatch(
-      { name: task.id, template: { command: task.command } },
-      `saved "${task.id}"`,
-    );
+    saveDetailAsTemplate(this);
   }
   /** Removes the template under the cursor from the file the settings page is showing. */
   clearSelectedTemplateFromFile(): void {
-    const name = [...this.currentTemplates().templates.keys()][this.templateIndex];
-    if (name === undefined) return;
-    this.applyTemplatePatch({ name }, `removed "${name}"`);
-  }
-
-  private applyTemplatePatch(patch: TemplatePatch, done: string): void {
-    const update = this.source.updateTemplates;
-    if (update === undefined) {
-      this.notify("Templates are read-only in this view.");
-      return;
-    }
-    const scope = this.settingsScope;
-    this.enqueue(async () => {
-      try {
-        this.cachedTemplates = await update(scope, patch);
-        this.notice = `Template ${done} in ${scope} file; the next call picks it up.`;
-      } catch (error) {
-        this.notice = messageOf(error);
-      }
-      this.paint();
-    });
+    clearSelectedTemplateFromFile(this);
   }
 
   // ---- data ----------------------------------------------------------------
@@ -894,34 +606,6 @@ export class TasksPanel implements Component, PanelView {
    * the eye lands in the same place; colours still come from theme tokens.
    */
   frame(title: string, subtitle: string, body: string[], footer: string, width: number): string[] {
-    const theme = this.theme;
-    const inner = Math.max(1, width - 2);
-    const edge = (glyph: string): string => theme.fg("borderAccent", glyph);
-    // The frame is the one place the panel's width is guaranteed: whatever a caller
-    // hands it — a cell that already padded itself, a field value, a footer no
-    // candidate could shorten — every line leaves here exactly `inner` columns wide.
-    // A line that would not fit is cut with an ellipsis rather than pushing the
-    // border right (ADR-0017); colouring happens before this, and the cut counts
-    // only the columns a reader sees.
-    const fitted = (text: string, room: number): string =>
-      visibleWidth(text) > room ? truncateToWidth(text, room, "…", false) : text;
-    const padded = (text: string, room: number): string => {
-      const fit = fitted(text, room);
-      return fit + " ".repeat(Math.max(0, room - visibleWidth(fit)));
-    };
-    const band = (text: string): string =>
-      theme.bg("selectedBg", theme.fg("accent", padded(text, inner)));
-    const row = (content = ""): string => `${edge("│")}${padded(content, inner)}${edge("│")}`;
-
-    const lines = [
-      edge(`╭${"─".repeat(inner)}╮`),
-      row(band(` ${title}`)),
-      row(band(` ${subtitle}`)),
-      row(),
-    ];
-    for (const line of body) lines.push(row(line));
-    lines.push(row(), row(theme.fg("dim", ` ${footer}`)));
-    lines.push(edge(`╰${"─".repeat(inner)}╯`));
-    return lines;
+    return frame(this.theme, title, subtitle, body, footer, width);
   }
 }

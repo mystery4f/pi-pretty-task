@@ -1,5 +1,4 @@
-/**
- * What a page may read of the panel.
+/** What a page may read of the panel.
  *
  * The panel is one object with mutable state, and a page draws from it without
  * ever changing it. Typing the renderers against this view instead of the panel
@@ -17,6 +16,48 @@ import type { TemplateCatalog } from "../../tasks/process/templates.js";
 import type { PanelFilter, PanelMode, PanelSource, PanelTab, PanelTaskView } from "./model.js";
 import type { RowMatch } from "./query.js";
 
+export interface PanelHost extends PanelView {
+  mode: PanelMode;
+  tab: PanelTab;
+  filter: PanelFilter;
+  showOthers: boolean;
+  readonly selectedByTab: Record<PanelTab, string | undefined>;
+  rows: readonly PanelTaskView[];
+  otherRows: PanelTaskView[];
+  selectedId: string | undefined;
+  listTop: number;
+  searching: boolean;
+  query: string;
+  readonly matchScores: Map<PanelTaskView, RowMatch>;
+  detailId: string | undefined;
+  detailLines: readonly string[];
+  detailError: string | undefined;
+  promptPreview: PromptPreview | undefined;
+  scrollBack: number;
+  following: boolean;
+  iterationFire: number | undefined;
+  iterationTop: number;
+  callTop: number;
+  notice: string | undefined;
+  settingsScope: SettingScope;
+  settingsIndex: number;
+  settingsEditing: boolean;
+  settingsDraft: string;
+  templateIndex: number;
+  cachedSettings: Settings | undefined;
+  cachedTemplates: TemplateCatalog | undefined;
+  readonly lastBytes: Map<string, number>;
+  readonly recentGrowth: Map<string, { bytes: number; at: number }>;
+  enqueue(work: () => Promise<void>): void;
+  paint(): void;
+  notify(text: string | undefined): void;
+  remember(tab: PanelTab): void;
+  refresh(): Promise<void>;
+  readTail(): Promise<void>;
+  readPrompt(): Promise<void>;
+  applyFilters(): void;
+}
+
 export interface PanelView {
   readonly theme: Theme;
   readonly now: () => number;
@@ -29,34 +70,31 @@ export interface PanelView {
    * cut it away.
    */
   readonly renderHeight: number;
-  readonly mode: PanelMode;
   readonly tab: PanelTab;
   readonly filter: PanelFilter;
-  readonly query: string;
-  readonly searching: boolean;
-  /** What the reader may open: the filter has already been applied. */
+  readonly mode: PanelMode;
   readonly rows: readonly PanelTaskView[];
-  /** Every row of the session, so the counts never depend on the filters. */
   readonly allRows: readonly PanelTaskView[];
   readonly otherRows: readonly PanelTaskView[];
-  /** Where each shown row's query landed; empty when there is no query. */
-  readonly matchScores: ReadonlyMap<PanelTaskView, RowMatch>;
   readonly selectedId: string | undefined;
   readonly listTop: number;
+  readonly searching: boolean;
+  readonly query: string;
+  readonly matchScores: ReadonlyMap<PanelTaskView, RowMatch>;
   readonly detailId: string | undefined;
   readonly detailLines: readonly string[];
   readonly detailTruncated: boolean;
   readonly detailError: string | undefined;
-  /**
-   * The open loop's prompt file, or undefined when nothing is open that has one.
-   * The panel reads it through the loop's own layer before drawing, so a page
-   * never joins a path or opens a file itself (ticket #48).
-   */
   readonly promptPreview: PromptPreview | undefined;
+  /** Lines the reader has scrolled up from the newest; 0 follows the tail. */
   readonly scrollBack: number;
+  /** False while scrolled up: the buffer stays frozen so the view does not move. */
   readonly following: boolean;
+  /** Which iteration of the open loop is selected, by fire number. */
   readonly iterationFire: number | undefined;
+  /** First iteration row drawn in the loop detail's newest-first list. */
   readonly iterationTop: number;
+  /** First call drawn in the iteration view, counted from the oldest call. */
   readonly callTop: number;
   readonly notice: string | undefined;
   readonly settingsScope: SettingScope;
