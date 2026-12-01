@@ -2,7 +2,7 @@
 type: synthesis
 title: pi-pretty-task 文档索引
 created: 2026-11-13
-updated: 2026-11-29
+updated: 2026-12-01
 ---
 
 # pi-pretty-task 文档索引
