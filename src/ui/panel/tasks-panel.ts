@@ -35,14 +35,12 @@ import {
   toggleSettingsScope,
 } from "./config.js";
 import { renderDetail, renderIterationDetail } from "./detail.js";
-import { messageOf, tailLines } from "./format.js";
 import { frame } from "./frame.js";
 import { handlePanelInput } from "./input.js";
 import { renderList } from "./list.js";
 import {
   DEFAULT_PANEL_FILTER,
   DEFAULT_RENDER_ROWS,
-  DETAIL_TAIL_LINES,
   type PanelFilter,
   type PanelMode,
   type PanelSource,
@@ -75,6 +73,7 @@ import {
 } from "./navigation.js";
 import { mostRecentlyChangedFirst } from "./order.js";
 import type { RowMatch } from "./query.js";
+import { readPrompt, readTail } from "./reader.js";
 import { applyFilters, growthText, keepSelection, matchField, trackGrowth } from "./selection.js";
 import { renderSettingsView } from "./settings-view.js";
 import type { PanelView } from "./view.js";
@@ -239,8 +238,8 @@ export class TasksPanel implements Component, PanelView {
     if (this.mode === "detail") {
       // A process refreshes the output it follows; a loop refreshes the prompt
       // file a fire may have rewritten. Both are reads of the outside world.
-      if (this.following && this.detailRow()?.task.kind === "process") await this.readTail();
-      if (this.detailRow()?.task.kind === "prompt-loop") await this.readPrompt();
+      if (this.following && this.detailRow()?.task.kind === "process") await readTail(this);
+      if (this.detailRow()?.task.kind === "prompt-loop") await readPrompt(this);
     }
     if (this.mode === "iteration") {
       const open = this.detailRow();
@@ -554,40 +553,11 @@ export class TasksPanel implements Component, PanelView {
    * about a prompt rather than something wrong.
    */
   async readPrompt(): Promise<void> {
-    const row = this.detailRow();
-    const id = this.detailId;
-    this.promptPreview = undefined;
-    if (row?.task.kind !== "prompt-loop" || id === undefined) return;
-    if (this.source.prompt === undefined) return;
-    try {
-      const preview = await this.source.prompt(id, row.sessionId);
-      // The reader may have moved on while the file was being read.
-      if (this.detailId !== id) return;
-      this.promptPreview = preview;
-    } catch {
-      // The loop's own layer never throws; a source that does has nothing to show,
-      // and the page draws no prompt block rather than a guessed one.
-      this.promptPreview = undefined;
-    }
+    await readPrompt(this);
   }
 
   async readTail(): Promise<void> {
-    // Only a process task has an output file; a loop detail never asks the source for one.
-    const row = this.detailRow();
-    if (row?.task.kind !== "process") return;
-    const id = this.detailId;
-    if (id === undefined) return;
-    try {
-      // A row `o` brought in reads the output from its own session's store, which is
-      // still only a read: the file belongs to that session, not to this panel.
-      const tail = await this.source.tail(id, row.sessionId);
-      this.detailLines = tail === undefined ? [] : tailLines(tail.text, DETAIL_TAIL_LINES);
-      this.detailTruncated = tail?.truncated === true;
-      this.detailError = undefined;
-    } catch (error) {
-      // An unreadable file keeps the metadata on screen and explains itself below.
-      this.detailError = messageOf(error);
-    }
+    await readTail(this);
   }
 
   enqueue(work: () => Promise<void>): void {

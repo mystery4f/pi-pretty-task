@@ -31,6 +31,7 @@ export interface PanelHost extends PanelView {
   readonly matchScores: Map<PanelTaskView, RowMatch>;
   detailId: string | undefined;
   detailLines: readonly string[];
+  detailTruncated: boolean;
   detailError: string | undefined;
   promptPreview: PromptPreview | undefined;
   scrollBack: number;
