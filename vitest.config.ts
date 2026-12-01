@@ -16,7 +16,7 @@
  * With every unit case over a fake supervisor — the two tool-level cap cases
  * included, since a cap refusal is a decision about records — and the real
  * directory hold moved to `test/integration/temp-dir.test.ts`, this machine
- * runs 29 files and 427 tests in 5.6s.
+ * runs 29 files and 434 tests in 5.6s.
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
