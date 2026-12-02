@@ -203,3 +203,6 @@
 ## [2026-12-02T04:36:39.300Z] observe
 - slug: "obs-2026-12-02-pi-forwards-a-tool-parameter-s-schema-default-to-the-provide", title: "pi forwards a tool parameter's schema default to the provider unchanged", relevance: "high"
 
+## [2026-12-02T07:14:08.848Z] observe
+- slug: "obs-2026-12-02-generating-defaults-to-x-into-tool-descriptions-costs-more-t", title: "Generating \"Defaults to X\" into tool descriptions costs more than it saves", relevance: "high"
+

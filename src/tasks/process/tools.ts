@@ -118,6 +118,7 @@ const RunParameters = Type.Object({
   ),
   wait: Type.Optional(
     Type.Boolean({
+      default: false,
       description:
         "Keep this call open until the command ends, then answer with its output tail, exit code and kill reason instead of a task id. One answer, at the end: nothing streams while it waits, and the panel already shows the same output. Esc ends the wait and leaves the task running; `ctrl+shift+b` moves it to the background (`↪ moved to bg-…`, no exit code). Cannot be combined with `after`. Refused for a minute after a detach.",
     }),
