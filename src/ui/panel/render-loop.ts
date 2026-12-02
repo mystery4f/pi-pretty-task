@@ -6,6 +6,7 @@
 
 import { truncateToWidth } from "@earendil-works/pi-tui";
 import { formatClockTime, formatDuration } from "../../tasks/base/format.js";
+import { guardText } from "../../tasks/base/task.js";
 import { STATUS_COLOUR } from "../status-colour.js";
 import { failureStreak, firesText, iterationLine, iterationsText, nextFireText } from "./format.js";
 import { renderList } from "./list.js";
@@ -51,7 +52,7 @@ export function renderLoopDetail(panel: PanelView, row: PanelTaskView, width: nu
   // what stopped the fire (ADR-0033).
   const refusals = task.consecutiveRefusals ?? 0;
   const guardFacts: string[] = [
-    ...(task.guard === undefined ? [] : field(panel, "Guard", task.guard.path)),
+    ...(task.guard === undefined ? [] : field(panel, "Guard", guardText(task.guard))),
     ...(refusals > 0 ? field(panel, "Refused", `${String(refusals)} in a row`) : []),
     ...(task.lastGuardRefusal === undefined
       ? []

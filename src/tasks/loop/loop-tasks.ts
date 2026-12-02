@@ -10,12 +10,12 @@
  *
  * An prompt loop's fire is a wake-up the caller delivers into the session. A cmd
  * loop's fire is a process task started through `onCommandFire`; this file never
- * spawns it, so a fire reuses the one process path instead of a second one.
+ * spawns one, so a fire reuses the one process path instead of a second one. The
+ * only thing it does spawn is a guard command, and that is not a task (ADR-0035).
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
-import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
 
 import { loopPromptPath, sessionTaskDirectory, type TaskScope } from "../base/runtime-state.js";
@@ -31,6 +31,15 @@ import type {
 } from "../base/task.js";
 import { FIRE_HISTORY_LIMIT } from "../base/task.js";
 import type { AnyTaskSession, OwnedTaskSession, TaskSessions } from "../base/task-sessions.js";
+import { startProcess } from "../process/supervisor.js";
+import {
+  DEFAULT_GUARD_TIMEOUT_SECONDS,
+  evaluateGuard,
+  type GuardSupervise,
+  type GuardVerdict,
+  removeGuardOutput,
+  withGuardContext,
+} from "./guard.js";
 import type { TurnOutcome } from "./iteration.js";
 import { readPromptText, removePromptText, writePromptText } from "./prompt-file.js";
 import type { Recurrence } from "./schedule.js";
@@ -40,6 +49,18 @@ import {
   resolveSchedule,
   type ScheduleProblem,
 } from "./schedule.js";
+
+/**
+ * A guard argument as it arrives, both shapes' keys optional: validation is what
+ * turns it into a {@link LoopGuard}, and a caller that sends both keys is refused
+ * rather than silently trimmed to one (ADR-0035).
+ */
+interface LooseGuard {
+  readonly path?: string;
+  readonly command?: string;
+  readonly notifyExitCodes?: readonly number[];
+  readonly timeoutSeconds?: number;
+}
 
 /** Either kind of loop record; everything the panel and the tool share is on {@link LoopBase}. */
 export type LoopTask = PromptLoopTask | CmdLoopTask;
@@ -132,12 +153,14 @@ export interface CreateLoopInput extends TaskScope {
   /** Text sent into the session on each fire; mutually exclusive with `command`. */
   prompt?: string;
   /**
-   * Wake the model only while this path exists (ADR-0033): the cheap gate a prompt
-   * loop needs when most fires find nothing worth a turn. A fire the gate refuses is
-   * recorded, does not count as a fire and never wakes the session. Only valid with
-   * `prompt`, where a relative path resolves against this session's directory.
+  /**
+   * The gate a prompt loop needs when most fires find nothing worth a turn: a path
+   * to wait for, or a command whose exit code decides (ADR-0033, ADR-0035). A refused
+   * fire is recorded, does not count as a fire and never wakes the session. Only valid
+   * with `prompt`, where a relative path and the command both use this session's
+   * directory.
    */
-  guard?: LoopGuard;
+  guard?: LooseGuard;
   /** Shell command run as a background process on each fire; exclusive with `prompt`. */
   command?: string;
   /** Working directory of a command loop; only valid with `command`. */
@@ -181,7 +204,7 @@ export interface UpdateLoopInput extends TaskScope {
    * New gate for a prompt loop, or `"off"` to remove it (ADR-0033). Either way the
    * refusal streak starts over: a gate that just changed has refused nothing yet.
    */
-  readonly guard?: LoopGuard | "off";
+  readonly guard?: LooseGuard | "off";
 }
 
 /**
@@ -293,6 +316,68 @@ function replaceablePrompt(task: LoopTask, prompt: string): string {
   return text;
 }
 
+/** Upper bound a guard command's `timeoutSeconds` may ask for (ADR-0035). */
+export const MAX_GUARD_TIMEOUT_SECONDS = 600;
+
+/**
+ * The gate a create or an update asked for, validated once for both tools
+ * (ADR-0033, ADR-0035). The shape is the key that is present, so a caller that
+ * sends both keys is naming two gates at once and is refused rather than picked
+ * from. A relative path resolves against the session directory at this moment:
+ * the record outlives the turn that made it, and a gate resolved later against
+ * another directory asks about another file. `remedy` is the sentence the update
+ * tool adds about removing a gate, which the create tool has nothing to say about.
+ */
+function resolveGuard(input: LooseGuard, cwd: string, remedy: string): LoopGuard {
+  const hasPath = input.path !== undefined;
+  const hasCommand = input.command !== undefined;
+  if (hasPath && hasCommand) {
+    throw new LoopInputError(
+      `Invalid guard: give a path or a command, never both. A path gate waits for one file or directory to exist; a command gate runs one command and wakes the loop when it exits with notifyExitCodes.${remedy}`,
+    );
+  }
+
+  if (hasPath) {
+    const path = (input.path ?? "").trim();
+    if (path.length === 0) {
+      throw new LoopInputError(
+        `Invalid guard path: name the file or directory that must exist for the loop to wake, for example .pi/ready.${remedy}`,
+      );
+    }
+    return { path: resolve(cwd, path) };
+  }
+
+  const command = (input.command ?? "").trim();
+  if (command.length === 0) {
+    throw new LoopInputError(
+      `Invalid guard command: give the shell command whose exit code decides whether a fire wakes the session, or use a path gate.${remedy}`,
+    );
+  }
+  const codes = input.notifyExitCodes ?? [];
+  const unusable = codes.filter((code) => !Number.isInteger(code) || code < 1 || code > 255);
+  if (codes.length === 0 || unusable.length > 0) {
+    throw new LoopInputError(
+      `Invalid guard notifyExitCodes: use whole exit codes from 1 to 255, for example [1]. Exit 0 means "nothing to do" for a gate, so listing it would wake the model on every fire; omit the option for a path gate.${remedy}`,
+    );
+  }
+  const timeoutSeconds = input.timeoutSeconds;
+  if (
+    timeoutSeconds !== undefined &&
+    (!Number.isInteger(timeoutSeconds) ||
+      timeoutSeconds < 1 ||
+      timeoutSeconds > MAX_GUARD_TIMEOUT_SECONDS)
+  ) {
+    throw new LoopInputError(
+      `Invalid guard timeoutSeconds ${String(timeoutSeconds)}: use a whole number of seconds from 1 to ${String(MAX_GUARD_TIMEOUT_SECONDS)}; omit it for the ${String(DEFAULT_GUARD_TIMEOUT_SECONDS)}-second default.${remedy}`,
+    );
+  }
+  return {
+    command,
+    notifyExitCodes: [...codes],
+    ...(timeoutSeconds === undefined ? {} : { timeoutSeconds }),
+  };
+}
+
 /** The session limit from the product scope. Finished loops do not count. */
 export const MAX_LOOPS = 50;
 
@@ -357,6 +442,12 @@ export interface LoopTasksOptions {
    * stops any child a cmd loop still has running.
    */
   readonly onCancel?: (taskId: string) => Promise<void> | void;
+  /**
+   * Runs a guard command when a prompt loop declares one (ADR-0035). Tests pass a
+   * fake so a gate never spawns anything; production leaves it out and gets the
+   * real supervisor.
+   */
+  readonly supervise?: GuardSupervise;
 }
 
 /** First line of the prompt or command, collapsed and capped, so a loop has a readable name. */
@@ -380,6 +471,7 @@ export class LoopTasks {
     | ((fire: CommandFire) => { taskId: string } | undefined)
     | undefined;
   private readonly onCancel: ((taskId: string) => Promise<void> | void) | undefined;
+  private readonly supervise: GuardSupervise;
   /**
    * The scopes this extension owns, keyed by state directory: the session it runs
    * in, plus any scope it wrote to. Only these are pumped. A {@link TaskScope}
@@ -400,6 +492,7 @@ export class LoopTasks {
     this.onFire = options.onFire;
     this.onCommandFire = options.onCommandFire;
     this.onCancel = options.onCancel;
+    this.supervise = options.supervise ?? startProcess;
   }
 
   /**
@@ -455,15 +548,10 @@ export class LoopTasks {
         "Invalid guard for a command loop: its exit code is already its gate, so a loop that runs a command has nothing for one to gate. Use notifyExitCodes to make it a subscriber, or give the loop a prompt to gate its wake-ups.",
       );
     }
-    const guardPath = input.guard?.path.trim();
-    if (guardPath !== undefined && guardPath.length === 0) {
-      throw new LoopInputError(
-        "Invalid guard path: name the file or directory that must exist for the loop to wake, for example .pi/ready.",
-      );
-    }
-    // Absolute for the same reason as `cwd`: the record outlives the turn that made
-    // it, and a gate resolved later against another directory asks about another file.
-    const guard = guardPath === undefined ? undefined : { path: resolve(input.cwd, guardPath) };
+    const guard =
+      input.guard === undefined
+        ? undefined
+        : resolveGuard(input.guard, input.cwd, " Omit the option for a loop that always wakes.");
 
     if (input.maxFires !== undefined && (!Number.isInteger(input.maxFires) || input.maxFires < 1)) {
       throw new LoopInputError(
@@ -675,13 +763,9 @@ export class LoopTasks {
         task.guard = undefined;
         outcome = "unguarded";
       } else {
-        const path = input.guard.path.trim();
-        if (path.length === 0) {
-          throw new LoopInputError(
-            'Invalid guard path: name the file or directory that must exist for the loop to wake, or pass "off" to remove the gate.',
-          );
-        }
-        task.guard = { path: resolve(input.cwd, path) };
+        // `resolveGuard` owns the shape check, so the update and the create cannot
+        // disagree about what a valid gate is (ADR-0035).
+        task.guard = resolveGuard(input.guard, input.cwd, ' Pass "off" to remove the gate.');
         outcome = "guarded";
       }
       // A gate that just changed has refused nothing: the streak and the reason it
@@ -895,6 +979,8 @@ export class LoopTasks {
     // The prompt file belongs to the loop: without the record it is a file nobody
     // can address, so deleting the loop deletes it too (ADR-0024).
     if (task.kind === "prompt-loop") await removePromptText(session.directory, task.id);
+    // A guard log is the same kind of leftover, for a loop that had a command gate.
+    await removeGuardOutput(session.directory, task.id);
     await this.onCancel?.(task.id);
     return view;
   }
@@ -1042,7 +1128,8 @@ export class LoopTasks {
 
     for (const { scope, session } of await this.ownedSessions()) {
       let changed = false;
-
+      /** Due prompt loops whose gate is still to be checked for this session (ADR-0035). */
+      const gated: Array<{ record: PromptLoopTask; recurrence: Recurrence }> = [];
       for (const record of session.tasks.values()) {
         if (record.kind !== "prompt-loop" && record.kind !== "cmd-loop") continue;
         if (record.status !== "running") continue;
@@ -1060,36 +1147,10 @@ export class LoopTasks {
         const recurrence = common.recurrence;
 
         if (record.kind === "prompt-loop") {
-          // A closed gate consumes the slot without waking anyone: `fires` counts the
-          // turns this loop produced, so a refused fire takes no number and carries its
-          // own streak instead (ADR-0033).
-          const refusal = await this.guardRefusal(record);
-          if (refusal !== undefined) {
-            record.consecutiveRefusals = (record.consecutiveRefusals ?? 0) + 1;
-            record.lastGuardRefusal = { at, reason: refusal };
-            changed = true;
-            this.advanceSchedule(record, recurrence, at);
-            continue;
-          }
-          // A fire that passes is the fresh observation the streak was waiting for;
-          // the fire below marks the record changed in any case.
-          record.consecutiveRefusals = undefined;
-          record.lastGuardRefusal = undefined;
-          // Every fire reads the file (ADR-0024): editing it is how the user
-          // changes what the loop says, so the text is never cached on the record.
-          const read = await readPromptText(session.directory, record);
-          // The warning describes this read, so a clean one clears it again.
-          record.promptWarning = read.warning;
-          const final = record.maxFires !== undefined && record.fires + 1 >= record.maxFires;
-          record.fires += 1;
-          record.lastFireAt = at;
-          // A fire is the loop's own transition, so the panel's sort key follows it
-          // even when the resulting turn records no tool calls (ADR-0010).
-          record.updatedAt = at;
-          fires.push({ task: record, at, fire: record.fires, session, final, prompt: read.text });
-          changed = true;
-
-          this.advanceSchedule(record, recurrence, at);
+          // The gate can be a command, so it is checked with the other due loops
+          // once this walk is done: a serial gate would let one slow check hold
+          // every other loop's slot (ADR-0035).
+          gated.push({ record, recurrence });
           continue;
         }
 
@@ -1116,6 +1177,58 @@ export class LoopTasks {
         this.advanceSchedule(record, recurrence, at);
       }
 
+      // Gates are checked together and applied one by one: a command gate can run
+      // for seconds, and awaiting it inside the walk above would hold every other
+      // loop's slot for the same time (ADR-0035).
+      if (gated.length > 0) {
+        const checked = await Promise.all(
+          gated.map(async (entry) => ({
+            entry,
+            verdict: await this.gateVerdict(session, entry.record),
+          })),
+        );
+        for (const { entry, verdict } of checked) {
+          const { record, recurrence } = entry;
+          if (verdict.refusal !== undefined) {
+            // A closed gate consumes the slot without waking anyone: `fires` counts
+            // the turns this loop produced, so a refused fire takes no number and
+            // carries its own streak instead (ADR-0033).
+            record.consecutiveRefusals = (record.consecutiveRefusals ?? 0) + 1;
+            record.lastGuardRefusal = { at, reason: verdict.refusal };
+            changed = true;
+            this.advanceSchedule(record, recurrence, at);
+            continue;
+          }
+          // A fire that passes is the fresh observation the streak was waiting for;
+          // the fire below marks the record changed in any case.
+          record.consecutiveRefusals = undefined;
+          record.lastGuardRefusal = undefined;
+          // Every fire reads the file (ADR-0024): editing it is how the user
+          // changes what the loop says, so the text is never cached on the record.
+          const read = await readPromptText(session.directory, record);
+          // The warning describes this read, so a clean one clears it again.
+          record.promptWarning = read.warning;
+          const final = record.maxFires !== undefined && record.fires + 1 >= record.maxFires;
+          record.fires += 1;
+          record.lastFireAt = at;
+          // A fire is the loop's own transition, so the panel's sort key follows it
+          // even when the resulting turn records no tool calls (ADR-0010).
+          record.updatedAt = at;
+          fires.push({
+            task: record,
+            at,
+            fire: record.fires,
+            session,
+            final,
+            // What the gate command found travels with the wake, so the turn starts
+            // knowing it instead of spending a call to look again (ADR-0035).
+            prompt: withGuardContext(read.text, verdict.context),
+          });
+          changed = true;
+          this.advanceSchedule(record, recurrence, at);
+        }
+      }
+
       if (changed) await this.sessions.persist(session);
     }
 
@@ -1127,26 +1240,15 @@ export class LoopTasks {
   }
 
   /**
-   * Why the gate keeps this fire from waking the model, or `undefined` when it may
-   * fire (ADR-0033). It fails closed: a gate that cannot answer — the path is not
-   * there, a permission error, a component of the path is a file — refuses, because a
-   * loop that wakes *because* its gate broke is worse than one that stayed asleep
-   * while nobody was watching.
-   *
-   * A missing path is the ordinary refusal and says so in its own words; a genuine
-   * read error keeps its message, since that is the one worth acting on.
+   * What the gate says about this fire: a refusal, or a pass that may carry what the
+   * command printed (ADR-0035). The decision itself lives in `guard.ts`; this only
+   * hands it the session the command runs in.
    */
-  private async guardRefusal(loop: PromptLoopTask): Promise<string | undefined> {
-    const guard = loop.guard;
-    if (guard === undefined) return undefined;
-    try {
-      await stat(guard.path);
-      return undefined;
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
-      if (code === "ENOENT") return `${guard.path} does not exist`;
-      return `could not read ${guard.path}: ${error instanceof Error ? error.message : String(error)}`;
-    }
+  private async gateVerdict(
+    session: OwnedTaskSession,
+    loop: PromptLoopTask,
+  ): Promise<GuardVerdict> {
+    return evaluateGuard(loop, { directory: session.directory, supervise: this.supervise });
   }
 
   /**
