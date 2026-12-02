@@ -37,6 +37,7 @@ import {
   evaluateGuard,
   type GuardSupervise,
   type GuardVerdict,
+  removeGuardOutput,
   withGuardContext,
 } from "./guard.js";
 import type { TurnOutcome } from "./iteration.js";
@@ -978,6 +979,8 @@ export class LoopTasks {
     // The prompt file belongs to the loop: without the record it is a file nobody
     // can address, so deleting the loop deletes it too (ADR-0024).
     if (task.kind === "prompt-loop") await removePromptText(session.directory, task.id);
+    // A guard log is the same kind of leftover, for a loop that had a command gate.
+    await removeGuardOutput(session.directory, task.id);
     await this.onCancel?.(task.id);
     return view;
   }

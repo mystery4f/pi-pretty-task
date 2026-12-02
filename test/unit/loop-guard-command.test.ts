@@ -6,7 +6,8 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
-import { writeFile } from "node:fs/promises";
+import { access, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 import { sessionTaskDirectory } from "../../src/tasks/base/runtime-state.js";
@@ -209,5 +210,28 @@ describe("a command gate", () => {
     ).rejects.toThrow(/Invalid guard notifyExitCodes/);
 
     expect(gate.runs).toHaveLength(0);
+  });
+
+  it("deletes the guard log with the loop", async () => {
+    const gate = gateKeeper(async () => exited(0));
+    const task = await setup(gate.supervise);
+    const created = await task.loops.create({
+      ...task.scope,
+      schedule: "10m",
+      prompt: "go",
+      guard: { command: "check.sh", notifyExitCodes: [1] },
+    });
+
+    task.advance(600_000);
+    await task.loops.pump(task.now);
+
+    const log = join(
+      sessionTaskDirectory(task.directory.path, "session-1"),
+      `${created.task.id}.guard.log`,
+    );
+    await expect(access(log)).resolves.toBeUndefined();
+
+    await task.loops.delete(task.scope, created.task.id);
+    await expect(access(log)).rejects.toThrow();
   });
 });

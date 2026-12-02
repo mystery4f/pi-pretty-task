@@ -11,7 +11,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
-import { mkdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
 import { readOutputTail } from "../base/output.js";
@@ -207,4 +207,9 @@ export function withGuardContext(prompt: string, context: string | undefined): s
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** Drop a loop's guard log with the loop: a gate nobody can address leaves no file. */
+export async function removeGuardOutput(directory: string, loopId: string): Promise<void> {
+  await rm(loopGuardOutputPath(directory, loopId), { force: true });
 }
