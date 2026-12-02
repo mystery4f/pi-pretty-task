@@ -72,8 +72,9 @@ const CreateParameters = Type.Object({
   ),
   wakeOnFailure: Type.Optional(
     Type.Boolean({
+      default: true,
       description:
-        "Send a notice into this session when a fire fails (exit code, duration, last output lines); a healthy fire stays silent. Defaults to true.",
+        "Send a notice into this session when a fire fails (exit code, duration, last output lines); a healthy fire stays silent.",
     }),
   ),
   name: Type.Optional(

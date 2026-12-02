@@ -120,7 +120,7 @@ pretty_task_loop_delete — remove
 pretty_task_loop_fire — run one fire now
 - Run a command loop ahead of its slot. Only a command loop can be fired by hand.
 
-Across the two families: one task carries one wake channel. A task a turn started is read by a turn; a task a loop started is read by that loop.
+Across the two families: one task carries one wake channel. A task a turn started is read by a turn; a task a loop started is read by that loop. An argument equal to its schema default is left out, not repeated.
 ```
 <!-- usage-spec:end -->
 
