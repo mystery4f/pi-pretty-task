@@ -23,12 +23,12 @@ import { ProcessTasks } from "../../src/tasks/process/process-tasks.js";
 import { processTaskTools } from "../../src/tasks/process/tools.js";
 
 /**
- * Every tool schema plus the injected spec, in characters. Measured at 15,489 on
- * 2026-12-01 — of which 13,053 is the tool text, down from 16,204 before the
- * trimming pass — so the ceiling sits just above it and a new sentence has to
- * come out of an old one.
+ * Every tool schema plus the injected spec, in characters. Measured at 15,638 on
+ * 2026-12-02, after each default moved out of a description and into its schema
+ * (#58); of that, 13,135 is the tool text. The ceiling sits just above the total,
+ * so a new sentence has to come out of an old one.
  */
-const PROMPT_TEXT_LIMIT = 15_600;
+const PROMPT_TEXT_LIMIT = 15_700;
 
 /** A sentence this long is a rule, not a label; shorter ones are names and units. */
 const SENTENCE_MIN = 40;

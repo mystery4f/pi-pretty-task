@@ -13,6 +13,9 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { DEFAULT_SEARCH_MATCHES } from "../../src/tasks/base/search.js";
+import { DEFAULT_FOLLOW_SECONDS, DEFAULT_WAIT_SECONDS } from "../../src/tasks/process/limits.js";
+import { DEFAULT_LOG_LINES } from "../../src/tasks/process/tools.js";
 import { createHarness } from "../support/extension-harness.js";
 import { makeTempDir } from "../support/processes.js";
 
@@ -79,6 +82,60 @@ describe("the registered tool names", () => {
         // it is not already prefixed: a letter, digit or `_` before it makes it
         // part of the longer, registered spelling.
         expect(description).not.toMatch(new RegExp(`(?<![\\w])${old}(?![\\w])`, "u"));
+      }
+    }
+  });
+});
+
+/**
+ * The default each parameter means when the model leaves it out (#58). The schema
+ * carries it so the model can omit the argument; the code still picks it when the
+ * argument is absent. Both halves are asserted, so neither drifts from the other:
+ * a changed constant fails here, and a description that restates the value fails
+ * the second case.
+ */
+const DECLARED_DEFAULTS: ReadonlyArray<readonly [string, string, unknown]> = [
+  ["pretty_task_bg_run", "shell", "default"],
+  ["pretty_task_bg_logs", "lines", DEFAULT_LOG_LINES],
+  ["pretty_task_bg_logs", "timeoutSeconds", DEFAULT_FOLLOW_SECONDS],
+  ["pretty_task_bg_wait", "mode", "all"],
+  ["pretty_task_bg_wait", "timeoutSeconds", DEFAULT_WAIT_SECONDS],
+  ["pretty_task_bg_grep", "ignoreCase", true],
+  ["pretty_task_bg_grep", "maxMatches", DEFAULT_SEARCH_MATCHES],
+  ["pretty_task_loop_create", "wakeOnFailure", true],
+];
+
+type PropertySchema = Record<string, unknown>;
+
+/** One registered tool's `properties`, or an empty map when it declares none. */
+function propertiesOf(harness: Awaited<ReturnType<typeof loadHarness>>, tool: string) {
+  const schema = harness.toolParameters(tool);
+  const properties = schema.properties;
+  return (properties ?? {}) as Record<string, PropertySchema>;
+}
+
+describe("the declared schema defaults", () => {
+  it("declares each default whose value the code picks when the argument is absent", async () => {
+    const harness = await loadHarness();
+
+    for (const [tool, parameter, expected] of DECLARED_DEFAULTS) {
+      const property = propertiesOf(harness, tool)[parameter];
+      expect(property, `${tool}.${parameter} is not a registered parameter`).toBeDefined();
+      expect(property?.default, `${tool}.${parameter} default`).toEqual(expected);
+    }
+  });
+
+  it("never restates a declared default in the parameter's description", async () => {
+    const harness = await loadHarness();
+
+    for (const tool of harness.toolNames) {
+      for (const [parameter, property] of Object.entries(propertiesOf(harness, tool))) {
+        if (property.default === undefined) continue;
+        const description = property.description;
+        if (typeof description !== "string") continue;
+        expect(description, `${tool}.${parameter} restates its default`).not.toContain(
+          "Defaults to",
+        );
       }
     }
   });

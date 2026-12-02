@@ -34,6 +34,8 @@ import type {
 
 import { detachedNotice } from "./foreground.js";
 import {
+  DEFAULT_FOLLOW_SECONDS,
+  DEFAULT_WAIT_SECONDS,
   MAX_FOLLOW_SECONDS,
   MAX_WAIT_SECONDS,
   parseFollowSeconds,
@@ -90,6 +92,7 @@ const RunParameters = Type.Object({
     Type.Union(
       [Type.Literal("default"), Type.Literal("cmd"), Type.Literal("bash"), Type.Literal("sh")],
       {
+        default: "default",
         description:
           "Shell for this call: `default` follows the configured shell, the others name one. Windows has `cmd` and `bash`, POSIX has `bash` and `sh`; anything else is rejected. Syntax is not translated: in cmd `&` runs the next command in turn, in bash it backgrounds the left side, so use `;` or `&&` there.",
       },
@@ -139,10 +142,12 @@ const StatusParameters = Type.Object({
   ),
 });
 
+export const DEFAULT_LOG_LINES = 50;
+
 const LogsParameters = Type.Object({
   id: Type.String({ description: "Task id to read output from." }),
   lines: Type.Optional(
-    Type.Number({ description: "How many trailing lines to return. Defaults to 50." }),
+    Type.Number({ description: "How many trailing lines to return.", default: DEFAULT_LOG_LINES }),
   ),
   full: Type.Optional(
     Type.Boolean({ description: "Return the whole output file instead of a tail." }),
@@ -157,8 +162,9 @@ const LogsParameters = Type.Object({
     Type.Number({
       minimum: 1,
       maximum: MAX_FOLLOW_SECONDS,
+      default: DEFAULT_FOLLOW_SECONDS,
       description:
-        "With `follow`, how long to wait for new bytes before answering an empty delta. Defaults to 10 seconds; the longest single read is 60.",
+        "With `follow`, how long to wait for new bytes before answering an empty delta; the longest single read is 60.",
     }),
   ),
 });
@@ -183,16 +189,18 @@ const WaitParameters = Type.Object({
   ),
   mode: Type.Optional(
     Type.Union([Type.Literal("all"), Type.Literal("any")], {
+      default: "all",
       description:
-        "With `ids`, whether to wait until `all` tasks end (default) or return as soon as `any` one task ends.",
+        "With `ids`, wait until `all` tasks end, or return as soon as `any` one task ends.",
     }),
   ),
   timeoutSeconds: Type.Optional(
     Type.Number({
       minimum: 1,
       maximum: MAX_WAIT_SECONDS,
+      default: DEFAULT_WAIT_SECONDS,
       description:
-        "How long to wait before returning the still-running task. Defaults to 60 seconds and is capped at 600. A timeout is not an error.",
+        "How long to wait before returning the still-running task, capped at 600. A timeout is not an error.",
     }),
   ),
 });
@@ -205,18 +213,18 @@ const GrepParameters = Type.Object({
   }),
   ignoreCase: Type.Optional(
     Type.Boolean({
-      description:
-        "Match whatever the case. Defaults to true; pass false for an exact-case search.",
+      default: true,
+      description: "Match whatever the case. Pass false for an exact-case search.",
     }),
   ),
   maxMatches: Type.Optional(
     Type.Number({
-      description: `How many matching lines to return at most. Defaults to ${String(DEFAULT_SEARCH_MATCHES)}, never more than ${String(MAX_SEARCH_MATCHES)}.`,
+      default: DEFAULT_SEARCH_MATCHES,
+      description: `How many matching lines to return at most, never more than ${String(MAX_SEARCH_MATCHES)}.`,
     }),
   ),
 });
 
-const DEFAULT_LOG_LINES = 50;
 const MAX_LOG_LINES = 2000;
 /**
  * `full` reads a much larger window than a tail, but still a window: the output
