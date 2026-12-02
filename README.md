@@ -179,11 +179,11 @@ Two skills ship with the package and are offered by name: `pretty-task-unattende
 | `pretty_task_bg_grep` | Matching lines of the whole output file |
 | `pretty_task_bg_wait` | Wait for one or more tasks (`ids`, `mode: "all" \| "any"`) up to 600 seconds and return the final view and output tail of each |
 | `pretty_task_bg_kill` | Stop the task and every process it started |
-| `pretty_task_loop_create` | A schedule: an interval, a cron expression, or a command that runs on it |
+| `pretty_task_loop_create` | A schedule: an interval, a cron expression, or a command that runs on it. A prompt loop also takes a `guard` — a path or a command — that decides whether its fire wakes the model |
 | `pretty_task_loop_list` | The loops, or one loop's fires and the tool calls of each iteration |
-| `pretty_task_loop_update` | Pause, resume, complete, retune the schedule, replace the prompt, rearm, or clear a raised signal |
+| `pretty_task_loop_update` | Pause, resume, complete, retune the schedule, replace the prompt, replace or drop the guard, rearm, or clear a raised signal |
 | `pretty_task_loop_fire` | Run one fire of a command loop right now, off the schedule |
-| `pretty_task_loop_delete` | Delete a loop and its prompt file |
+| `pretty_task_loop_delete` | Delete a loop, its prompt file and its guard log |
 
 Every task's child process starts with `PYTHONUNBUFFERED=1`: Python block-buffers a piped stdout, so without it a running task's log would stay empty until the process ends and `pretty_task_bg_logs` would have nothing to show. The variable sits underneath a call's own `env`, so `env: {"PYTHONUNBUFFERED": "0"}` restores Python's buffering ([ADR-0034](docs/adr/0034-child-processes-get-pythonunbuffered.md)).
 
