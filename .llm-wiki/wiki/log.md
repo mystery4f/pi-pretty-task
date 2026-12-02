@@ -1,5 +1,9 @@
 # Wiki Update Log
 
+## 2026-12-02
+
+- **observe**: {"relevance":"high","slug":"obs-2026-12-02-pi-forwards-a-tool-parameter-s-schema-default-to-the-provide","title":"pi forwards a tool parameter's schema default to the provider unchanged"}
+
 ## 2026-12-01
 
 - **observe**: {"relevance":"medium","slug":"obs-2026-12-01-pi-pretty-task-40-4-b25f512-shim","title":"pi-pretty-task #40 验收第 4 条被 b25f512 的重命名取代，不加 shim"}
