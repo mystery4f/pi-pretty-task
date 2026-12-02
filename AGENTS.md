@@ -94,7 +94,7 @@ pretty_task_bg_grep — find one line
 - Large output and all you need is whether one line, one error, is in it: search it instead of reading it.
 
 pretty_task_bg_wait — wait for an earlier task
-- The target is a task started elsewhere, never the one this call would start itself.
+- The target is a task started in an earlier turn: a task this turn just started is waited for with wait: true, not here.
 - The answer carries the output tail and, when the task has ended, its exit code.
 
 pretty_task_bg_kill — stop
