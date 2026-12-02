@@ -184,6 +184,8 @@ Two skills ship with the package and are offered by name: `pretty-task-unattende
 | `pretty_task_loop_fire` | Run one fire of a command loop right now, off the schedule |
 | `pretty_task_loop_delete` | Delete a loop and its prompt file |
 
+Every task's child process starts with `PYTHONUNBUFFERED=1`: Python block-buffers a piped stdout, so without it a running task's log would stay empty until the process ends and `pretty_task_bg_logs` would have nothing to show. The variable sits underneath a call's own `env`, so `env: {"PYTHONUNBUFFERED": "0"}` restores Python's buffering ([ADR-0034](docs/adr/0034-child-processes-get-pythonunbuffered.md)).
+
 ## Configuration
 
 Every setting resolves across four layers — `process.env` (`PI_PRETTY_TASK_*`) > `<project>/.pi/pretty-task.json` (`"settings"`) > `~/.pi/agent/pretty-task.json` (`"settings"`) > built-in defaults — and can also be inspected and edited from the `/tasks` panel by pressing `s`. A value that cannot be honoured fails the extension load with the key or file name instead of silently falling back.

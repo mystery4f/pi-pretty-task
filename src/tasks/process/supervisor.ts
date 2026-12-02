@@ -110,6 +110,29 @@ export interface StartProcessOptions {
 }
 
 /**
+ * Python block-buffers stdout when it is a pipe, so a running task's log would hold
+ * nothing until the process ends and `pretty_task_bg_logs` would have nothing to
+ * read. Line buffering costs one syscall per line and makes every run tail-able;
+ * a process that is not Python ignores the variable entirely (ADR-0034).
+ */
+const CHILD_ENV_DEFAULTS: Readonly<Record<string, string>> = { PYTHONUNBUFFERED: "1" };
+
+/**
+ * The environment a child starts with: the supervisor's own, then the defaults this
+ * plugin contributes, then the call's own variables, which always win — an empty
+ * string there blanks a variable instead of falling back to the default.
+ */
+export function childEnvironment(
+  env: NodeJS.ProcessEnv,
+  overrides: Record<string, string> | undefined,
+): NodeJS.ProcessEnv {
+  const merged: NodeJS.ProcessEnv = { ...env };
+  for (const [name, value] of Object.entries(CHILD_ENV_DEFAULTS)) {
+    merged[name] ??= value;
+  }
+  return overrides === undefined ? merged : { ...merged, ...overrides };
+}
+/**
  * Start one command and stream stdout and stderr into one output file.
  *
  * Both pipes write into the same append stream, so the file holds the two
@@ -122,7 +145,7 @@ export function startProcess(options: StartProcessOptions): RunningProcess {
   const env = options.env ?? process.env;
   // A call's variables reach the child and nowhere else: the base env still
   // decides which shell runs and which commands stop the tree.
-  const childEnv = options.envOverrides === undefined ? env : { ...env, ...options.envOverrides };
+  const childEnv = childEnvironment(env, options.envOverrides);
   // A per-call shell is resolved before anything is spawned, so a shell this platform
   // does not have rejects the call instead of leaving a task that cannot run.
   const policy = options.shellPolicy ?? resolveShellPolicy({ platform, env });
