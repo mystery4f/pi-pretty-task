@@ -63,12 +63,12 @@ export const WAIT_AFTER_RUN_NUDGE =
  * and not part of what the tool does (ADR-0032).
  */
 const TEMPLATE_BASE =
-  "Name of a command template: the project's `.pi/pretty-task.json` wins over the agent's. The template fills in `command`, `cwd` and `timeoutSeconds`; an explicit field on this call wins. An unknown name is rejected with the names that do exist.";
+  "Name of a command template: the project's `.pi/pretty-task.json` wins over the agent's; it fills `command`, `cwd` and `timeoutSeconds` unless this call names them. An unknown name is rejected with the names that do exist.";
 const RunParameters = Type.Object({
   command: Type.Optional(
     Type.String({
       description:
-        "Shell command to run in the background. Omit it to use the command from `template`; a `command` given here wins over it. It runs in the configured shell unless `shell` names another, so write it in that dialect. Output is stored as raw bytes.",
+        "Shell command to run in the background. Omit it to use the command from `template`; a `command` here wins. It runs in the configured shell unless `shell` names another, so write it in that dialect. Output is stored as raw bytes.",
     }),
   ),
   template: Type.Optional(
@@ -79,13 +79,13 @@ const RunParameters = Type.Object({
   name: Type.Optional(
     Type.String({
       description:
-        "Short purpose of the task, not its command: why it runs, in a few words the panel can show. Example: `为 CI 生成 changelog`. Optional; without it the task falls back to a label derived from the command.",
+        "Short purpose of the task, not its command: why it runs, in a few words the panel can show. Example: `为 CI 生成 changelog`. Without it the task falls back to a label derived from the command.",
     }),
   ),
   timeoutSeconds: Type.Optional(
     Type.Number({
       description:
-        "Optional runtime cap in seconds. When it passes, the task is stopped with kill reason `timeout`; without it the task runs until it ends or is stopped.",
+        "Runtime cap in seconds. When it passes the task is stopped with kill reason `timeout`; without it the task runs until it ends.",
     }),
   ),
   shell: Type.Optional(
@@ -94,39 +94,39 @@ const RunParameters = Type.Object({
       {
         default: "default",
         description:
-          "Shell for this call: `default` follows the configured shell, the others name one. Windows has `cmd` and `bash`, POSIX has `bash` and `sh`; anything else is rejected. Syntax is not translated: in cmd `&` runs the next command in turn, in bash it backgrounds the left side, so use `;` or `&&` there.",
+          "Shell for this call: `default` follows the configured shell, the others name one. Windows has `cmd` and `bash`, POSIX has `bash` and `sh`; anything else is rejected. Syntax is not translated: in cmd `&` runs the next command in turn, in bash it backgrounds the left side.",
       },
     ),
   ),
   cwd: Type.Optional(
     Type.String({
       description:
-        "Directory the command runs in. A relative path is resolved against the session's working directory; the resolved absolute path is kept in the task record and shown by the panel and pretty_task_bg_status. The directory must already exist.",
+        "Directory the command runs in. A relative path resolves against the session's working directory; the resolved absolute path is kept in the task record. The directory must already exist.",
     }),
   ),
   env: Type.Optional(
     Type.Record(Type.String(), Type.String(), {
       description:
-        "Environment variables for this command only, merged over the extension's environment for the child. An empty string blanks a variable. Neither names nor values are written to the task record or printed by any tool.",
+        "Environment variables for this command only, merged over the extension's environment for the child. An empty string blanks a variable. Neither names nor values reach the task record or any tool's output.",
     }),
   ),
   after: Type.Optional(
     Type.String({
       description:
-        "Queue this command behind a task instead of starting it now. Pass a task id to put it behind that task, or a chain id (`ch-…`) to add it to that queue, even while it runs. The step is recorded at once as `waiting` and starts only after the step ahead ended with exit 0; a step that fails leaves the ones behind it `skipped`. Only process tasks and chains can be queued behind.",
+        "Queue this command behind a task instead of starting it now. Pass a task id to put it behind that task, or a chain id (`ch-…`) to add it to that queue, even while it runs. The step is recorded as `waiting` and starts only after the step ahead ended with exit 0; a step that fails leaves the ones behind it `skipped`. Only process tasks and chains can be queued behind.",
     }),
   ),
   wait: Type.Optional(
     Type.Boolean({
       default: false,
       description:
-        "Keep this call open until the command ends, then answer with its output tail, exit code and kill reason instead of a task id. One answer, at the end: nothing streams while it waits, and the panel already shows the same output. Esc ends the wait and leaves the task running; `ctrl+shift+b` moves it to the background (`↪ moved to bg-…`, no exit code). Cannot be combined with `after`. Refused for a minute after a detach.",
+        "Keep this call open until the command ends, then answer with its output tail, exit code and kill reason instead of a task id. One answer at the end; nothing streams, and the panel shows the same output. Esc ends the wait and leaves the task running; `ctrl+shift+b` moves it to the background, with no exit code. Cannot be combined with `after`. Refused for a minute after a detach.",
     }),
   ),
   waitSeconds: Type.Optional(
     Type.Number({
       description:
-        "How long this call may wait, in seconds (1–600), with `wait: true`. Absent means no limit: the call waits for the command, Esc or `ctrl+shift+b`. Reaching the deadline ends only the wait — the task keeps running and the answer says so — unlike `timeoutSeconds`, which stops the task. Refused without `wait: true`.",
+        "How long this call may wait, in seconds (1–600), with `wait: true`. Absent means no limit: the call waits for the command, Esc or `ctrl+shift+b`. Reaching the deadline ends only the wait; the task keeps running, unlike `timeoutSeconds`, which stops it. Refused without `wait: true`.",
     }),
   ),
 });
@@ -139,7 +139,7 @@ const StatusParameters = Type.Object({
     }),
   ),
   full: Type.Optional(
-    Type.Boolean({ description: "Show the untruncated record, including the whole command." }),
+    Type.Boolean({ description: "Show the untruncated record, its command included." }),
   ),
 });
 
@@ -156,7 +156,7 @@ const LogsParameters = Type.Object({
   follow: Type.Optional(
     Type.Boolean({
       description:
-        "Return only the output appended since this task's previous follow call in this session, waiting for new bytes instead of repeating what was already shown. `lines` and `full` do not apply. The answer says when the task has finished and nothing more will arrive.",
+        "Return only the output appended since this task's previous follow call, waiting for new bytes instead of repeating what was already shown. `lines` and `full` do not apply. The answer says when the task has finished and nothing more arrives.",
     }),
   ),
   timeoutSeconds: Type.Optional(
@@ -185,7 +185,7 @@ const WaitParameters = Type.Object({
       minItems: 1,
       maxItems: MAX_WAIT_IDS,
       description:
-        'Task ids to wait for together under one shared timeout (1–20 ids); one id is ids: ["bg-123ab"].',
+        'Task ids waited on together under one shared timeout (1–20); one id is ids: ["bg-123ab"].',
     }),
   ),
   mode: Type.Optional(

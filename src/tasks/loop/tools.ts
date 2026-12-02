@@ -17,7 +17,7 @@ import type {
 import { Type } from "typebox";
 import { fireLabel, formatBytes, formatDuration } from "../base/format.js";
 import type { TaskScope } from "../base/runtime-state.js";
-import type { CmdLoopTask, FireRecord, PromptLoopTask } from "../base/task.js";
+import { type CmdLoopTask, type FireRecord, guardText, type PromptLoopTask } from "../base/task.js";
 import { iterationVerdict } from "./iteration.js";
 import {
   LoopInputError,
@@ -26,6 +26,31 @@ import {
   type LoopUpdateResult,
 } from "./loop-tasks.js";
 
+/**
+ * One gate, either shape: a path to wait for, or a command whose exit code says
+ * whether there is work (ADR-0033, ADR-0035). The store refuses both at once.
+ */
+const GuardParameters = Type.Object({
+  path: Type.Optional(
+    Type.String({
+      description: "A path that must exist for a fire to wake; never with `command`.",
+    }),
+  ),
+  command: Type.Optional(
+    Type.String({
+      description:
+        "Runs before each fire; a fire wakes the session only when it exits with one of notifyExitCodes. Never with `path`.",
+    }),
+  ),
+  notifyExitCodes: Type.Optional(
+    Type.Array(Type.Number(), {
+      description: "Exit codes that mean there is work to do, such as [1].",
+    }),
+  ),
+  timeoutSeconds: Type.Optional(
+    Type.Number({ description: "Seconds one run may take; a timeout refuses." }),
+  ),
+});
 const CreateParameters = Type.Object({
   schedule: Type.String({
     description:
@@ -34,22 +59,14 @@ const CreateParameters = Type.Object({
   prompt: Type.Optional(
     Type.String({
       description:
-        "Message sent into the session on each fire; it starts a new turn. Saved as the loop's prompt file, which every fire reads, so editing the file changes what the loop says. Give this or `command`, never both.",
+        "Message sent into the session on each fire; it starts a new turn. Saved as the loop's prompt file, which every fire reads. Give this or `command`, never both.",
     }),
   ),
-  guard: Type.Optional(
-    Type.Object(
-      { path: Type.String() },
-      {
-        description:
-          "Wake the session only while this path exists; a refused fire is recorded and wakes nobody. Only with `prompt`.",
-      },
-    ),
-  ),
+  guard: Type.Optional(GuardParameters),
   command: Type.Optional(
     Type.String({
       description:
-        "Shell command to run in the background on each fire, like pretty_task_bg_run. Give this or `prompt`, never both.",
+        "Shell command to run in the background on each fire, like pretty_task_bg_run. Never with `prompt`.",
     }),
   ),
   cwd: Type.Optional(
@@ -128,12 +145,13 @@ const UpdateParameters = Type.Object({
   prompt: Type.Optional(
     Type.String({
       description:
-        "New text for a prompt loop to send on every fire, replacing what its prompt file holds now; the text given at create time stays the seed the file falls back to. Only for a prompt loop, and the text cannot be blank. If the file cannot be written the old text stays in place and the reply says so.",
+        "New text for a prompt loop to send on every fire, replacing what its prompt file holds now; the create-time text stays the seed it falls back to. Prompt loops only; the text cannot be blank. If the file cannot be written the old text stays and the reply says so.",
     }),
   ),
   guard: Type.Optional(
-    Type.Union([Type.Object({ path: Type.String() }), Type.Literal("off")], {
-      description: "New gate for the loop, or `off` to drop it; the refusal streak starts over.",
+    Type.Union([Type.Record(Type.String(), Type.Unknown()), Type.Literal("off")], {
+      description:
+        "New gate in the shape `pretty_task_loop_create` takes — `path`, or `command` with `notifyExitCodes` — or `off` to drop it; the refusal streak starts over.",
     }),
   ),
 });
@@ -200,7 +218,7 @@ export function describeLoop(view: LoopTaskView): string {
     // with, while the file is what every fire reads (ADR-0024).
     if (view.promptFile !== undefined) lines.push(`prompt file: ${view.promptFile}`);
     if (task.promptWarning !== undefined) lines.push(`prompt warning: ${task.promptWarning}`);
-    if (task.guard !== undefined) lines.push(`guard: ${task.guard.path}`);
+    if (task.guard !== undefined) lines.push(`guard: ${guardText(task.guard)}`);
     if ((task.consecutiveRefusals ?? 0) > 0) {
       // The count alone would not say whether the gate is closed right now or was
       // thirty minutes ago, so the newest refusal travels with it (ADR-0033).
@@ -464,8 +482,8 @@ function updateHeadline(id: string, result: Awaited<ReturnType<LoopTasks["update
       return `Could not replace the prompt of loop ${id} (${name}); its prompt file still holds the previous text.`;
     case "guarded": {
       const gate = result.view.task.kind === "prompt-loop" ? result.view.task.guard : undefined;
-      const where = gate === undefined ? "" : ` on ${gate.path}`;
-      return `Gated loop ${id} (${name})${where}: a fire wakes the session only while that path exists, and a refused fire is recorded instead.`;
+      const where = gate === undefined ? "" : ` on ${guardText(gate)}`;
+      return `Gated loop ${id} (${name})${where}: a fire wakes the session only while the gate is open, and a refused fire is recorded instead.`;
     }
     case "unguarded":
       return `Removed the gate from loop ${id} (${name}); every fire wakes the session again.`;

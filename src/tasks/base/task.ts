@@ -170,13 +170,31 @@ export interface FireRecord {
 }
 
 /**
- * A cheap gate on a prompt loop's fire (ADR-0033). One shape ships — a path that
- * must exist — and the shape is the key being present rather than a `type` field,
- * the way a subscriber is recognised by `notifyExitCodes` (ADR-0018).
+ * A cheap gate on a prompt loop's fire (ADR-0033, ADR-0035). Two shapes ship — a
+ * path that must exist, and a command whose exit code decides — and the shape is
+ * the key being present rather than a `type` field, the way a subscriber is
+ * recognised by `notifyExitCodes` (ADR-0018).
  */
-export interface LoopGuard {
+export type LoopGuard = PathGuard | GuardCommand;
+
+/** The gate that waits for a file or directory to appear (ADR-0033). */
+export interface PathGuard {
   /** The path that must exist; absolute, a relative one having been resolved at create. */
   readonly path: string;
+}
+
+/**
+ * The gate that asks the system instead of the file system (ADR-0035): a fire
+ * wakes the model only when the command exits with one of `notifyExitCodes`.
+ * Its output is a file, not a task: the gate is not a unit of work.
+ */
+export interface GuardCommand {
+  /** Shell command run in the session directory before the fire may wake the model. */
+  readonly command: string;
+  /** Exit codes that mean "there is something to do"; any other code refuses the fire. */
+  readonly notifyExitCodes: readonly number[];
+  /** Hard cap on one run; absent means the plugin's default. */
+  readonly timeoutSeconds?: number;
 }
 
 /** Why one due fire of a guarded prompt loop did not wake the model (ADR-0033). */
@@ -185,6 +203,11 @@ export interface GuardRefusal {
   readonly at: number;
   /** What the gate said: the path that is missing, or the error that hid it. */
   readonly reason: string;
+}
+
+/** One line naming a gate's condition, for a panel fact and a tool reply alike (ADR-0035). */
+export function guardText(guard: LoopGuard): string {
+  return "path" in guard ? guard.path : `command ${guard.command}`;
 }
 
 /**

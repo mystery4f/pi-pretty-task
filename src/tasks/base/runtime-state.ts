@@ -65,3 +65,12 @@ export function processOutputPath(directory: string, taskId: string): string {
 export function loopPromptPath(directory: string, loopId: string): string {
   return join(directory, `${safeSegment(loopId)}.prompt.md`);
 }
+
+/**
+ * Output file of one loop's guard command (ADR-0035): rewritten on every run, so
+ * it always holds the most recent answer the gate gave, and never a task's file —
+ * a gate is not a unit of work and has no id to look up.
+ */
+export function loopGuardOutputPath(directory: string, loopId: string): string {
+  return join(directory, `${safeSegment(loopId)}.guard.log`);
+}
