@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-02T04:36:39.337Z",
+  "last_updated": "2026-12-02T07:14:08.864Z",
   "pages": {
     "sources/adr-dated-status-and-index-guard": {
       "type": "source",
@@ -568,6 +568,24 @@
       "source_context": "Closing out issue #40 and explaining acceptance line 4 to the user",
       "created": "2026-12-01",
       "updated": "2026-12-01"
+    },
+    "sources/obs-2026-12-02-generating-defaults-to-x-into-tool-descriptions-costs-more-t": {
+      "type": "source",
+      "title": "Observation: Generating \"Defaults to X\" into tool descriptions costs more than it saves",
+      "tags": [
+        "tool-text",
+        "prompt-cache",
+        "cost",
+        "tradeoff",
+        "schema-default"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-12-02-generating-defaults-to-x-into-tool-descriptions-costs-more-t",
+      "relevance": "high",
+      "observed_at": "2026-12-02T07:14:08.846Z",
+      "source_context": "pi-pretty-task #58 后续讨论：如何让模型不写默认值",
+      "created": "2026-12-02",
+      "updated": "2026-12-02"
     },
     "sources/obs-2026-12-02-pi-forwards-a-tool-parameter-s-schema-default-to-the-provide": {
       "type": "source",
