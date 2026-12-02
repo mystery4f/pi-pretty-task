@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- **observe**: {"relevance":"medium","slug":"obs-2026-12-02-node-stdout-python-c-ruby","title":"Node 不缓冲 stdout，块缓冲只有 Python/C/Ruby 这类运行时"}
 - **observe**: {"relevance":"high","slug":"obs-2026-12-02-generating-defaults-to-x-into-tool-descriptions-costs-more-t","title":"Generating \"Defaults to X\" into tool descriptions costs more than it saves"}
 - **observe**: {"relevance":"high","slug":"obs-2026-12-02-pi-forwards-a-tool-parameter-s-schema-default-to-the-provide","title":"pi forwards a tool parameter's schema default to the provider unchanged"}
 

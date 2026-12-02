@@ -206,3 +206,6 @@
 ## [2026-12-02T07:14:08.848Z] observe
 - slug: "obs-2026-12-02-generating-defaults-to-x-into-tool-descriptions-costs-more-t", title: "Generating \"Defaults to X\" into tool descriptions costs more than it saves", relevance: "high"
 
+## [2026-12-02T09:21:15.511Z] observe
+- slug: "obs-2026-12-02-node-stdout-python-c-ruby", title: "Node 不缓冲 stdout，块缓冲只有 Python/C/Ruby 这类运行时", relevance: "medium"
+

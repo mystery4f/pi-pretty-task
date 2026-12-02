@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-02T07:14:08.864Z",
+  "last_updated": "2026-12-02T09:21:15.528Z",
   "pages": {
     "sources/adr-dated-status-and-index-guard": {
       "type": "source",
@@ -584,6 +584,24 @@
       "relevance": "high",
       "observed_at": "2026-12-02T07:14:08.846Z",
       "source_context": "pi-pretty-task #58 后续讨论：如何让模型不写默认值",
+      "created": "2026-12-02",
+      "updated": "2026-12-02"
+    },
+    "sources/obs-2026-12-02-node-stdout-python-c-ruby": {
+      "type": "source",
+      "title": "Observation: Node 不缓冲 stdout，块缓冲只有 Python/C/Ruby 这类运行时",
+      "tags": [
+        "pi-pretty-task",
+        "buffering",
+        "node",
+        "python",
+        "adr-0034"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-12-02-node-stdout-python-c-ruby",
+      "relevance": "medium",
+      "observed_at": "2026-12-02T09:21:15.507Z",
+      "source_context": "验证 ADR-0034（子进程默认 PYTHONUNBUFFERED=1）后的跨语言缓冲对照",
       "created": "2026-12-02",
       "updated": "2026-12-02"
     },

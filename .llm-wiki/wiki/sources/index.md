@@ -40,6 +40,7 @@
 - [Observation: pi-pretty-task 全量测试在负载下抖动：进程树终止家族假失败](obs-2026-11-30-pi-pretty-task.md)
 - [Observation: pi-pretty-task #40 验收第 4 条被 b25f512 的重命名取代，不加 shim](obs-2026-12-01-pi-pretty-task-40-4-b25f512-shim.md)
 - [Observation: Generating "Defaults to X" into tool descriptions costs more than it saves](obs-2026-12-02-generating-defaults-to-x-into-tool-descriptions-costs-more-t.md)
+- [Observation: Node 不缓冲 stdout，块缓冲只有 Python/C/Ruby 这类运行时](obs-2026-12-02-node-stdout-python-c-ruby.md)
 - [Observation: pi forwards a tool parameter's schema default to the provider unchanged](obs-2026-12-02-pi-forwards-a-tool-parameter-s-schema-default-to-the-provide.md)
 - [Diagnosing a pi extension that is installed but not loaded](pi-extension-not-loaded-diagnosis-load-check.md)
 - [pi 扩展实例失效后的 sendMessage 抛出会杀死进程](pi-extension-stale-instance-unhandled-rejection.md)

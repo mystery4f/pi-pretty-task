@@ -42,6 +42,7 @@
 - [[sources/obs-2026-11-30-pi-pretty-task]] — Observation: pi-pretty-task 全量测试在负载下抖动：进程树终止家族假失败 *(created: 2026-11-30)*
 - [[sources/obs-2026-12-01-pi-pretty-task-40-4-b25f512-shim]] — Observation: pi-pretty-task #40 验收第 4 条被 b25f512 的重命名取代，不加 shim *(created: 2026-12-01)*
 - [[sources/obs-2026-12-02-generating-defaults-to-x-into-tool-descriptions-costs-more-t]] — Observation: Generating "Defaults to X" into tool descriptions costs more than it saves *(created: 2026-12-02)*
+- [[sources/obs-2026-12-02-node-stdout-python-c-ruby]] — Observation: Node 不缓冲 stdout，块缓冲只有 Python/C/Ruby 这类运行时 *(created: 2026-12-02)*
 - [[sources/obs-2026-12-02-pi-forwards-a-tool-parameter-s-schema-default-to-the-provide]] — Observation: pi forwards a tool parameter's schema default to the provider unchanged *(created: 2026-12-02)*
 - [[sources/pi-extension-not-loaded-diagnosis-load-check]] — Diagnosing a pi extension that is installed but not loaded *(created: 2026-11-29)*
 - [[sources/pi-extension-stale-instance-unhandled-rejection]] — pi 扩展实例失效后的 sendMessage 抛出会杀死进程 *(created: 2026-11-24)*
@@ -77,4 +78,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-02T07:14:08.864Z* | *Total pages: 68*
+*Last updated: 2026-12-02T09:21:15.528Z* | *Total pages: 69*
