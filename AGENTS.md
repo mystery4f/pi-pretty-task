@@ -145,6 +145,8 @@ Personal/GitHub repository: Conventional Commits in English, author `mystery4f <
 
 Version follows the change, not the mood: a capability a user has to learn about bumps the minor (`1.3.0` → `1.4.0`); everything else — a small feature included — bumps the patch (`1.3.0` → `1.3.1`). One bump per release, in `package.json` and `package-lock.json`, before the Release is created — the publish workflow refuses a tag that disagrees with the manifest.
 
+Prose is not a release. A change that touches only `docs/`, `.llm-wiki/` or `AGENTS.md` — an ADR rewritten, an index row corrected — merges without a version bump and without a Release; the next real release carries it, because the manifest records what a user installed, not how much prose moved. `README.md` stays the one exception: it describes a capability a user runs, so it is released with the capability it names rather than left on `main` undescribed by any tag.
+
 ## Agent skills
 
 ### Issue tracker
