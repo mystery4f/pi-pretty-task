@@ -1,0 +1,10 @@
+{
+  "id": "SRC-2026-12-03-002",
+  "captured": "2026-12-03",
+  "packet_version": "1.0",
+  "title": "channels.tools",
+  "url": "https://raw.githubusercontent.com/subaud-tools/pi-extensions/HEAD/packages/channels.tools/README.md",
+  "format": "web",
+  "extractor": "markitdown",
+  "extraction_status": "success"
+}

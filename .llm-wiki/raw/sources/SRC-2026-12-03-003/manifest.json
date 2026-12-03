@@ -1,0 +1,10 @@
+{
+  "id": "SRC-2026-12-03-003",
+  "captured": "2026-12-03",
+  "packet_version": "1.0",
+  "title": "Optional flags: --goal, --success-criteria, --failure-criteria,",
+  "url": "https://raw.githubusercontent.com/bramburn/pi-loop/HEAD/README.md",
+  "format": "web",
+  "extractor": "markitdown",
+  "extraction_status": "success"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "SRC-2026-12-03-004",
+  "captured": "2026-12-03",
+  "packet_version": "1.0",
+  "title": "Pi MCP Events",
+  "url": "https://raw.githubusercontent.com/mikekelly/pi-mcp-events/HEAD/README.md",
+  "format": "web",
+  "extractor": "markitdown",
+  "extraction_status": "success"
+}

@@ -63,6 +63,15 @@
 - [[sources/session-record-not-source-is-the-evidence]] — What the model saw is in the session record, not the source *(created: 2026-11-27)*
 - [[sources/settings-view-env-warning-truncated-at-106]] — pi-pretty-task settings view env warning truncated at 106 columns *(created: 2026-11-28)*
 - [[sources/slow-suite-timings-not-workers]] — 慢测试先治写死的时长，再谈并行度 *(created: 2026-11-15)*
+- [[sources/SRC-2026-12-03-001]] — pi-ghwebhook *(created: unknown)*
+- [[sources/SRC-2026-12-03-002]] — channels.tools *(created: unknown)*
+- [[sources/SRC-2026-12-03-003]] — Optional flags: --goal, --success-criteria, --failure-criteria, *(created: unknown)*
+- [[sources/SRC-2026-12-03-004]] — Pi MCP Events *(created: unknown)*
+- [[sources/SRC-2026-12-03-005]] — Wakeshift connectors *(created: unknown)*
+- [[sources/SRC-2026-12-03-006]] — omp-monitors *(created: unknown)*
+- [[sources/SRC-2026-12-03-007]] — pi-process-monitor *(created: unknown)*
+- [[sources/SRC-2026-12-03-008]] — pi-wake *(created: unknown)*
+- [[sources/SRC-2026-12-03-009]] — pi-schedule-prompt *(created: unknown)*
 - [[sources/subagent-structured-verdict-path]] — Subagent structured verdicts live in structured-output/output.json, not the artifact md *(created: 2026-11-25)*
 - [[sources/taskkill-own-timeout-caused-tree-survived-flake]] — 测试抖动根因：taskkill 自身 5 秒超时 *(created: 2026-11-30)*
 - [[sources/tool-choice-guidance-belongs-in-promptguidelines]] — Tool-choice guidance ships as promptGuidelines, not config *(created: 2026-11-28)*
@@ -81,4 +90,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-03T08:16:43.415Z* | *Total pages: 72*
+*Last updated: 2026-12-03T08:36:31.172Z* | *Total pages: 81*

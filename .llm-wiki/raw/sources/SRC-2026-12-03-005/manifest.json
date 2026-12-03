@@ -1,0 +1,10 @@
+{
+  "id": "SRC-2026-12-03-005",
+  "captured": "2026-12-03",
+  "packet_version": "1.0",
+  "title": "Wakeshift connectors",
+  "url": "https://raw.githubusercontent.com/wakeshift/connectors/HEAD/README.md",
+  "format": "web",
+  "extractor": "markitdown",
+  "extraction_status": "success"
+}

@@ -1,4 +1,13 @@
 {
+  "sources/SRC-2026-12-03-001": [],
+  "sources/SRC-2026-12-03-002": [],
+  "sources/SRC-2026-12-03-003": [],
+  "sources/SRC-2026-12-03-004": [],
+  "sources/SRC-2026-12-03-005": [],
+  "sources/SRC-2026-12-03-006": [],
+  "sources/SRC-2026-12-03-007": [],
+  "sources/SRC-2026-12-03-008": [],
+  "sources/SRC-2026-12-03-009": [],
   "sources/adr-dated-status-and-index-guard": [],
   "sources/await-state-not-bytes-in-process-tests": [
     "syntheses/verify-red-tests-handoff"

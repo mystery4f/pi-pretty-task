@@ -218,3 +218,33 @@
 ## [2026-12-03T04:09:55.296Z] observe
 - slug: "obs-2026-12-03-60-loop-eventlooptask", title: "#60 设计定稿：事件 loop 是第三子类 EventLoopTask", relevance: "high"
 
+## [2026-12-03T08:30:50.615Z] capture
+- source_id: "SRC-2026-12-03-001", url: "https://github.com/xifan2333/pi-ghwebhook", format: "web"
+
+## [2026-12-03T08:33:24.466Z] capture
+- source_id: "SRC-2026-12-03-001", url: "https://raw.githubusercontent.com/xifan2333/pi-ghwebhook/HEAD/README.md", format: "web"
+
+## [2026-12-03T08:33:46.093Z] capture
+- source_id: "SRC-2026-12-03-002", url: "https://raw.githubusercontent.com/subaud-tools/pi-extensions/HEAD/packages/channels.tools/README.md", format: "web"
+
+## [2026-12-03T08:34:46.973Z] capture
+- source_id: "SRC-2026-12-03-003", url: "https://raw.githubusercontent.com/bramburn/pi-loop/HEAD/README.md", format: "web"
+
+## [2026-12-03T08:35:06.230Z] capture
+- source_id: "SRC-2026-12-03-004", url: "https://raw.githubusercontent.com/mikekelly/pi-mcp-events/HEAD/README.md", format: "web"
+
+## [2026-12-03T08:35:25.021Z] capture
+- source_id: "SRC-2026-12-03-005", url: "https://raw.githubusercontent.com/wakeshift/connectors/HEAD/README.md", format: "web"
+
+## [2026-12-03T08:35:43.476Z] capture
+- source_id: "SRC-2026-12-03-006", url: "https://raw.githubusercontent.com/Petyok/omp-monitors/HEAD/README.md", format: "web"
+
+## [2026-12-03T08:36:01.313Z] capture
+- source_id: "SRC-2026-12-03-007", url: "https://raw.githubusercontent.com/Fornace/pi-process-monitor/HEAD/README.md", format: "web"
+
+## [2026-12-03T08:36:26.156Z] capture
+- source_id: "SRC-2026-12-03-008", url: "https://raw.githubusercontent.com/yxlimo/pi-wake/HEAD/README.md", format: "web"
+
+## [2026-12-03T08:36:31.136Z] capture
+- source_id: "SRC-2026-12-03-009", url: "https://raw.githubusercontent.com/tintinweb/pi-schedule-prompt/HEAD/README.md", format: "web"
+

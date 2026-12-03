@@ -1,0 +1,10 @@
+{
+  "id": "SRC-2026-12-03-006",
+  "captured": "2026-12-03",
+  "packet_version": "1.0",
+  "title": "omp-monitors",
+  "url": "https://raw.githubusercontent.com/Petyok/omp-monitors/HEAD/README.md",
+  "format": "web",
+  "extractor": "markitdown",
+  "extraction_status": "success"
+}

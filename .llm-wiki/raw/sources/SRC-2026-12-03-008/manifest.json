@@ -1,0 +1,10 @@
+{
+  "id": "SRC-2026-12-03-008",
+  "captured": "2026-12-03",
+  "packet_version": "1.0",
+  "title": "pi-wake",
+  "url": "https://raw.githubusercontent.com/yxlimo/pi-wake/HEAD/README.md",
+  "format": "web",
+  "extractor": "markitdown",
+  "extraction_status": "success"
+}

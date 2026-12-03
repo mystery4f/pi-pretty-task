@@ -1,0 +1,10 @@
+{
+  "id": "SRC-2026-12-03-007",
+  "captured": "2026-12-03",
+  "packet_version": "1.0",
+  "title": "pi-process-monitor",
+  "url": "https://raw.githubusercontent.com/Fornace/pi-process-monitor/HEAD/README.md",
+  "format": "web",
+  "extractor": "markitdown",
+  "extraction_status": "success"
+}

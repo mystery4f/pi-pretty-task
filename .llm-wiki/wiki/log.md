@@ -2,6 +2,16 @@
 
 ## 2026-12-03
 
+- **capture**: {"format":"web","source_id":"SRC-2026-12-03-009","url":"https://raw.githubusercontent.com/tintinweb/pi-schedule-prompt/HEAD/README.md"}
+- **capture**: {"format":"web","source_id":"SRC-2026-12-03-008","url":"https://raw.githubusercontent.com/yxlimo/pi-wake/HEAD/README.md"}
+- **capture**: {"format":"web","source_id":"SRC-2026-12-03-007","url":"https://raw.githubusercontent.com/Fornace/pi-process-monitor/HEAD/README.md"}
+- **capture**: {"format":"web","source_id":"SRC-2026-12-03-006","url":"https://raw.githubusercontent.com/Petyok/omp-monitors/HEAD/README.md"}
+- **capture**: {"format":"web","source_id":"SRC-2026-12-03-005","url":"https://raw.githubusercontent.com/wakeshift/connectors/HEAD/README.md"}
+- **capture**: {"format":"web","source_id":"SRC-2026-12-03-004","url":"https://raw.githubusercontent.com/mikekelly/pi-mcp-events/HEAD/README.md"}
+- **capture**: {"format":"web","source_id":"SRC-2026-12-03-003","url":"https://raw.githubusercontent.com/bramburn/pi-loop/HEAD/README.md"}
+- **capture**: {"format":"web","source_id":"SRC-2026-12-03-002","url":"https://raw.githubusercontent.com/subaud-tools/pi-extensions/HEAD/packages/channels.tools/README.md"}
+- **capture**: {"format":"web","source_id":"SRC-2026-12-03-001","url":"https://raw.githubusercontent.com/xifan2333/pi-ghwebhook/HEAD/README.md"}
+- **capture**: {"format":"web","source_id":"SRC-2026-12-03-001","url":"https://github.com/xifan2333/pi-ghwebhook"}
 - **observe**: {"relevance":"high","slug":"obs-2026-12-03-60-loop-eventlooptask","title":"#60 设计定稿：事件 loop 是第三子类 EventLoopTask"}
 - **retro**: {"category":"design","slug":"loop-guard-cannot-replace-event-trigger","title":"命令闸不能取代外部事件触发"}
 - **observe**: {"relevance":"high","slug":"obs-2026-12-03-60-loop","title":"#60 候选形状：信号文件加目录监视武装已有 loop"}

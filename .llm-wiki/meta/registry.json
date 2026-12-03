@@ -1,7 +1,88 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-03T08:16:43.415Z",
+  "last_updated": "2026-12-03T08:36:31.172Z",
   "pages": {
+    "sources/SRC-2026-12-03-001": {
+      "type": "source",
+      "title": "pi-ghwebhook",
+      "status": "skeleton",
+      "raw_path": "raw/sources/SRC-2026-12-03-001/extracted.md",
+      "source_id": "SRC-2026-12-03-001",
+      "format": "web",
+      "captured": "2026-12-03"
+    },
+    "sources/SRC-2026-12-03-002": {
+      "type": "source",
+      "title": "channels.tools",
+      "status": "skeleton",
+      "raw_path": "raw/sources/SRC-2026-12-03-002/extracted.md",
+      "source_id": "SRC-2026-12-03-002",
+      "format": "web",
+      "captured": "2026-12-03"
+    },
+    "sources/SRC-2026-12-03-003": {
+      "type": "source",
+      "title": "Optional flags: --goal, --success-criteria, --failure-criteria,",
+      "status": "skeleton",
+      "raw_path": "raw/sources/SRC-2026-12-03-003/extracted.md",
+      "source_id": "SRC-2026-12-03-003",
+      "format": "web",
+      "captured": "2026-12-03"
+    },
+    "sources/SRC-2026-12-03-004": {
+      "type": "source",
+      "title": "Pi MCP Events",
+      "status": "skeleton",
+      "raw_path": "raw/sources/SRC-2026-12-03-004/extracted.md",
+      "source_id": "SRC-2026-12-03-004",
+      "format": "web",
+      "captured": "2026-12-03"
+    },
+    "sources/SRC-2026-12-03-005": {
+      "type": "source",
+      "title": "Wakeshift connectors",
+      "status": "skeleton",
+      "raw_path": "raw/sources/SRC-2026-12-03-005/extracted.md",
+      "source_id": "SRC-2026-12-03-005",
+      "format": "web",
+      "captured": "2026-12-03"
+    },
+    "sources/SRC-2026-12-03-006": {
+      "type": "source",
+      "title": "omp-monitors",
+      "status": "skeleton",
+      "raw_path": "raw/sources/SRC-2026-12-03-006/extracted.md",
+      "source_id": "SRC-2026-12-03-006",
+      "format": "web",
+      "captured": "2026-12-03"
+    },
+    "sources/SRC-2026-12-03-007": {
+      "type": "source",
+      "title": "pi-process-monitor",
+      "status": "skeleton",
+      "raw_path": "raw/sources/SRC-2026-12-03-007/extracted.md",
+      "source_id": "SRC-2026-12-03-007",
+      "format": "web",
+      "captured": "2026-12-03"
+    },
+    "sources/SRC-2026-12-03-008": {
+      "type": "source",
+      "title": "pi-wake",
+      "status": "skeleton",
+      "raw_path": "raw/sources/SRC-2026-12-03-008/extracted.md",
+      "source_id": "SRC-2026-12-03-008",
+      "format": "web",
+      "captured": "2026-12-03"
+    },
+    "sources/SRC-2026-12-03-009": {
+      "type": "source",
+      "title": "pi-schedule-prompt",
+      "status": "skeleton",
+      "raw_path": "raw/sources/SRC-2026-12-03-009/extracted.md",
+      "source_id": "SRC-2026-12-03-009",
+      "format": "web",
+      "captured": "2026-12-03"
+    },
     "sources/adr-dated-status-and-index-guard": {
       "type": "source",
       "title": "An undated ADR cannot be checked for staleness",

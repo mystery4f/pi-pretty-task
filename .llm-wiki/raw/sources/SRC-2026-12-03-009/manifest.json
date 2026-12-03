@@ -1,0 +1,10 @@
+{
+  "id": "SRC-2026-12-03-009",
+  "captured": "2026-12-03",
+  "packet_version": "1.0",
+  "title": "pi-schedule-prompt",
+  "url": "https://raw.githubusercontent.com/tintinweb/pi-schedule-prompt/HEAD/README.md",
+  "format": "web",
+  "extractor": "markitdown",
+  "extraction_status": "success"
+}
