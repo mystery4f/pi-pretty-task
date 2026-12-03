@@ -629,8 +629,10 @@ describe("pretty_task_bg_wait", () => {
       dir.path,
       "long-wait.js",
       [
+        // No process.exit here: a pipe write is asynchronous, so exiting at once
+        // can drop the tail still queued (measured: 250 lines arrived as 1.5 KiB on
+        // ubuntu-latest). Letting the event loop empty flushes every line first.
         "for (let i = 1; i <= 250; i += 1) process.stdout.write('line-' + String(i) + '\\n');",
-        "process.exit(0);",
         "",
       ].join("\n"),
     );
