@@ -215,3 +215,6 @@
 ## [2026-12-03T03:22:00.199Z] retro
 - slug: "loop-guard-cannot-replace-event-trigger", title: "命令闸不能取代外部事件触发", category: "design"
 
+## [2026-12-03T04:09:55.296Z] observe
+- slug: "obs-2026-12-03-60-loop-eventlooptask", title: "#60 设计定稿：事件 loop 是第三子类 EventLoopTask", relevance: "high"
+

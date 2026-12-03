@@ -46,6 +46,7 @@
 - [[sources/obs-2026-12-02-node-stdout-python-c-ruby]] — Observation: Node 不缓冲 stdout，块缓冲只有 Python/C/Ruby 这类运行时 *(created: 2026-12-02)*
 - [[sources/obs-2026-12-02-pi-forwards-a-tool-parameter-s-schema-default-to-the-provide]] — Observation: pi forwards a tool parameter's schema default to the provider unchanged *(created: 2026-12-02)*
 - [[sources/obs-2026-12-03-60-loop]] — Observation: #60 候选形状：信号文件加目录监视武装已有 loop *(created: 2026-12-03)*
+- [[sources/obs-2026-12-03-60-loop-eventlooptask]] — Observation: #60 设计定稿：事件 loop 是第三子类 EventLoopTask *(created: 2026-12-03)*
 - [[sources/pi-extension-not-loaded-diagnosis-load-check]] — Diagnosing a pi extension that is installed but not loaded *(created: 2026-11-29)*
 - [[sources/pi-extension-stale-instance-unhandled-rejection]] — pi 扩展实例失效后的 sendMessage 抛出会杀死进程 *(created: 2026-11-24)*
 - [[sources/pi-git-install-omits-dev-deps-so-ship-ts-entry]] — pi 的 git 安装不带 devDeps，入口要写 .ts 而不是靠 prepare 构建 *(created: 2026-11-15)*
@@ -80,4 +81,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-03T03:22:00.220Z* | *Total pages: 71*
+*Last updated: 2026-12-03T04:09:55.310Z* | *Total pages: 72*

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-03T03:22:00.220Z",
+  "last_updated": "2026-12-03T04:09:55.310Z",
   "pages": {
     "sources/adr-dated-status-and-index-guard": {
       "type": "source",
@@ -649,6 +649,23 @@
       "created": "2026-12-03",
       "updated": "2026-12-03"
     },
+    "sources/obs-2026-12-03-60-loop-eventlooptask": {
+      "type": "source",
+      "title": "Observation: #60 设计定稿：事件 loop 是第三子类 EventLoopTask",
+      "tags": [
+        "pi-pretty-task",
+        "adr",
+        "design",
+        "event-loop"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-12-03-60-loop-eventlooptask",
+      "relevance": "high",
+      "observed_at": "2026-12-03T04:09:55.294Z",
+      "source_context": "pi-pretty-task #60 事件驱动 loop 设计定稿",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
     "sources/pi-extension-not-loaded-diagnosis-load-check": {
       "type": "source",
       "title": "Diagnosing a pi extension that is installed but not loaded",
@@ -872,7 +889,7 @@
       "type": "synthesis",
       "title": "pi-pretty-task 文档索引",
       "created": "2026-11-13",
-      "updated": "2026-12-02"
+      "updated": "2026-12-03"
     },
     "syntheses/release-1-0-0-publish-support": {
       "type": "synthesis",

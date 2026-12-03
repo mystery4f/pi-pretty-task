@@ -44,6 +44,7 @@
 - [Observation: Node 不缓冲 stdout，块缓冲只有 Python/C/Ruby 这类运行时](obs-2026-12-02-node-stdout-python-c-ruby.md)
 - [Observation: pi forwards a tool parameter's schema default to the provider unchanged](obs-2026-12-02-pi-forwards-a-tool-parameter-s-schema-default-to-the-provide.md)
 - [Observation: #60 候选形状：信号文件加目录监视武装已有 loop](obs-2026-12-03-60-loop.md)
+- [Observation: #60 设计定稿：事件 loop 是第三子类 EventLoopTask](obs-2026-12-03-60-loop-eventlooptask.md)
 - [Diagnosing a pi extension that is installed but not loaded](pi-extension-not-loaded-diagnosis-load-check.md)
 - [pi 扩展实例失效后的 sendMessage 抛出会杀死进程](pi-extension-stale-instance-unhandled-rejection.md)
 - [pi 的 git 安装不带 devDeps，入口要写 .ts 而不是靠 prepare 构建](pi-git-install-omits-dev-deps-so-ship-ts-entry.md)

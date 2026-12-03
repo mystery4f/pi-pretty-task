@@ -55,6 +55,7 @@
   "sources/obs-2026-12-03-60-loop": [
     "sources/loop-guard-cannot-replace-event-trigger"
   ],
+  "sources/obs-2026-12-03-60-loop-eventlooptask": [],
   "sources/pi-extension-not-loaded-diagnosis-load-check": [],
   "sources/pi-extension-stale-instance-unhandled-rejection": [],
   "sources/pi-git-install-omits-dev-deps-so-ship-ts-entry": [
