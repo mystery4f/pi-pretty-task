@@ -67,3 +67,5 @@
 {"slug":"obs-2026-12-02-pi-forwards-a-tool-parameter-s-schema-default-to-the-provide","title":"pi forwards a tool parameter's schema default to the provider unchanged","relevance":"high","timestamp":"2026-12-02T04:36:39.300Z","kind":"observe"}
 {"slug":"obs-2026-12-02-generating-defaults-to-x-into-tool-descriptions-costs-more-t","title":"Generating \"Defaults to X\" into tool descriptions costs more than it saves","relevance":"high","timestamp":"2026-12-02T07:14:08.848Z","kind":"observe"}
 {"slug":"obs-2026-12-02-node-stdout-python-c-ruby","title":"Node 不缓冲 stdout，块缓冲只有 Python/C/Ruby 这类运行时","relevance":"medium","timestamp":"2026-12-02T09:21:15.511Z","kind":"observe"}
+{"slug":"obs-2026-12-03-60-loop","title":"#60 候选形状：信号文件加目录监视武装已有 loop","relevance":"high","timestamp":"2026-12-03T03:21:50.776Z","kind":"observe"}
+{"slug":"loop-guard-cannot-replace-event-trigger","title":"命令闸不能取代外部事件触发","category":"design","timestamp":"2026-12-03T03:22:00.199Z","kind":"retro"}

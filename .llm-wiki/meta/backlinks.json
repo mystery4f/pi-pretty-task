@@ -8,6 +8,7 @@
   "sources/empty-command-string-outranks-template": [],
   "sources/filtering-guards-silently-shrink-their-own-scope": [],
   "sources/git-cat-file-full-sha-flake-multipack": [],
+  "sources/loop-guard-cannot-replace-event-trigger": [],
   "sources/matt-implement-gate-needs-node-modules": [],
   "sources/matt-implement-sync-ticket-comments": [],
   "sources/npm-trusted-publishing-oidc-not-token": [],
@@ -51,6 +52,9 @@
   "sources/obs-2026-12-02-generating-defaults-to-x-into-tool-descriptions-costs-more-t": [],
   "sources/obs-2026-12-02-node-stdout-python-c-ruby": [],
   "sources/obs-2026-12-02-pi-forwards-a-tool-parameter-s-schema-default-to-the-provide": [],
+  "sources/obs-2026-12-03-60-loop": [
+    "sources/loop-guard-cannot-replace-event-trigger"
+  ],
   "sources/pi-extension-not-loaded-diagnosis-load-check": [],
   "sources/pi-extension-stale-instance-unhandled-rejection": [],
   "sources/pi-git-install-omits-dev-deps-so-ship-ts-entry": [

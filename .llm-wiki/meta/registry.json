@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-02T09:21:15.528Z",
+  "last_updated": "2026-12-03T03:22:00.220Z",
   "pages": {
     "sources/adr-dated-status-and-index-guard": {
       "type": "source",
@@ -64,6 +64,15 @@
       "slug": "git-cat-file-full-sha-flake-multipack",
       "created": "2026-11-25",
       "updated": "2026-11-25"
+    },
+    "sources/loop-guard-cannot-replace-event-trigger": {
+      "type": "source",
+      "title": "命令闸不能取代外部事件触发",
+      "category": "design",
+      "status": "insight",
+      "slug": "loop-guard-cannot-replace-event-trigger",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
     },
     "sources/matt-implement-gate-needs-node-modules": {
       "type": "source",
@@ -622,6 +631,23 @@
       "source_context": "pi-pretty-task issue #58: schema defaults",
       "created": "2026-12-02",
       "updated": "2026-12-02"
+    },
+    "sources/obs-2026-12-03-60-loop": {
+      "type": "source",
+      "title": "Observation: #60 候选形状：信号文件加目录监视武装已有 loop",
+      "tags": [
+        "loop",
+        "events",
+        "design",
+        "issue-60"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-12-03-60-loop",
+      "relevance": "high",
+      "observed_at": "2026-12-03T03:21:50.774Z",
+      "source_context": "pi-pretty-task #60 设计调查",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
     },
     "sources/pi-extension-not-loaded-diagnosis-load-check": {
       "type": "source",

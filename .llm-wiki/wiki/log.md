@@ -1,5 +1,10 @@
 # Wiki Update Log
 
+## 2026-12-03
+
+- **retro**: {"category":"design","slug":"loop-guard-cannot-replace-event-trigger","title":"命令闸不能取代外部事件触发"}
+- **observe**: {"relevance":"high","slug":"obs-2026-12-03-60-loop","title":"#60 候选形状：信号文件加目录监视武装已有 loop"}
+
 ## 2026-12-02
 
 - **observe**: {"relevance":"medium","slug":"obs-2026-12-02-node-stdout-python-c-ruby","title":"Node 不缓冲 stdout，块缓冲只有 Python/C/Ruby 这类运行时"}

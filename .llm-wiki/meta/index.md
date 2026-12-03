@@ -11,6 +11,7 @@
 - [[sources/empty-command-string-outranks-template]] — 空字符串 command 会压过 template 跑出假成功 *(created: 2026-11-30)*
 - [[sources/filtering-guards-silently-shrink-their-own-scope]] — 靠正则筛项的守卫会悄悄缩小自己的检查范围 *(created: 2026-11-27)*
 - [[sources/git-cat-file-full-sha-flake-multipack]] — git cat-file -e rejects a valid full SHA in a multi-pack repo *(created: 2026-11-25)*
+- [[sources/loop-guard-cannot-replace-event-trigger]] — 命令闸不能取代外部事件触发 *(created: 2026-12-03)*
 - [[sources/matt-implement-gate-needs-node-modules]] — A typed workflow gate returns null when its worktree lacks node_modules *(created: 2026-11-25)*
 - [[sources/matt-implement-sync-ticket-comments]] — matt-implement sync reads merge SHA from a ticket's Comments section *(created: 2026-11-25)*
 - [[sources/npm-trusted-publishing-oidc-not-token]] — npm 发布改用 trusted publishing（OIDC），放弃绕 2FA 的长期 token *(created: 2026-11-24)*
@@ -44,6 +45,7 @@
 - [[sources/obs-2026-12-02-generating-defaults-to-x-into-tool-descriptions-costs-more-t]] — Observation: Generating "Defaults to X" into tool descriptions costs more than it saves *(created: 2026-12-02)*
 - [[sources/obs-2026-12-02-node-stdout-python-c-ruby]] — Observation: Node 不缓冲 stdout，块缓冲只有 Python/C/Ruby 这类运行时 *(created: 2026-12-02)*
 - [[sources/obs-2026-12-02-pi-forwards-a-tool-parameter-s-schema-default-to-the-provide]] — Observation: pi forwards a tool parameter's schema default to the provider unchanged *(created: 2026-12-02)*
+- [[sources/obs-2026-12-03-60-loop]] — Observation: #60 候选形状：信号文件加目录监视武装已有 loop *(created: 2026-12-03)*
 - [[sources/pi-extension-not-loaded-diagnosis-load-check]] — Diagnosing a pi extension that is installed but not loaded *(created: 2026-11-29)*
 - [[sources/pi-extension-stale-instance-unhandled-rejection]] — pi 扩展实例失效后的 sendMessage 抛出会杀死进程 *(created: 2026-11-24)*
 - [[sources/pi-git-install-omits-dev-deps-so-ship-ts-entry]] — pi 的 git 安装不带 devDeps，入口要写 .ts 而不是靠 prepare 构建 *(created: 2026-11-15)*
@@ -78,4 +80,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-02T09:21:15.528Z* | *Total pages: 69*
+*Last updated: 2026-12-03T03:22:00.220Z* | *Total pages: 71*
