@@ -1146,7 +1146,8 @@
   ],
   "sources/obs-2026-12-03-60-loop-eventlooptask": [],
   "sources/obs-2026-12-03-ci-250-process-exit": [
-    "sources/lockfile-mirror-resolved-urls"
+    "sources/lockfile-mirror-resolved-urls",
+    "sources/unit-tests-read-machine-agent-config"
   ],
   "sources/pi-extension-not-loaded-diagnosis-load-check": [],
   "sources/pi-extension-stale-instance-unhandled-rejection": [],
@@ -1185,6 +1186,7 @@
   ],
   "sources/tool-choice-guidance-belongs-in-promptguidelines": [],
   "sources/uniform-test-timeouts-mean-the-os-helper-stalled": [],
+  "sources/unit-tests-read-machine-agent-config": [],
   "sources/windows-ci-slow-fsync-record-write": [],
   "sources/windows-polite-taskkill-is-a-guaranteed-slow-failure": [],
   "sources/windows-taskkill-t-needs-force-for-console-node": [

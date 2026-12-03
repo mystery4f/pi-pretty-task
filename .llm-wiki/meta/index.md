@@ -345,6 +345,7 @@
 - [[sources/taskkill-own-timeout-caused-tree-survived-flake]] — 测试抖动根因：taskkill 自身 5 秒超时 *(created: 2026-11-30)*
 - [[sources/tool-choice-guidance-belongs-in-promptguidelines]] — Tool-choice guidance ships as promptGuidelines, not config *(created: 2026-11-28)*
 - [[sources/uniform-test-timeouts-mean-the-os-helper-stalled]] — Uniform 35 s test timeouts were a stalled taskkill, not a code regression *(created: 2026-11-30)*
+- [[sources/unit-tests-read-machine-agent-config]] — readSettings 不给 agentDir 时单测读的是本机配置 *(created: 2026-12-03)*
 - [[sources/windows-ci-slow-fsync-record-write]] — Windows CI: fsync per state write outran the record wait *(created: 2026-11-16)*
 - [[sources/windows-polite-taskkill-is-a-guaranteed-slow-failure]] — Windows console trees refuse a polite taskkill after 12 to 41 seconds *(created: 2026-11-30)*
 - [[sources/windows-taskkill-t-needs-force-for-console-node]] — Windows 上 taskkill /T 不加 /F 停不下控制台 node *(created: 2026-11-15)*
@@ -360,4 +361,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-03T16:05:38.566Z* | *Total pages: 345*
+*Last updated: 2026-12-03T16:23:41.497Z* | *Total pages: 346*

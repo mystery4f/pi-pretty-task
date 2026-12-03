@@ -96,3 +96,4 @@
 {"page_type":"synthesis","title":"相似插件对比","path":"syntheses/相似插件对比","timestamp":"2026-12-03T09:06:36.286Z","kind":"ensure_page"}
 {"slug":"obs-2026-12-03-ci-250-process-exit","title":"CI 偶发红测根因：测试脚本写完 250 行后立刻 process.exit 丢字节","relevance":"medium","timestamp":"2026-12-03T16:02:36.619Z","kind":"observe"}
 {"slug":"lockfile-mirror-resolved-urls","title":"lockfile 里写死镜像地址会让 npm ci 每次重写整份文件","category":"devops","timestamp":"2026-12-03T16:05:38.331Z","kind":"retro"}
+{"slug":"unit-tests-read-machine-agent-config","title":"readSettings 不给 agentDir 时单测读的是本机配置","category":"testing","timestamp":"2026-12-03T16:23:41.393Z","kind":"retro"}

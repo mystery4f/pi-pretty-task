@@ -78,6 +78,7 @@
 - [测试抖动根因：taskkill 自身 5 秒超时](taskkill-own-timeout-caused-tree-survived-flake.md)
 - [Tool-choice guidance ships as promptGuidelines, not config](tool-choice-guidance-belongs-in-promptguidelines.md)
 - [Uniform 35 s test timeouts were a stalled taskkill, not a code regression](uniform-test-timeouts-mean-the-os-helper-stalled.md)
+- [readSettings 不给 agentDir 时单测读的是本机配置](unit-tests-read-machine-agent-config.md)
 - [Windows CI: fsync per state write outran the record wait](windows-ci-slow-fsync-record-write.md)
 - [Windows console trees refuse a polite taskkill after 12 to 41 seconds](windows-polite-taskkill-is-a-guaranteed-slow-failure.md)
 - [Windows 上 taskkill /T 不加 /F 停不下控制台 node](windows-taskkill-t-needs-force-for-console-node.md)

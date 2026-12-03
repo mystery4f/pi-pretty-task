@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **retro**: {"category":"testing","slug":"unit-tests-read-machine-agent-config","title":"readSettings 不给 agentDir 时单测读的是本机配置"}
 - **retro**: {"category":"devops","slug":"lockfile-mirror-resolved-urls","title":"lockfile 里写死镜像地址会让 npm ci 每次重写整份文件"}
 - **observe**: {"relevance":"medium","slug":"obs-2026-12-03-ci-250-process-exit","title":"CI 偶发红测根因：测试脚本写完 250 行后立刻 process.exit 丢字节"}
 - **ensure\_page**: {"page_type":"synthesis","path":"syntheses/相似插件对比","title":"相似插件对比"}

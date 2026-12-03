@@ -296,3 +296,6 @@
 ## [2026-12-03T16:05:38.331Z] retro
 - slug: "lockfile-mirror-resolved-urls", title: "lockfile 里写死镜像地址会让 npm ci 每次重写整份文件", category: "devops"
 
+## [2026-12-03T16:23:41.393Z] retro
+- slug: "unit-tests-read-machine-agent-config", title: "readSettings 不给 agentDir 时单测读的是本机配置", category: "testing"
+

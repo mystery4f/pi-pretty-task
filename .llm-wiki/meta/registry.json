@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-03T16:05:38.566Z",
+  "last_updated": "2026-12-03T16:23:41.497Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -2811,6 +2811,15 @@
       "slug": "uniform-test-timeouts-mean-the-os-helper-stalled",
       "created": "2026-11-30",
       "updated": "2026-11-30"
+    },
+    "sources/unit-tests-read-machine-agent-config": {
+      "type": "source",
+      "title": "readSettings 不给 agentDir 时单测读的是本机配置",
+      "category": "testing",
+      "status": "insight",
+      "slug": "unit-tests-read-machine-agent-config",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
     },
     "sources/windows-ci-slow-fsync-record-write": {
       "type": "source",
