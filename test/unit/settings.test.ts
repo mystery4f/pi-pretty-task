@@ -241,8 +241,19 @@ describe("settings", () => {
 });
 
 describe("foreground takeover", () => {
-  it("stays off until the environment turns it on", () => {
-    const settings = readSettings({ env: {}, platform: "linux", probe: () => true });
+  it("stays off until the environment turns it on", async () => {
+    // The machine running the suite may hold a ~/.pi/agent/pretty-task.json with a
+    // foreground timeout; read from an empty temp directory so "nothing configured"
+    // really means the default.
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const settings = readSettings({
+      env: {},
+      projectDir: join(dir.path, "project"),
+      agentDir: join(dir.path, "agent"),
+      platform: "linux",
+      probe: () => true,
+    });
     expect(settings.adoptForeground).toBe(false);
     expect(settings.foregroundTimeoutMs).toBe(DEFAULT_FOREGROUND_TIMEOUT_SECONDS * 1_000);
     expect(DEFAULT_FOREGROUND_TIMEOUT_SECONDS).toBe(0);
