@@ -33,7 +33,11 @@ Requires pi and Node >= 22.19. A local checkout works too: `pi install ./path/to
 | Wake the agent on a schedule — interval or cron | `pretty_task_loop_create` |
 | Fire that wake once more, now, without moving the schedule | `pretty_task_loop_fire` |
 | Find out what that wake-up actually did | `pretty_task_loop_list` with an id |
+| Wake it only when something actually happened | `pretty_task_loop_create_event`, then `pretty_task_loop_listen` |
+| Stop listening again without deleting the loop | `pretty_task_loop_unlisten` |
 | Just look at everything | `/tasks` or `Shift↓` — the same door the status line prints |
+
+Event loops — `pretty_task_loop_create_event` with `pretty_task_loop_listen` — are designed in [ADR-0036](docs/adr/0036-a-trigger-source-is-armed-per-session.md) and are not in a release yet; the table above names them so the design can be reviewed against the page a user will read.
 
 ## One panel, three records
 
