@@ -77,6 +77,7 @@ export interface EventLoopTask extends Omit<LoopBase, "schedule"> {
 - **`trigger` 塞进 `pretty_task_loop_create` 靠键判别（被否）。** 三种形状一个参数包，判别与报错文案各写一遍。
 - **`arm` / `disarm` 挂 `loop_update` 的 `action`（被否）。** 与 `rearm` 只差三个字母，认错成本高于一个新工具的描述。
 - **删等量旧文字把三个新工具压进 15,700（被否）。** 上一轮已经删到只剩 3 字符余量；再删删的是真实语义。
+- **让 source 自己声明要不要独占（暂缓，2026-12-03 决定不做）。** `TriggerSource` 加可选 `exclusive?: boolean`、默认 `true`，只读源（目录监听）写 `false`，同一只读 source 就能被多个会话同时 watch——成本几乎为零，ADR-0031 的冻结契约也允许加可选成员。暂缓的理由是先落代码：现在一条 source 都还没实现，先留位再谈多播，是为想象的需求写代码。真出现「两个会话都要听同一条只读源」的用例时，连同机器级事件总线与每会话游标一起开新 ADR。
 
 ## 后果
 
