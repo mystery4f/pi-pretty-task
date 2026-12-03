@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-03T04:09:55.310Z",
+  "last_updated": "2026-12-03T08:16:43.415Z",
   "pages": {
     "sources/adr-dated-status-and-index-guard": {
       "type": "source",
@@ -640,6 +640,28 @@
         "events",
         "design",
         "issue-60"
+      ],
+      "aliases": [
+        "相似插件",
+        "参考插件",
+        "同类插件",
+        "插件调研"
+      ],
+      "recall_triggers": [
+        "相似插件",
+        "参考插件",
+        "同类插件",
+        "插件调研",
+        "pi-ghwebhook",
+        "channels.tools",
+        "pi-loop",
+        "pi-mcp-events",
+        "pi-wake",
+        "omp-monitors",
+        "pi-process-monitor",
+        "pi-merge-watcher",
+        "pi-schedule-prompt",
+        "agent-board-pi"
       ],
       "status": "observation",
       "slug": "obs-2026-12-03-60-loop",
