@@ -1,0 +1,92 @@
+[
+  {
+    "name": "pretty_task_loop_create_event",
+    "description": "Create a prompt loop that fires when a source reports an event instead of on a schedule. It waits until pretty_task_loop_listen is called for it, and a duplicate event of the one it last handled is dropped.",
+    "parameters": {
+      "type": "object",
+      "required": [
+        "source",
+        "path",
+        "prompt"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "`drop` — a directory this session watches for new files."
+        },
+        "path": {
+          "type": "string",
+          "description": "Where those files appear; a relative path resolves against the session directory."
+        },
+        "prompt": {
+          "type": "string",
+          "description": "What the fire says; stored as the loop's prompt file."
+        },
+        "key": {
+          "type": "string",
+          "description": "Only an event whose key equals this one wakes the loop; omit to take every event."
+        },
+        "name": {
+          "type": "string",
+          "description": "Short purpose, for the panel and the tool answers."
+        },
+        "guard": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "A path that must exist for a fire to wake; never with `command`."
+            },
+            "command": {
+              "type": "string",
+              "description": "Runs before each fire; a fire wakes the session only when it exits with one of notifyExitCodes. Never with `path`."
+            },
+            "notifyExitCodes": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "description": "Exit codes that mean there is work to do, such as [1]."
+            },
+            "timeoutSeconds": {
+              "type": "number",
+              "description": "Seconds one run may take; a timeout refuses."
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "pretty_task_loop_listen",
+    "description": "Start listening: wakes this session when the loop's source reports an event. Before this call the loop never fires, and calling it twice changes nothing.",
+    "parameters": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Event loop to listen for."
+        }
+      }
+    }
+  },
+  {
+    "name": "pretty_task_loop_unlisten",
+    "description": "Stop listening for a loop's source; the loop and its record stay. The watcher itself stops once no loop in this session listens to that source.",
+    "parameters": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Event loop to stop listening for."
+        }
+      }
+    }
+  }
+]
