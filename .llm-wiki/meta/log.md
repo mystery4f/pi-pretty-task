@@ -290,3 +290,9 @@
 ## [2026-12-03T09:06:36.286Z] ensure_page
 - page_type: "synthesis", title: "相似插件对比", path: "syntheses/相似插件对比"
 
+## [2026-12-03T16:02:36.619Z] observe
+- slug: "obs-2026-12-03-ci-250-process-exit", title: "CI 偶发红测根因：测试脚本写完 250 行后立刻 process.exit 丢字节", relevance: "medium"
+
+## [2026-12-03T16:05:38.331Z] retro
+- slug: "lockfile-mirror-resolved-urls", title: "lockfile 里写死镜像地址会让 npm ci 每次重写整份文件", category: "devops"
+

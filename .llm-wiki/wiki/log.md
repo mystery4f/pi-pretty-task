@@ -2,6 +2,8 @@
 
 ## 2026-12-03
 
+- **retro**: {"category":"devops","slug":"lockfile-mirror-resolved-urls","title":"lockfile 里写死镜像地址会让 npm ci 每次重写整份文件"}
+- **observe**: {"relevance":"medium","slug":"obs-2026-12-03-ci-250-process-exit","title":"CI 偶发红测根因：测试脚本写完 250 行后立刻 process.exit 丢字节"}
 - **ensure\_page**: {"page_type":"synthesis","path":"syntheses/相似插件对比","title":"相似插件对比"}
 - **ingest**: {"background":true,"concepts_created":11,"contradictions":2,"entities_created":11,"source_id":"SRC-2026-12-03-011"}
 - **ingest**: {"background":true,"concepts_created":12,"contradictions":0,"entities_created":8,"source_id":"SRC-2026-12-03-010"}

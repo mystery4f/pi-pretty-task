@@ -276,6 +276,7 @@
 - [[sources/empty-command-string-outranks-template]] — 空字符串 command 会压过 template 跑出假成功 *(created: 2026-11-30)*
 - [[sources/filtering-guards-silently-shrink-their-own-scope]] — 靠正则筛项的守卫会悄悄缩小自己的检查范围 *(created: 2026-11-27)*
 - [[sources/git-cat-file-full-sha-flake-multipack]] — git cat-file -e rejects a valid full SHA in a multi-pack repo *(created: 2026-11-25)*
+- [[sources/lockfile-mirror-resolved-urls]] — lockfile 里写死镜像地址会让 npm ci 每次重写整份文件 *(created: 2026-12-03)*
 - [[sources/loop-guard-cannot-replace-event-trigger]] — 命令闸不能取代外部事件触发 *(created: 2026-12-03)*
 - [[sources/matt-implement-gate-needs-node-modules]] — A typed workflow gate returns null when its worktree lacks node_modules *(created: 2026-11-25)*
 - [[sources/matt-implement-sync-ticket-comments]] — matt-implement sync reads merge SHA from a ticket's Comments section *(created: 2026-11-25)*
@@ -312,6 +313,7 @@
 - [[sources/obs-2026-12-02-pi-forwards-a-tool-parameter-s-schema-default-to-the-provide]] — Observation: pi forwards a tool parameter's schema default to the provider unchanged *(created: 2026-12-02)*
 - [[sources/obs-2026-12-03-60-loop]] — Observation: #60 候选形状：信号文件加目录监视武装已有 loop *(created: 2026-12-03)*
 - [[sources/obs-2026-12-03-60-loop-eventlooptask]] — Observation: #60 设计定稿：事件 loop 是第三子类 EventLoopTask *(created: 2026-12-03)*
+- [[sources/obs-2026-12-03-ci-250-process-exit]] — Observation: CI 偶发红测根因：测试脚本写完 250 行后立刻 process.exit 丢字节 *(created: 2026-12-03)*
 - [[sources/pi-extension-not-loaded-diagnosis-load-check]] — Diagnosing a pi extension that is installed but not loaded *(created: 2026-11-29)*
 - [[sources/pi-extension-stale-instance-unhandled-rejection]] — pi 扩展实例失效后的 sendMessage 抛出会杀死进程 *(created: 2026-11-24)*
 - [[sources/pi-git-install-omits-dev-deps-so-ship-ts-entry]] — pi 的 git 安装不带 devDeps，入口要写 .ts 而不是靠 prepare 构建 *(created: 2026-11-15)*
@@ -358,4 +360,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-03T09:06:43.030Z* | *Total pages: 343*
+*Last updated: 2026-12-03T16:05:38.566Z* | *Total pages: 345*

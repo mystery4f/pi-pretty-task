@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-03T09:06:43.030Z",
+  "last_updated": "2026-12-03T16:05:38.566Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -1988,6 +1988,15 @@
       "created": "2026-11-25",
       "updated": "2026-11-25"
     },
+    "sources/lockfile-mirror-resolved-urls": {
+      "type": "source",
+      "title": "lockfile 里写死镜像地址会让 npm ci 每次重写整份文件",
+      "category": "devops",
+      "status": "insight",
+      "slug": "lockfile-mirror-resolved-urls",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
     "sources/loop-guard-cannot-replace-event-trigger": {
       "type": "source",
       "title": "命令闸不能取代外部事件触发",
@@ -2608,6 +2617,24 @@
       "relevance": "high",
       "observed_at": "2026-12-03T04:09:55.294Z",
       "source_context": "pi-pretty-task #60 事件驱动 loop 设计定稿",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "sources/obs-2026-12-03-ci-250-process-exit": {
+      "type": "source",
+      "title": "Observation: CI 偶发红测根因：测试脚本写完 250 行后立刻 process.exit 丢字节",
+      "tags": [
+        "testing",
+        "ci",
+        "flake",
+        "node",
+        "process"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-12-03-ci-250-process-exit",
+      "relevance": "medium",
+      "observed_at": "2026-12-03T16:02:36.604Z",
+      "source_context": "修复 pi-pretty-task 在 ubuntu-latest 上的偶发 integration 失败",
       "created": "2026-12-03",
       "updated": "2026-12-03"
     },

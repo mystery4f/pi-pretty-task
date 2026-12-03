@@ -1095,6 +1095,7 @@
   "sources/empty-command-string-outranks-template": [],
   "sources/filtering-guards-silently-shrink-their-own-scope": [],
   "sources/git-cat-file-full-sha-flake-multipack": [],
+  "sources/lockfile-mirror-resolved-urls": [],
   "sources/loop-guard-cannot-replace-event-trigger": [],
   "sources/matt-implement-gate-needs-node-modules": [],
   "sources/matt-implement-sync-ticket-comments": [],
@@ -1144,6 +1145,9 @@
     "syntheses/相似插件对比"
   ],
   "sources/obs-2026-12-03-60-loop-eventlooptask": [],
+  "sources/obs-2026-12-03-ci-250-process-exit": [
+    "sources/lockfile-mirror-resolved-urls"
+  ],
   "sources/pi-extension-not-loaded-diagnosis-load-check": [],
   "sources/pi-extension-stale-instance-unhandled-rejection": [],
   "sources/pi-git-install-omits-dev-deps-so-ship-ts-entry": [
