@@ -1,15 +1,1080 @@
 {
-  "sources/SRC-2026-12-03-001": [],
-  "sources/SRC-2026-12-03-002": [],
-  "sources/SRC-2026-12-03-003": [],
-  "sources/SRC-2026-12-03-004": [],
-  "sources/SRC-2026-12-03-005": [],
-  "sources/SRC-2026-12-03-006": [],
-  "sources/SRC-2026-12-03-007": [],
-  "sources/SRC-2026-12-03-008": [],
-  "sources/SRC-2026-12-03-009": [],
-  "sources/SRC-2026-12-03-010": [],
-  "sources/SRC-2026-12-03-011": [],
+  "concepts/400-行文件上限": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/500ms-事件批处理窗口": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "concepts/agentsessionid": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "concepts/agentsettled-与-agentend-的区别": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "concepts/arm-status-cancel": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "concepts/capabilitiesexperimentalclaudechannel": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "concepts/channelspending-channelsdelivered": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "concepts/cron-表达式6-字段": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "concepts/cron-触发器": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/current-分支过滤": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "concepts/deliveras-投递模式": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "concepts/event-触发器": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/github-actions-workflow-语法复用": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "concepts/harness-配置": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "concepts/hmac-sha-256-webhook-校验": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "concepts/hybrid-触发器与去抖": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/jobs-覆盖层": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "concepts/json-schema-驱动配置补全": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "concepts/ldflags-版本注入": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "concepts/legacy-v1v2-迁移": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "concepts/llm-评估器": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/loopscope-taskscope-策略": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/merge-watcherjson": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "concepts/minintervalms": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "concepts/monitor-工具": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "concepts/monitors-命令": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "concepts/monitorstop-工具": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "concepts/newline-delimited-json-rpc-20-over-stdio": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "concepts/notificationsclaudechannel": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "concepts/npm-provenance": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "concepts/npm-可信发布者-oidc": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "concepts/opt-in-遥测与-beforesend-脱敏": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/pisessionid": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "concepts/quietms": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "concepts/reuse-复用语义": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/safetyclass-安全分级": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/scheduleprompt-工具": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "concepts/sigterm-sigkill-关闭流程": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "concepts/smoke-test": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "concepts/tag-必须来自-main": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/toolscall-代理": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "concepts/triggerturn-后续消息": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "concepts/wakeagent": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "concepts/watch-merge": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "concepts/watchgithubmerge-watchgerritmerge": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "concepts/webhook-事件总线与唤醒驱动": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "concepts/workspace-探测与静默休眠": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "concepts/一次性-agent-安装": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "concepts/一次性任务once": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "concepts/一次性运行print-json-模式": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "concepts/丢事件残留缺口": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "concepts/两段式唤醒先查后扰": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "concepts/事件去重窗口": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "concepts/事件合并投递coalescing": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "concepts/事件订阅与空闲唤醒": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "concepts/事件驱动而非轮询": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "concepts/任务存储": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "concepts/优雅降级": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "concepts/会话内存态订阅": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "concepts/会话内状态持久化": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "concepts/会话文件持久化唤醒计划": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/会话流链接": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "concepts/会话绑定": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "concepts/分层恢复策略-recoverypolicy": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/判别式-sourcetype": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/动态目标循环": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/动态端口分配1270010": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "concepts/单本地属主的原子租约": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/单行启动汇总通知": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/原始本地-poll-隔离": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/原生回退任务系统": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/反向隧道零公网暴露": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "concepts/受中介的协议扩展mediated-protocol-extension-hook": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "concepts/变更门控whenchanged": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/可信发布trusted-publishing": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/可检查回执": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/同版本不同字节失败": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/同版本同字节跳过": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/周期兜底检查": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "concepts/命令输出作为证据": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/唤醒去重与节流": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "concepts/唤醒暂停与恢复语义": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/四阶段发布流水线": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/外部信息框定": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "concepts/外部载荷不作为指令": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "concepts/子代理任务": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "concepts/子代理执行模式isolation-sub-agent": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/子代理静默唤醒": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/安装即注册": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "concepts/实时调度小组件": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "concepts/崩溃循环熔断": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/工具与唤醒分离": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "concepts/幂等清理与生命周期钩子": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "concepts/惰性连接-vs-常驻订阅": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "concepts/打印变化而非状态": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "concepts/扩展消息注入与自动唤醒标记": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/扩展重载资源转交": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/投递语义-triggerturn-deliveras-followup": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "concepts/按会话绑定per-session-bindings": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/推送优先的传输面": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "concepts/提示缓存预热": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "concepts/无内容唤醒content-free-nudge": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "concepts/无限循环防护": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "concepts/有界执行": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/条件表达式与模板变量": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "concepts/条件门控唤醒when": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/标签触发发布": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "concepts/标签过滤与线程回复包含": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "concepts/检查点边界与外部-gc": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/每任务模型per-task-model": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "concepts/游标重放与有界恢复": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "concepts/生成式发布仓库": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "concepts/监视器-footer": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "concepts/稳定身份与短-handle": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/空闲任务idle": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "concepts/空闲会话启动一轮": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "concepts/空闲测试idle-testmjs": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "concepts/等待式唤醒wait": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/签名-beacon": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "concepts/结构化探针": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/结果判定正则successcriteria-failurecriteria": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/编辑器上方-widget-与状态行": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/能力天花板继承capability-ceiling": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/自写事件回环抑制": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "concepts/自动任务autotask": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/自然语言提示调度": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "concepts/自调度唤醒": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/表驱动分发": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "concepts/观察而非调度": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/订阅作用域file-page-section-frame": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "concepts/设置分层": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "concepts/质量门禁流水线": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "concepts/资源发现式技能注册resourcesdiscover": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/超时边界whentimeout": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/身份三元组": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "concepts/身份加载器与部分身份拒绝": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "concepts/轮次排队而非打断": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/轮询监控": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "concepts/轮询通知检查点": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "concepts/输出批处理与截断": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "concepts/进程组隔离": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "concepts/退役工具未注册": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/退避重试与工具重注册": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "concepts/逐行刷新输出": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "concepts/通知通道选择": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "concepts/通道服务器channel-server": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "concepts/重启安全-orphaned-迭代收尾": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "concepts/错过的槽位跳过": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "concepts/间隔任务interval": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "concepts/静默期合并设计变更": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "concepts/项目信任": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "entities/agentboardvagentwakerecovery": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "entities/agentsmd": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "entities/axolotl": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "entities/bash": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "entities/bramburnpi-loop": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "entities/bun": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "entities/channelstools": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "entities/chatgpt": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "entities/claude-code": [
+    "sources/SRC-2026-12-03-005",
+    "sources/SRC-2026-12-03-006"
+  ],
+  "entities/codex": [
+    "sources/SRC-2026-12-03-004",
+    "sources/SRC-2026-12-03-005"
+  ],
+  "entities/configrootagent-boardidentitieshostpienv": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "entities/consiliencyagent-board-cli": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "entities/consiliencyagent-board-mcp": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "entities/consiliencyagent-board-pi": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "entities/consiliencymessage-board": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "entities/croner": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "entities/cursor": [
+    "sources/SRC-2026-12-03-001",
+    "sources/SRC-2026-12-03-005"
+  ],
+  "entities/earendil-workspi": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "entities/earendil-workspi-coding-agent": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "entities/examplesfile-channeljs": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "entities/extensionssharedfornace-messagests": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "entities/figma": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "entities/figma-listen": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "entities/fornace": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "entities/fornace-monitor": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "entities/francesco-frapporti": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "entities/galley": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "entities/gerrit": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "entities/gerrit-axi": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "entities/gh": [
+    "sources/SRC-2026-12-03-006",
+    "sources/SRC-2026-12-03-011"
+  ],
+  "entities/gh-axi": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "entities/github": [
+    "sources/SRC-2026-12-03-001",
+    "sources/SRC-2026-12-03-011"
+  ],
+  "entities/github-actions": [
+    "sources/SRC-2026-12-03-001",
+    "sources/SRC-2026-12-03-005"
+  ],
+  "entities/github-build-provenance": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "entities/github-cli-gh-webhook-forward": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "entities/githubworkflowspublishyml": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "entities/h100": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "entities/hermes-agent": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "entities/identityjson": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "entities/jscpd": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "entities/kubectl": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "entities/lizard": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "entities/mcp-server": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "entities/mikekelly": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "entities/mise": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "entities/mit": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "entities/muster": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "entities/nicobailon": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "entities/node": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "entities/nodejs": [
+    "sources/SRC-2026-12-03-001",
+    "sources/SRC-2026-12-03-009"
+  ],
+  "entities/npm": [
+    "sources/SRC-2026-12-03-001",
+    "sources/SRC-2026-12-03-003",
+    "sources/SRC-2026-12-03-009"
+  ],
+  "entities/npm-trusted-publishing": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "entities/oh-my-pi-omp": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "entities/omp-extensions": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "entities/omp-monitors": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "entities/openai-严格-function-calling": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "entities/openclaw": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "entities/oxlint": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "entities/packagespi-pluginskillspi-wakeskillmd": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "entities/petyok": [
+    "sources/SRC-2026-12-03-006"
+  ],
+  "entities/pi": [
+    "sources/SRC-2026-12-03-002",
+    "sources/SRC-2026-12-03-003",
+    "sources/SRC-2026-12-03-004",
+    "sources/SRC-2026-12-03-007",
+    "sources/SRC-2026-12-03-008",
+    "sources/SRC-2026-12-03-009",
+    "sources/SRC-2026-12-03-010",
+    "sources/SRC-2026-12-03-011"
+  ],
+  "entities/pi-coding-agent": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "entities/pi-figma-remote-auth": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "entities/pi-ghwebhook": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "entities/pi-goal-x": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "entities/pi-mcp-adapter": [
+    "sources/SRC-2026-12-03-004",
+    "sources/SRC-2026-12-03-010"
+  ],
+  "entities/pi-mcp-events": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "entities/pi-merge-watcher": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "entities/pi-process-monitor": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "entities/pi-quiet": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "entities/pi-schedule-prompt": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "entities/pi-tmux-bridge": [
+    "sources/SRC-2026-12-03-002"
+  ],
+  "entities/pi-wake": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "entities/pisubagentchild": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "entities/piwakeid": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "entities/piwakelaststdout": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "entities/planswake-pi-adapter-decisionmd": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "entities/pnpm-workspaceyaml": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "entities/prettier": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "entities/puh00": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "entities/puh00pi-merge-watcher": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "entities/restate": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "entities/scriptsreleasetestmjs": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "entities/sentry": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "entities/sha256sums": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "entities/specswake-signal-contractmd": [
+    "sources/SRC-2026-12-03-010"
+  ],
+  "entities/tintinweb": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "entities/tintinwebpi-tasks": [
+    "sources/SRC-2026-12-03-003"
+  ],
+  "entities/toon-formattoon": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "entities/treehouse": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "entities/triggerdev": [
+    "sources/SRC-2026-12-03-007"
+  ],
+  "entities/typebox": [
+    "sources/SRC-2026-12-03-011"
+  ],
+  "entities/typescript": [
+    "sources/SRC-2026-12-03-001",
+    "sources/SRC-2026-12-03-009"
+  ],
+  "entities/typos": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "entities/vitest": [
+    "sources/SRC-2026-12-03-009"
+  ],
+  "entities/vs-code": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "entities/wake": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "entities/wakeshift": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "entities/wakeshift-connector": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "entities/wakeshift-go": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "entities/wakeshift-node": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "entities/wakeshift-python": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "entities/wakeshiftcli": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "entities/wakeshiftopenclaw": [
+    "sources/SRC-2026-12-03-005"
+  ],
+  "entities/wakeup": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "entities/xifan2333": [
+    "sources/SRC-2026-12-03-001"
+  ],
+  "entities/yxlimopi-wake": [
+    "sources/SRC-2026-12-03-008"
+  ],
+  "entities/官方远程-figma-mcp": [
+    "sources/SRC-2026-12-03-004"
+  ],
+  "sources/SRC-2026-12-03-001": [
+    "concepts/current-分支过滤",
+    "concepts/deliveras-投递模式",
+    "concepts/github-actions-workflow-语法复用",
+    "concepts/hmac-sha-256-webhook-校验",
+    "concepts/json-schema-驱动配置补全",
+    "concepts/webhook-事件总线与唤醒驱动",
+    "concepts/workspace-探测与静默休眠",
+    "concepts/动态端口分配1270010",
+    "concepts/反向隧道零公网暴露",
+    "concepts/幂等清理与生命周期钩子",
+    "concepts/条件表达式与模板变量",
+    "concepts/表驱动分发",
+    "concepts/质量门禁流水线",
+    "entities/cursor",
+    "entities/earendil-workspi",
+    "entities/github",
+    "entities/github-actions",
+    "entities/github-cli-gh-webhook-forward",
+    "entities/jscpd",
+    "entities/lizard",
+    "entities/mise",
+    "entities/nodejs",
+    "entities/npm",
+    "entities/oxlint",
+    "entities/pi-coding-agent",
+    "entities/pi-ghwebhook",
+    "entities/prettier",
+    "entities/typescript",
+    "entities/typos",
+    "entities/vs-code",
+    "entities/xifan2333"
+  ],
+  "sources/SRC-2026-12-03-002": [
+    "concepts/agentsessionid",
+    "concepts/agentsettled-与-agentend-的区别",
+    "concepts/capabilitiesexperimentalclaudechannel",
+    "concepts/channelspending-channelsdelivered",
+    "concepts/newline-delimited-json-rpc-20-over-stdio",
+    "concepts/notificationsclaudechannel",
+    "concepts/pisessionid",
+    "concepts/sigterm-sigkill-关闭流程",
+    "concepts/toolscall-代理",
+    "concepts/一次性运行print-json-模式",
+    "concepts/事件合并投递coalescing",
+    "concepts/退避重试与工具重注册",
+    "concepts/通道服务器channel-server",
+    "entities/channelstools",
+    "entities/examplesfile-channeljs",
+    "entities/galley",
+    "entities/muster",
+    "entities/pi",
+    "entities/pi-quiet",
+    "entities/pi-tmux-bridge"
+  ],
+  "sources/SRC-2026-12-03-003": [
+    "concepts/cron-触发器",
+    "concepts/event-触发器",
+    "concepts/hybrid-触发器与去抖",
+    "concepts/llm-评估器",
+    "concepts/loopscope-taskscope-策略",
+    "concepts/opt-in-遥测与-beforesend-脱敏",
+    "concepts/动态目标循环",
+    "concepts/原生回退任务系统",
+    "concepts/子代理执行模式isolation-sub-agent",
+    "concepts/按会话绑定per-session-bindings",
+    "concepts/结果判定正则successcriteria-failurecriteria",
+    "concepts/编辑器上方-widget-与状态行",
+    "concepts/能力天花板继承capability-ceiling",
+    "concepts/自动任务autotask",
+    "concepts/退役工具未注册",
+    "concepts/重启安全-orphaned-迭代收尾",
+    "entities/bramburnpi-loop",
+    "entities/pi-goal-x",
+    "entities/sentry",
+    "entities/tintinwebpi-tasks"
+  ],
+  "sources/SRC-2026-12-03-004": [
+    "concepts/500ms-事件批处理窗口",
+    "concepts/事件去重窗口",
+    "concepts/事件订阅与空闲唤醒",
+    "concepts/会话内存态订阅",
+    "concepts/受中介的协议扩展mediated-protocol-extension-hook",
+    "concepts/外部载荷不作为指令",
+    "concepts/投递语义-triggerturn-deliveras-followup",
+    "concepts/推送优先的传输面",
+    "concepts/标签过滤与线程回复包含",
+    "concepts/游标重放与有界恢复",
+    "concepts/空闲测试idle-testmjs",
+    "concepts/自写事件回环抑制",
+    "concepts/订阅作用域file-page-section-frame",
+    "concepts/静默期合并设计变更",
+    "entities/chatgpt",
+    "entities/figma",
+    "entities/figma-listen",
+    "entities/mikekelly",
+    "entities/nicobailon",
+    "entities/node",
+    "entities/pi-figma-remote-auth",
+    "entities/pi-mcp-adapter",
+    "entities/pi-mcp-events",
+    "entities/官方远程-figma-mcp"
+  ],
+  "sources/SRC-2026-12-03-005": [
+    "concepts/harness-配置",
+    "concepts/ldflags-版本注入",
+    "concepts/npm-provenance",
+    "concepts/一次性-agent-安装",
+    "concepts/会话流链接",
+    "concepts/外部信息框定",
+    "concepts/标签触发发布",
+    "concepts/生成式发布仓库",
+    "concepts/签名-beacon",
+    "entities/codex",
+    "entities/hermes-agent",
+    "entities/mcp-server",
+    "entities/openclaw",
+    "entities/wakeshift",
+    "entities/wakeshift-connector",
+    "entities/wakeshift-go",
+    "entities/wakeshift-node",
+    "entities/wakeshift-python",
+    "entities/wakeshiftcli",
+    "entities/wakeshiftopenclaw"
+  ],
+  "sources/SRC-2026-12-03-006": [
+    "concepts/minintervalms",
+    "concepts/monitor-工具",
+    "concepts/monitors-命令",
+    "concepts/monitorstop-工具",
+    "concepts/quietms",
+    "concepts/triggerturn-后续消息",
+    "concepts/事件驱动而非轮询",
+    "concepts/打印变化而非状态",
+    "concepts/监视器-footer",
+    "concepts/输出批处理与截断",
+    "concepts/进程组隔离",
+    "concepts/逐行刷新输出",
+    "entities/bash",
+    "entities/bun",
+    "entities/claude-code",
+    "entities/gh",
+    "entities/kubectl",
+    "entities/oh-my-pi-omp",
+    "entities/omp-extensions",
+    "entities/omp-monitors",
+    "entities/petyok"
+  ],
+  "sources/SRC-2026-12-03-007": [
+    "concepts/400-行文件上限",
+    "concepts/reuse-复用语义",
+    "concepts/safetyclass-安全分级",
+    "concepts/分层恢复策略-recoverypolicy",
+    "concepts/判别式-sourcetype",
+    "concepts/单本地属主的原子租约",
+    "concepts/单行启动汇总通知",
+    "concepts/原始本地-poll-隔离",
+    "concepts/可检查回执",
+    "concepts/崩溃循环熔断",
+    "concepts/扩展重载资源转交",
+    "concepts/有界执行",
+    "concepts/检查点边界与外部-gc",
+    "concepts/稳定身份与短-handle",
+    "concepts/结构化探针",
+    "concepts/观察而非调度",
+    "concepts/轮询通知检查点",
+    "entities/axolotl",
+    "entities/extensionssharedfornace-messagests",
+    "entities/fornace",
+    "entities/fornace-monitor",
+    "entities/francesco-frapporti",
+    "entities/h100",
+    "entities/mit",
+    "entities/openai-严格-function-calling",
+    "entities/pi-process-monitor",
+    "entities/restate",
+    "entities/triggerdev"
+  ],
+  "sources/SRC-2026-12-03-008": [
+    "concepts/tag-必须来自-main",
+    "concepts/会话文件持久化唤醒计划",
+    "concepts/变更门控whenchanged",
+    "concepts/可信发布trusted-publishing",
+    "concepts/同版本不同字节失败",
+    "concepts/同版本同字节跳过",
+    "concepts/命令输出作为证据",
+    "concepts/唤醒暂停与恢复语义",
+    "concepts/四阶段发布流水线",
+    "concepts/子代理静默唤醒",
+    "concepts/扩展消息注入与自动唤醒标记",
+    "concepts/条件门控唤醒when",
+    "concepts/等待式唤醒wait",
+    "concepts/自调度唤醒",
+    "concepts/资源发现式技能注册resourcesdiscover",
+    "concepts/超时边界whentimeout",
+    "concepts/轮次排队而非打断",
+    "concepts/错过的槽位跳过",
+    "entities/github-build-provenance",
+    "entities/githubworkflowspublishyml",
+    "entities/identityjson",
+    "entities/npm-trusted-publishing",
+    "entities/packagespi-pluginskillspi-wakeskillmd",
+    "entities/pi-wake",
+    "entities/pisubagentchild",
+    "entities/piwakeid",
+    "entities/piwakelaststdout",
+    "entities/pnpm-workspaceyaml",
+    "entities/scriptsreleasetestmjs",
+    "entities/sha256sums",
+    "entities/wake",
+    "entities/wakeup",
+    "entities/yxlimopi-wake"
+  ],
+  "sources/SRC-2026-12-03-009": [
+    "concepts/cron-表达式6-字段",
+    "concepts/jobs-覆盖层",
+    "concepts/scheduleprompt-工具",
+    "concepts/一次性任务once",
+    "concepts/任务存储",
+    "concepts/会话绑定",
+    "concepts/子代理任务",
+    "concepts/实时调度小组件",
+    "concepts/提示缓存预热",
+    "concepts/无限循环防护",
+    "concepts/每任务模型per-task-model",
+    "concepts/空闲任务idle",
+    "concepts/自然语言提示调度",
+    "concepts/设置分层",
+    "concepts/间隔任务interval",
+    "concepts/项目信任",
+    "entities/croner",
+    "entities/pi-schedule-prompt",
+    "entities/tintinweb",
+    "entities/vitest"
+  ],
+  "sources/SRC-2026-12-03-010": [
+    "concepts/丢事件残留缺口",
+    "concepts/两段式唤醒先查后扰",
+    "concepts/优雅降级",
+    "concepts/周期兜底检查",
+    "concepts/唤醒去重与节流",
+    "concepts/安装即注册",
+    "concepts/工具与唤醒分离",
+    "concepts/惰性连接-vs-常驻订阅",
+    "concepts/无内容唤醒content-free-nudge",
+    "concepts/空闲会话启动一轮",
+    "concepts/身份加载器与部分身份拒绝",
+    "concepts/通知通道选择",
+    "entities/agentboardvagentwakerecovery",
+    "entities/configrootagent-boardidentitieshostpienv",
+    "entities/consiliencyagent-board-cli",
+    "entities/consiliencyagent-board-mcp",
+    "entities/consiliencyagent-board-pi",
+    "entities/consiliencymessage-board",
+    "entities/planswake-pi-adapter-decisionmd",
+    "entities/specswake-signal-contractmd"
+  ],
+  "sources/SRC-2026-12-03-011": [
+    "concepts/arm-status-cancel",
+    "concepts/legacy-v1v2-迁移",
+    "concepts/merge-watcherjson",
+    "concepts/npm-可信发布者-oidc",
+    "concepts/smoke-test",
+    "concepts/wakeagent",
+    "concepts/watch-merge",
+    "concepts/watchgithubmerge-watchgerritmerge",
+    "concepts/会话内状态持久化",
+    "concepts/身份三元组",
+    "concepts/轮询监控",
+    "entities/agentsmd",
+    "entities/earendil-workspi-coding-agent",
+    "entities/gerrit",
+    "entities/gerrit-axi",
+    "entities/gh-axi",
+    "entities/pi-merge-watcher",
+    "entities/puh00",
+    "entities/puh00pi-merge-watcher",
+    "entities/toon-formattoon",
+    "entities/treehouse",
+    "entities/typebox"
+  ],
   "sources/adr-dated-status-and-index-guard": [],
   "sources/await-state-not-bytes-in-process-tests": [
     "syntheses/verify-red-tests-handoff"

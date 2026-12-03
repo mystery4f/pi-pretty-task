@@ -1,105 +1,1929 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-03T08:38:47.653Z",
+  "last_updated": "2026-12-03T08:58:22.106Z",
   "pages": {
+    "concepts/400-行文件上限": {
+      "type": "concept",
+      "title": "400 行文件上限",
+      "description": "工程约束：每个源文件保持在 400 行及以下。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/500ms-事件批处理窗口": {
+      "type": "concept",
+      "title": "500ms 事件批处理窗口",
+      "description": "把集中到达的事件与状态消息合并投递，避免多个流同时关闭各起一个回合。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/agentsessionid": {
+      "type": "concept",
+      "title": "AGENT_SESSION_ID",
+      "description": "spawn 时注入服务器环境的会话 id，用于服务器自我限定，重试 respawn 保持一致",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/agentsettled-与-agentend-的区别": {
+      "type": "concept",
+      "title": "agent_settled 与 agent_end 的区别",
+      "description": "合并事件在 agent_settled 时触发投递，而非 agent_end",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/arm-status-cancel": {
+      "type": "concept",
+      "title": "arm / status / cancel",
+      "description": "三种操作：arm 开始监控、status 列出目标、cancel 取消目标。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/capabilitiesexperimentalclaudechannel": {
+      "type": "concept",
+      "title": "capabilities.experimental[\"claude/channel\"]",
+      "description": "initialize 握手结果中必须声明的能力，未声明者被拒绝",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/channelspending-channelsdelivered": {
+      "type": "concept",
+      "title": "channels:pending / channels:delivered",
+      "description": "在 pi.events 上发布的协调通道，告知 pi-tmux-bridge 待处理数量与已投递状态",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/cron-表达式6-字段": {
+      "type": "concept",
+      "title": "Cron 表达式（6 字段）",
+      "description": "必须包含秒的 6 字段 cron，用于循环任务。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/cron-触发器": {
+      "type": "concept",
+      "title": "cron 触发器",
+      "description": "以间隔或 cron 表达式（`5m`、`0 9 * * 1-5`）定时触发提示词。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/current-分支过滤": {
+      "type": "concept",
+      "title": "@current 分支过滤",
+      "description": "`branches` 过滤器中的特殊值，表示自动取当前 head 分支，并支持 glob 通配。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/deliveras-投递模式": {
+      "type": "concept",
+      "title": "deliverAs 投递模式",
+      "description": "控制注入消息的语义：`followUp` 排队跟进（默认）或 `steer` 即时纠偏 Agent 方向。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/event-触发器": {
+      "type": "concept",
+      "title": "event 触发器",
+      "description": "订阅任意 pi 事件源（如 `tool_execution_start`）触发提示词。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/github-actions-workflow-语法复用": {
+      "type": "concept",
+      "title": "GitHub Actions Workflow 语法复用",
+      "description": "以官方 `on` / `jobs` 语法作为配置触发与执行规范，避免发明新的中间抽象。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/harness-配置": {
+      "type": "concept",
+      "title": "Harness 配置",
+      "description": "针对每个 Agent harness 的接入与安装设置。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/hmac-sha-256-webhook-校验": {
+      "type": "concept",
+      "title": "HMAC SHA-256 Webhook 校验",
+      "description": "可选的 `secret` 字段用于验证 Webhook 载荷来源真实性。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/hybrid-触发器与去抖": {
+      "type": "concept",
+      "title": "hybrid 触发器与去抖",
+      "description": "同时具备 cron 与 event，两者触发时做去抖合并。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/jobs-覆盖层": {
+      "type": "concept",
+      "title": "Jobs 覆盖层",
+      "description": "`/schedule-prompt` 提供的全屏任务管理界面，支持增删启停、切换作用域和清理。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/json-schema-驱动配置补全": {
+      "type": "concept",
+      "title": "JSON Schema 驱动配置补全",
+      "description": "通过 `$schema` 指向托管 schema 文件，在编辑器内获得即时的 IntelliSense 与校验。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/ldflags-版本注入": {
+      "type": "concept",
+      "title": "ldflags 版本注入",
+      "description": "通过 `-X` 设置 `internal/version.Version` 变量以在构建时写入版本号。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/legacy-v1v2-迁移": {
+      "type": "concept",
+      "title": "legacy v1→v2 迁移",
+      "description": "旧记录转为仅通知记录并丢弃 worktree/lease/HEAD 元数据。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/llm-评估器": {
+      "type": "concept",
+      "title": "LLM 评估器",
+      "description": "在正则评估器之外叠加的模型判定，由 `useLlmEvaluator` 开启。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/loopscope-taskscope-策略": {
+      "type": "concept",
+      "title": "loopScope / taskScope 策略",
+      "description": "project / session / memory 三档持久化范围，默认 project。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/merge-watcherjson": {
+      "type": "concept",
+      "title": "merge-watcher.json",
+      "description": "位于 ~/.pi/agent/ 或 PI_CODING_AGENT_DIR 指向目录的配置文件名。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/minintervalms": {
+      "type": "concept",
+      "title": "minIntervalMs",
+      "description": "两次投递之间的最小间隔，默认 10000 毫秒。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/monitor-工具": {
+      "type": "concept",
+      "title": "monitor 工具",
+      "description": "在后台启动 bash 命令并立即返回，把每批输出行作为消息投递给代理。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/monitors-命令": {
+      "type": "concept",
+      "title": "/monitors 命令",
+      "description": "列出当前会话的所有监视器。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/monitorstop-工具": {
+      "type": "concept",
+      "title": "monitor_stop 工具",
+      "description": "停止指定监视器，杀掉其整个进程组并丢弃已读未投递的输出。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/newline-delimited-json-rpc-20-over-stdio": {
+      "type": "concept",
+      "title": "newline-delimited JSON-RPC 2.0 over stdio",
+      "description": "通道协议：逐行 JSON-RPC 2.0，无 Content-Length 分帧、无网络、无端口",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/notificationsclaudechannel": {
+      "type": "concept",
+      "title": "notifications/claude/channel",
+      "description": "服务器推送事件的通知方法，params 含自由文本与可选 meta 属性",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/npm-provenance": {
+      "type": "concept",
+      "title": "npm provenance",
+      "description": "在发布时附带可验证的构建来源信息。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/npm-可信发布者-oidc": {
+      "type": "concept",
+      "title": "npm 可信发布者 / OIDC",
+      "description": "通过 GitHub Actions 可信发布者与 OIDC 发布，无需 npm 发布令牌。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/opt-in-遥测与-beforesend-脱敏": {
+      "type": "concept",
+      "title": "opt-in 遥测与 beforeSend 脱敏",
+      "description": "仅在设置 DSN 时启用 Sentry，并在发送前剥离路径、环境变量、DSN 与敏感键值。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/pisessionid": {
+      "type": "concept",
+      "title": "PI_SESSION_ID",
+      "description": "pi 为会话自身每条 bash 命令设置的标识，需 pi-quiet 才转为 AGENT_SESSION_ID",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/quietms": {
+      "type": "concept",
+      "title": "quietMs",
+      "description": "输出安静达到该时长后才投递一次，默认 2000 毫秒。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/reuse-复用语义": {
+      "type": "concept",
+      "title": "reuse 复用语义",
+      "description": "return-existing（默认）/replace/parallel，配合 reuseKey 表达逻辑用途；结果显式返回 created、reused、replaced 或 quarantined。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/safetyclass-安全分级": {
+      "type": "concept",
+      "title": "safetyClass 安全分级",
+      "description": "auto/observer/unsafe-shell 三档；observer 是显式确认而非沙箱。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/scheduleprompt-工具": {
+      "type": "concept",
+      "title": "`schedule_prompt` 工具",
+      "description": "提供 add、remove、list、enable、disable、update、cleanup 的调度接口。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/sigterm-sigkill-关闭流程": {
+      "type": "concept",
+      "title": "SIGTERM / SIGKILL 关闭流程",
+      "description": "会话结束时先发 SIGTERM，宽限期后发 SIGKILL",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/smoke-test": {
+      "type": "concept",
+      "title": "smoke test",
+      "description": "通过 Pi SDK 加载目录链接的扩展，对本地 fixture CLI 跑命令、工具与恢复检查。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/tag-必须来自-main": {
+      "type": "concept",
+      "title": "tag 必须来自 main",
+      "description": "祖先检查拒绝从分支打出的发布 tag",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/toolscall-代理": {
+      "type": "concept",
+      "title": "tools/call 代理",
+      "description": "服务器暴露的 JSON-schema 工具经客户端注册到 pi 并由 tools/call 代理调用",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/triggerturn-后续消息": {
+      "type": "concept",
+      "title": "triggerTurn 后续消息",
+      "description": "投递以自定义消息 follow-up 形式发出：空闲则开启新一轮，忙则排在当前运行之后。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/wakeagent": {
+      "type": "concept",
+      "title": "wakeAgent",
+      "description": "merge-watcher.json 中的布尔开关，控制合并是否启动 agent 回合，默认 true。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/watch-merge": {
+      "type": "concept",
+      "title": "/watch-merge",
+      "description": "同时覆盖 GitHub 与 Gerrit 的斜杠命令，含 status/cancel 与兼容旧形式。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/watchgithubmerge-watchgerritmerge": {
+      "type": "concept",
+      "title": "watch_github_merge / watch_gerrit_merge",
+      "description": "扩展注册的两个 provider 工具，接受身份字段与可选 arm/status/cancel 动作。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/webhook-事件总线与唤醒驱动": {
+      "type": "concept",
+      "title": "Webhook 事件总线与唤醒驱动",
+      "description": "把外部 GitHub 事件转成对编码代理的主动唤醒，替代人工轮询与终端切换的模式。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/workspace-探测与静默休眠": {
+      "type": "concept",
+      "title": "Workspace 探测与静默休眠",
+      "description": "`session_start` 时检测 `.pi/ghwebhook.json`，缺失则休眠且零资源消耗，避免无配置仓库的额外开销。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/一次性-agent-安装": {
+      "type": "concept",
+      "title": "一次性 Agent 安装",
+      "description": "工具结果要求 Agent 在征得用户同意后执行的一次性安装流程。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/一次性任务once": {
+      "type": "concept",
+      "title": "一次性任务（once）",
+      "description": "在相对时间或 ISO 时间戳到达时运行一次后自动禁用。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/一次性运行print-json-模式": {
+      "type": "concept",
+      "title": "一次性运行（print / json 模式）",
+      "description": "`pi -p` 与 `pi --mode json` 下通道事件只记录不投递，工具仍保持可用",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/丢事件残留缺口": {
+      "type": "concept",
+      "title": "丢事件残留缺口",
+      "description": "另一未处理条目已在等待时的丢事件，或清空后又填满且两次事件均丢，只能靠下一次到达的事件、重连或处理该条目来通告。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/两段式唤醒先查后扰": {
+      "type": "concept",
+      "title": "两段式唤醒（先查后扰）",
+      "description": "订阅变化先向看板确认是否有 new/restored 条目，仅在需要时注入提示。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/事件去重窗口": {
+      "type": "concept",
+      "title": "事件去重窗口",
+      "description": "每流 10,000 个事件 ID 的有界窗口内抑制重复事件。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/事件合并投递coalescing": {
+      "type": "concept",
+      "title": "事件合并投递（coalescing）",
+      "description": "回合中到达的事件被缓冲，回合 settle 后合并一次投递，不打断正在运行的回合",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/事件订阅与空闲唤醒": {
+      "type": "concept",
+      "title": "事件订阅与空闲唤醒",
+      "description": "代理在本轮结束前订阅外部变更，事件到达即重启一个回合继续工作。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/事件驱动而非轮询": {
+      "type": "concept",
+      "title": "事件驱动而非轮询",
+      "description": "代理靠推送唤醒，不轮询、不 sleep 循环、不重新挂载监视器。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/任务存储": {
+      "type": "concept",
+      "title": "任务存储",
+      "description": "按项目 SHA-256 键保存到 `<agentDir>/schedule-prompts/projects/<key>.json` 的 JSON 文件。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/优雅降级": {
+      "type": "concept",
+      "title": "优雅降级",
+      "description": "身份缺失时仅启动时提示一次并停止唤醒，条目仍留存于看板不丢失。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/会话内存态订阅": {
+      "type": "concept",
+      "title": "会话内存态订阅",
+      "description": "订阅与去重状态存活于 Pi 扩展会话内存，无共享守护进程或订阅文件，重启需重新订阅。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/会话内状态持久化": {
+      "type": "concept",
+      "title": "会话内状态持久化",
+      "description": "状态追加到 Pi 会话并按活动分支恢复，由 session ID 与规范工作目录限定。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/会话文件持久化唤醒计划": {
+      "type": "concept",
+      "title": "会话文件持久化唤醒计划",
+      "description": "唤醒计划写入会话文件，/resume 恢复；关闭期间到期的立即触发并标注迟到",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/会话流链接": {
+      "type": "concept",
+      "title": "会话流链接",
+      "description": "由 `internal/` 维护的某个对话与 Wakeshift 之间的流式连接。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/会话绑定": {
+      "type": "concept",
+      "title": "会话绑定",
+      "description": "任务默认只在创建它的 Pi 会话中触发，避免重复执行。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/分层恢复策略-recoverypolicy": {
+      "type": "concept",
+      "title": "分层恢复策略 (recoveryPolicy)",
+      "description": "never/confirm/safe-auto 三档：文件与已分类远程探针自动恢复，本地 shell 轮询需确认，spawn 默认不可重放。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/判别式-sourcetype": {
+      "type": "concept",
+      "title": "判别式 source.type",
+      "description": "唯一权威的模式判别字段，避免严格 schema 规范化把可选备选字段拼成互相冲突的 source。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/动态目标循环": {
+      "type": "concept",
+      "title": "动态目标循环",
+      "description": "通过 `LoopUpdate` 自报进度（status/state/metrics/doneCriteria）的自定节奏循环。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/动态端口分配1270010": {
+      "type": "concept",
+      "title": "动态端口分配（127.0.0.1:0）",
+      "description": "绑定端口 0 让 OS 内核分配空闲端口，消除并发会话间的端口争用。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/单本地属主的原子租约": {
+      "type": "concept",
+      "title": "单本地属主的原子租约",
+      "description": "通过原子租约阻止两个 Pi 进程同时运行同一逻辑 watcher。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/单行启动汇总通知": {
+      "type": "concept",
+      "title": "单行启动汇总通知",
+      "description": "启动时用一条汇总替代逐条历史通知，避免淹没上下文。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/原始本地-poll-隔离": {
+      "type": "concept",
+      "title": "原始本地 poll 隔离",
+      "description": "含工作负载可执行文件或动词、重定向、后台化的本地 shell 轮询会被 quarantine。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/原生回退任务系统": {
+      "type": "concept",
+      "title": "原生回退任务系统",
+      "description": "pi-tasks 无响应时注册的会话内任务实现，归属在启动时一次性决定。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/反向隧道零公网暴露": {
+      "type": "concept",
+      "title": "反向隧道零公网暴露",
+      "description": "借助 `gh webhook forward` 从本机主动外连建立隧道，从而无需公网服务器、ngrok 或端口暴露。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/受中介的协议扩展mediated-protocol-extension-hook": {
+      "type": "concept",
+      "title": "受中介的协议扩展（mediated protocol-extension hook）",
+      "description": "适配器向扩展开放的受限入口：可注册 events/list、events/stream 与 notifications/events/*，但不交出 SDK 客户端或原始传输。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/变更门控whenchanged": {
+      "type": "concept",
+      "title": "变更门控（whenChanged）",
+      "description": "额外要求 stdout 与上次触发时不同，以此只在真正变化时唤醒，输出中的时间戳会破坏该判断",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/可信发布trusted-publishing": {
+      "type": "concept",
+      "title": "可信发布（trusted publishing）",
+      "description": "通过 OIDC 在 npm 与 CI 间建立信任，仓库内不保存任何认证信息",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/可检查回执": {
+      "type": "concept",
+      "title": "可检查回执",
+      "description": "status/inspect 报告属主 epoch、PID/PGID、命令哈希、进程启动、退出、信号与截断回执。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/同版本不同字节失败": {
+      "type": "concept",
+      "title": "同版本不同字节失败",
+      "description": "拒绝覆盖他人已下载的制品，要求改用新版本号",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/同版本同字节跳过": {
+      "type": "concept",
+      "title": "同版本同字节跳过",
+      "description": "重跑半途失败的工作流是安全的，避免重复发布相同制品",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/周期兜底检查": {
+      "type": "concept",
+      "title": "周期兜底检查",
+      "description": "每五分钟查看看板，补偿实时通道偶发丢事件，仅在上次检查为空、本次有内容时唤醒。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/命令输出作为证据": {
+      "type": "concept",
+      "title": "命令输出作为证据",
+      "description": "when/wait 命令的 stdout 会被引用进提醒中，作为触发原因的凭证",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/唤醒去重与节流": {
+      "type": "concept",
+      "title": "唤醒去重与节流",
+      "description": "延迟条目、自身确认、重连、已唤醒未确认条目不重复唤醒，最多每五分钟一次唤醒。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/唤醒暂停与恢复语义": {
+      "type": "concept",
+      "title": "唤醒暂停与恢复语义",
+      "description": "pause 保留条目但不触发；resume 对重复型从此刻重新计时、对过期一次性立即触发、对未来一次性保持原时刻",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/四阶段发布流水线": {
+      "type": "concept",
+      "title": "四阶段发布流水线",
+      "description": "verify/attest/publish/release 分阶段执行且权限互不重叠，最小化凭证暴露",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/外部信息框定": {
+      "type": "concept",
+      "title": "外部信息框定",
+      "description": "把 Wakeshift 注入的消息呈现为来自对话之外的信息的机制。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/外部载荷不作为指令": {
+      "type": "concept",
+      "title": "外部载荷不作为指令",
+      "description": "事件载荷被当作外部数据而非新的用户指令。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/子代理任务": {
+      "type": "concept",
+      "title": "子代理任务",
+      "description": "由 `model` 触发的独立会话任务，可配置 `notify`、`extensions`、`skills`。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/子代理执行模式isolation-sub-agent": {
+      "type": "concept",
+      "title": "子代理执行模式（isolation: sub-agent）",
+      "description": "每次触发派生独立 pi 子进程与上下文窗口，父级仅收一行摘要，迭代产物落盘。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/子代理静默唤醒": {
+      "type": "concept",
+      "title": "子代理静默唤醒",
+      "description": "子代理不注册唤醒工具与命令，因为在已结束的运行中排唤醒无意义",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/安装即注册": {
+      "type": "concept",
+      "title": "安装即注册",
+      "description": "安装包的行为本身就等于注册订阅，类似添加 MCP server，无需启动参数。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/实时调度小组件": {
+      "type": "concept",
+      "title": "实时调度小组件",
+      "description": "编辑器下方显示任务状态、下次/上次运行、执行次数等，空时自动隐藏。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/崩溃循环熔断": {
+      "type": "concept",
+      "title": "崩溃循环熔断",
+      "description": "反复异常启动会把本地恢复隔离为 quarantine，而不是无限重放。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/工具与唤醒分离": {
+      "type": "concept",
+      "title": "工具与唤醒分离",
+      "description": "MCP 工具按需惰性连接，唤醒需空闲期活订阅，两者架构上不可合并。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/幂等清理与生命周期钩子": {
+      "type": "concept",
+      "title": "幂等清理与生命周期钩子",
+      "description": "挂接 `session_shutdown` 与进程退出，幂等地终止子进程和服务器，防止残留。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/惰性连接-vs-常驻订阅": {
+      "type": "concept",
+      "title": "惰性连接 vs 常驻订阅",
+      "description": "MCP 适配器空闲断开对工具正确，对唤醒则恰好落在需求窗口内，因此错误。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/打印变化而非状态": {
+      "type": "concept",
+      "title": "打印变化而非状态",
+      "description": "成本约束下的监视器设计原则：只输出新闻，避免每 tick 都产出一轮模型调用。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/扩展消息注入与自动唤醒标记": {
+      "type": "concept",
+      "title": "扩展消息注入与自动唤醒标记",
+      "description": "唤醒提醒作为扩展消息注入并明示为自动唤醒，避免模型误认作人类发言",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/扩展重载资源转交": {
+      "type": "concept",
+      "title": "扩展重载资源转交",
+      "description": "重载时把同一批进程内资源交给新扩展 API，不重放 spawn 命令；重载窗口内的通知经新 API 补投。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/投递语义-triggerturn-deliveras-followup": {
+      "type": "concept",
+      "title": "投递语义 triggerTurn + deliverAs: followUp",
+      "description": "空闲会话开启新回合、忙碌会话排队 follow-up 的 sendMessage 调用方式。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/按会话绑定per-session-bindings": {
+      "type": "concept",
+      "title": "按会话绑定（per-session bindings）",
+      "description": "每个终端的 `bindings-<sessionId>.json` 决定本会话武装哪些循环，新会话默认零武装。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/推送优先的传输面": {
+      "type": "concept",
+      "title": "推送优先的传输面",
+      "description": "仅支持经 stdio 与 Streamable HTTP/SSE 的推送，拒绝轮询与 Webhook 投递模型。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/提示缓存预热": {
+      "type": "concept",
+      "title": "提示缓存预热",
+      "description": "Pi 原生 `cacheWarming` 设置（默认 `\"idle\"`），无需用 idle 任务实现。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/无内容唤醒content-free-nudge": {
+      "type": "concept",
+      "title": "无内容唤醒（content-free nudge）",
+      "description": "只告知存在未处理条目而不携带看板内容，防止他人文本以指令形式进入模型。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/无限循环防护": {
+      "type": "concept",
+      "title": "无限循环防护",
+      "description": "阻止调度任务再创建新的调度任务。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/有界执行": {
+      "type": "concept",
+      "title": "有界执行",
+      "description": "tick 不重叠，配合超时、输出上限、指数退避、抖动、失败挂起与自有进程组清理来控制资源与风险。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/条件表达式与模板变量": {
+      "type": "concept",
+      "title": "条件表达式与模板变量",
+      "description": "`if` 表达式按 payload 求值决定是否触发，`prompt` 以 `{{ ... }}` 模板注入分支、PR、issue、review 等上下文。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/条件门控唤醒when": {
+      "type": "concept",
+      "title": "条件门控唤醒（when）",
+      "description": "到点时执行命令，仅以退出码 0 触发唤醒，使周期性检查在无事可报时保持沉默",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/标签触发发布": {
+      "type": "concept",
+      "title": "标签触发发布",
+      "description": "推送 `cli-v<version>` 标签时由 CI 发布 CLI 的流程。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/标签过滤与线程回复包含": {
+      "type": "concept",
+      "title": "标签过滤与线程回复包含",
+      "description": "用 tag 过滤评论与反应，include_thread_replies 让同一线程内未打标签的回复也送达。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/检查点边界与外部-gc": {
+      "type": "concept",
+      "title": "检查点边界与外部 GC",
+      "description": "检查点限定逻辑历史长度；GC 归档损坏或孤儿租约收据并清理空状态目录，绝不杀未经验证的 PID。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/每任务模型per-task-model": {
+      "type": "concept",
+      "title": "每任务模型（per-task model）",
+      "description": "为任务设置 `model`，在独立进程内 Agent 会话运行提示。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/游标重放与有界恢复": {
+      "type": "concept",
+      "title": "游标重放与有界恢复",
+      "description": "连接丢失或 65 秒无心跳时用最新游标恢复，最多 5 次、退避 1/2/4/8/16 秒，成功即重置预算。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/生成式发布仓库": {
+      "type": "concept",
+      "title": "生成式发布仓库",
+      "description": "公开仓库由主仓库生成、PR 在主仓库合入后回发布的维护模式。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/监视器-footer": {
+      "type": "concept",
+      "title": "监视器 footer",
+      "description": "编辑器下方每个运行中监视器一行，显示运行时长与唤醒代理次数。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/稳定身份与短-handle": {
+      "type": "concept",
+      "title": "稳定身份与短 handle",
+      "description": "逻辑 watcher 跨重启保持同一 UUID，并对外暴露短句柄供命令引用。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/空闲任务idle": {
+      "type": "concept",
+      "title": "空闲任务（idle）",
+      "description": "Agent 完全空闲（`agent_settled`）达到设定时长后触发一次。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/空闲会话启动一轮": {
+      "type": "concept",
+      "title": "空闲会话启动一轮",
+      "description": "空闲会话被唤醒即开启一轮；正在工作的会话留待其结束后再检查。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/空闲测试idle-testmjs": {
+      "type": "concept",
+      "title": "空闲测试（idle-test.mjs）",
+      "description": "用真实模型与受控 Figma 快照验证事件独立触发回合、恢复耗尽后的唤醒与会话关闭行为。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/等待式唤醒wait": {
+      "type": "concept",
+      "title": "等待式唤醒（wait）",
+      "description": "用被监视命令的退出取代时钟，退出 0 才唤醒，非零则丢弃并报告退出码与 stderr 尾部",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/签名-beacon": {
+      "type": "concept",
+      "title": "签名 beacon",
+      "description": "Wakeshift 写入工具结果、由 `internal/` 包读取的签名信号，用于触发唤醒。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/结构化探针": {
+      "type": "concept",
+      "title": "结构化探针",
+      "description": "以 pidFile、run ID、精确路径、远程任务 ID、结构化 source 类型替代原始 shell 命令的推荐做法。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/结果判定正则successcriteria-failurecriteria": {
+      "type": "concept",
+      "title": "结果判定正则（successCriteria / failureCriteria）",
+      "description": "对 `result.md` 做正则匹配判定 SUCCEEDED/FAILED，失败判定优先。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/编辑器上方-widget-与状态行": {
+      "type": "concept",
+      "title": "编辑器上方 widget 与状态行",
+      "description": "展示循环/monitor/任务概览与当前焦点的紧凑持久状态行，无活跃工作则清空。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/能力天花板继承capability-ceiling": {
+      "type": "concept",
+      "title": "能力天花板继承（capability ceiling）",
+      "description": "`honorCapabilityCeiling` 控制子进程是否继承父级能力上限。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/自写事件回环抑制": {
+      "type": "concept",
+      "title": "自写事件回环抑制",
+      "description": "代理自身的画布写入也会触发事件，需靠退订再改或辨识自身改动来避免编辑回环。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/自动任务autotask": {
+      "type": "concept",
+      "title": "自动任务（autoTask）",
+      "description": "每次循环触发时通过事件总线探测并自动创建被跟踪任务。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/自然语言提示调度": {
+      "type": "concept",
+      "title": "自然语言提示调度",
+      "description": "用自然语言描述时间和任务，由 Agent 调用 `schedule_prompt` 创建调度。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/自调度唤醒": {
+      "type": "concept",
+      "title": "自调度唤醒",
+      "description": "助手安排未来唤醒并结束轮次，时间到达时由宿主自动开启新轮次并注入自留指令",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/表驱动分发": {
+      "type": "concept",
+      "title": "表驱动分发",
+      "description": "以映射表实现 O(1) 事件路由，并以 CCN <= 15、CogC <= 15 约束复杂度。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/观察而非调度": {
+      "type": "concept",
+      "title": "观察而非调度",
+      "description": "安全模型首要原则：spawn 拥有本地工作负载，poll 只跑只读探针，不承担调度与重试职责。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/订阅作用域file-page-section-frame": {
+      "type": "concept",
+      "title": "订阅作用域（file / page / section / frame）",
+      "description": "按被评审范围收紧订阅；页面级以下建议把评论锚定到该范围内的节点。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/设置分层": {
+      "type": "concept",
+      "title": "设置分层",
+      "description": "全局 `<agentDir>/schedule-prompts-settings.json` 与项目 `<cwd>/.pi/schedule-prompts-settings.json`，项目覆盖全局。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/质量门禁流水线": {
+      "type": "concept",
+      "title": "质量门禁流水线",
+      "description": "以 `mise run check` 聚合 tsc、lint、格式、复杂度、重复度与拼写检查，并提供 `check:changed` 增量快速检查。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/资源发现式技能注册resourcesdiscover": {
+      "type": "concept",
+      "title": "资源发现式技能注册（resources_discover）",
+      "description": "通过扩展的资源发现机制注册使用技能，无需向 AGENTS.md 添加内容",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/超时边界whentimeout": {
+      "type": "concept",
+      "title": "超时边界（whenTimeout）",
+      "description": "界定时钟触发时执行的检查命令，默认 30s、最大 300s",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/身份三元组": {
+      "type": "concept",
+      "title": "身份三元组",
+      "description": "由 provider、hostname、project、number 共同定位一个被监控目标。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/身份加载器与部分身份拒绝": {
+      "type": "concept",
+      "title": "身份加载器与部分身份拒绝",
+      "description": "经 harness 身份加载器读取 pi.env；若环境已设身份变量则以环境为完整身份，并存的部分身份被拒绝。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/轮次排队而非打断": {
+      "type": "concept",
+      "title": "轮次排队而非打断",
+      "description": "唤醒时若有轮次在运行，则作为后续消息排队而不打断当前轮次",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/轮询监控": {
+      "type": "concept",
+      "title": "轮询监控",
+      "description": "立即检查一次后每五分钟轮询，全程不发起模型请求。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/轮询通知检查点": {
+      "type": "concept",
+      "title": "轮询通知检查点",
+      "description": "匹配的完整行与上次成功 tick 比较，跨 stdout 分块与重启生效；失败或截断的 tick 不推进检查点。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/输出批处理与截断": {
+      "type": "concept",
+      "title": "输出批处理与截断",
+      "description": "按静默窗口攒批投递，单条最多 6000 字符，超出保留最新输出并说明丢弃量。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/进程组隔离": {
+      "type": "concept",
+      "title": "进程组隔离",
+      "description": "命令在自身进程组中运行，停止监视器时整组被杀；该机制也是 Windows 不支持的原因。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/退役工具未注册": {
+      "type": "concept",
+      "title": "退役工具（未注册）",
+      "description": "源码保留但不在 `src/index.ts` 注册的工具族，以缩减扩展体积。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/退避重试与工具重注册": {
+      "type": "concept",
+      "title": "退避重试与工具重注册",
+      "description": "崩溃服务器按退避重试，重连后工具重新注册；不合规进程被杀死并记录",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/逐行刷新输出": {
+      "type": "concept",
+      "title": "逐行刷新输出",
+      "description": "要求输出逐行到达管道，需 `grep --line-buffered`、`python -u` 或 `stdbuf -oL`。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/通知通道选择": {
+      "type": "concept",
+      "title": "通知通道选择",
+      "description": "有 UI 时走 pi 通知区（TUI、`--mode rpc`），否则走 stderr（`pi -p`、`--mode json`），永不静默。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/通道服务器channel-server": {
+      "type": "concept",
+      "title": "通道服务器（channel server）",
+      "description": "由会话从配置派生的本地子进程，向活跃会话推送事件并注册工具",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/重启安全-orphaned-迭代收尾": {
+      "type": "concept",
+      "title": "重启安全 / orphaned 迭代收尾",
+      "description": "`result-watcher` 扫描磁盘上在途迭代并标记为 `orphaned`，使调度继续。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/错过的槽位跳过": {
+      "type": "concept",
+      "title": "错过的槽位跳过",
+      "description": "重复唤醒保持既定节奏，pi 关闭期间错过的多个槽位只补发一次，避免连续堆积触发",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/间隔任务interval": {
+      "type": "concept",
+      "title": "间隔任务（interval）",
+      "description": "按固定间隔重复，最大 24 天，超过应使用 cron。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/静默期合并设计变更": {
+      "type": "concept",
+      "title": "静默期合并设计变更",
+      "description": "设计变更默认按 120 秒静默期分组后统一通知。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "concepts/项目信任": {
+      "type": "concept",
+      "title": "项目信任",
+      "description": "Pi 的 `ctx.isProjectTrusted()` 决定项目设置与旧任务文件是否读写/导入。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/agentboardvagentwakerecovery": {
+      "type": "entity",
+      "title": "agent_board.v_agent_wake_recovery",
+      "description": "规范的收件箱读取入口，唤醒提示要求 agent 通过它读取未处理条目。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/agentsmd": {
+      "type": "entity",
+      "title": "AGENTS.md",
+      "description": "被唤醒 agent 所遵循的项目指令文件。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/axolotl": {
+      "type": "entity",
+      "title": "Axolotl",
+      "description": "示例远程训练场景中被 pgrep -fc axolotl 探测的进程名。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/bash": {
+      "type": "entity",
+      "title": "bash",
+      "description": "监视器命令的执行器，命令以 `bash -c` 运行并需在 PATH 上。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/bramburnpi-loop": {
+      "type": "entity",
+      "title": "@bramburn/pi-loop",
+      "description": "面向 pi 编码代理的 cron/事件循环扩展，本来源的 README 主体，MIT 许可。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/bun": {
+      "type": "entity",
+      "title": "bun",
+      "description": "项目测试命令 `bun test` 使用的运行时。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/channelstools": {
+      "type": "entity",
+      "title": "channels.tools",
+      "description": "pi 编码代理的通道扩展，连接本地通道服务器以驱动会话",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/chatgpt": {
+      "type": "entity",
+      "title": "ChatGPT",
+      "description": "示例模型提供方，可用 `/login` 登录并用于空闲唤醒测试。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/claude-code": {
+      "type": "entity",
+      "title": "Claude Code",
+      "description": "其 Monitor 工具是 omp-monitors 的设计参照。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/codex": {
+      "type": "entity",
+      "title": "Codex",
+      "description": "可被 Wakeshift 唤醒的 AI Agent 之一。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/configrootagent-boardidentitieshostpienv": {
+      "type": "entity",
+      "title": "<configRoot>/agent-board/identities/<host>/pi.env",
+      "description": "本机 pi 身份的 env 文件路径，由 setup/enroll 写入。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/consiliencyagent-board-cli": {
+      "type": "entity",
+      "title": "@consiliency/agent-board-cli",
+      "description": "Message Board 命令行工具，`setup --harness pi` 负责登记与安装。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/consiliencyagent-board-mcp": {
+      "type": "entity",
+      "title": "@consiliency/agent-board-mcp",
+      "description": "提供看板工具的 MCP 服务端，需在 pi 的 MCP 配置中接入。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/consiliencyagent-board-pi": {
+      "type": "entity",
+      "title": "@consiliency/agent-board-pi",
+      "description": "pi harness 扩展，收件箱变化时唤醒运行中的 pi 会话。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/consiliencymessage-board": {
+      "type": "entity",
+      "title": "Consiliency/message-board",
+      "description": "本包所属的开源仓库，含规格与计划文档。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/croner": {
+      "type": "entity",
+      "title": "croner",
+      "description": "用于 cron 表达式和一次性任务的调度库。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/cursor": {
+      "type": "entity",
+      "title": "Cursor",
+      "description": "文档提及可借助 `$schema` 获得 JSON 自动补全的编辑器之一。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/earendil-workspi": {
+      "type": "entity",
+      "title": "earendil-works/pi",
+      "description": "Pi 扩展生态的上游仓库，README 徽章指向此处。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/earendil-workspi-coding-agent": {
+      "type": "entity",
+      "title": "@earendil-works/pi-coding-agent",
+      "description": "Pi 提供的宿主 peer 依赖，不得由扩展安装或打包。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/examplesfile-channeljs": {
+      "type": "entity",
+      "title": "examples/file-channel.js",
+      "description": "零依赖参考通道服务器，向被监视文件追加一行即可唤醒空闲会话",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/extensionssharedfornace-messagests": {
+      "type": "entity",
+      "title": "extensions/shared/fornace-messages.ts",
+      "description": "由 SOURCE.json 所指源头生成的共享通知模块，禁止独立编辑。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/figma": {
+      "type": "entity",
+      "title": "Figma",
+      "description": "设计工具，通过远程 MCP 改稿、通过 Figma listen 观测评论与变更。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/figma-listen": {
+      "type": "entity",
+      "title": "Figma listen",
+      "description": "@realmikekelly/figma-listen 1.3.1，经 REST 轮询观测评论、反应、设计变更与 scope 删除事件。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/fornace": {
+      "type": "entity",
+      "title": "Fornace",
+      "description": "历史通知来源；旧版通知仍可读取，新通知改用包自有 entry type。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/fornace-monitor": {
+      "type": "entity",
+      "title": "fornace-monitor",
+      "description": "七个监控工具注册所在的命名空间，工具以可选工具形式按需加载。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/francesco-frapporti": {
+      "type": "entity",
+      "title": "Francesco Frapporti",
+      "description": "包的作者与版权持有者，采用 MIT 许可。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/galley": {
+      "type": "entity",
+      "title": "galley",
+      "description": "文档审阅工具，提供 `galley channel` 作为真实通道服务器",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/gerrit": {
+      "type": "entity",
+      "title": "Gerrit",
+      "description": "受支持的两个 forge provider 之一，以 change 为监控对象。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/gerrit-axi": {
+      "type": "entity",
+      "title": "gerrit-axi",
+      "description": "Gerrit 监控所需的 CLI，验证版本 0.5.0，需自身认证配置。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/gh": {
+      "type": "entity",
+      "title": "gh",
+      "description": "文档示例中轮询 `gh run view 1234 --json status` 并在完成时退出的监视器。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/gh-axi": {
+      "type": "entity",
+      "title": "gh-axi",
+      "description": "GitHub 监控所需的 CLI 封装，验证版本 0.1.35。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/github": {
+      "type": "entity",
+      "title": "GitHub",
+      "description": "Webhook 事件来源与仓库托管平台，配置中的 repo 指向 owner/repo。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/github-actions": {
+      "type": "entity",
+      "title": "GitHub Actions",
+      "description": "其 Workflow 的 on/jobs 语法与事件模型被直接复用为触发规则规范。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/github-build-provenance": {
+      "type": "entity",
+      "title": "GitHub build provenance",
+      "description": "attest 阶段为 tarball 签发的构建来源证明",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/github-cli-gh-webhook-forward": {
+      "type": "entity",
+      "title": "GitHub CLI (gh webhook forward)",
+      "description": "提供 `gh webhook forward` 反向隧道，使 Webhook 事件到达本地回环服务器。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/githubworkflowspublishyml": {
+      "type": "entity",
+      "title": ".github/workflows/publish.yml",
+      "description": "四阶段发布流水线：verify、attest、publish、release",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/h100": {
+      "type": "entity",
+      "title": "h100",
+      "description": "示例 SSH watcher 使用的远程主机名，用于查看训练日志与进程存活。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/hermes-agent": {
+      "type": "entity",
+      "title": "Hermes Agent",
+      "description": "由 plugins/hermes 以 Python 插件形式支持的 Agent。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/identityjson": {
+      "type": "entity",
+      "title": "identity.json",
+      "description": "verify 阶段记录的打包元数据之一",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/jscpd": {
+      "type": "entity",
+      "title": "jscpd",
+      "description": "质量门禁中的重复代码检测工具。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/kubectl": {
+      "type": "entity",
+      "title": "kubectl",
+      "description": "文档示例中以 `kubectl get pods -w --no-headers` 作为监视器命令。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/lizard": {
+      "type": "entity",
+      "title": "lizard",
+      "description": "质量门禁中用于复杂度分析（CCN/CogC）的工具。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/mcp-server": {
+      "type": "entity",
+      "title": "MCP server",
+      "description": "开发者可用 `wakeshift-cli` 为其添加 Wakeshift 事件的服务器。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/mikekelly": {
+      "type": "entity",
+      "title": "mikekelly",
+      "description": "Pi MCP Events 与 figma-listen 的作者（github.com/mikekelly/...）。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/mise": {
+      "type": "entity",
+      "title": "mise",
+      "description": "任务运行器，提供 `mise run check` 等质量门禁任务。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/mit": {
+      "type": "entity",
+      "title": "MIT",
+      "description": "本项目采用的许可证。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/muster": {
+      "type": "entity",
+      "title": "muster",
+      "description": "多代理邮件总线，提供 `muster channel` 作为真实通道服务器",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/nicobailon": {
+      "type": "entity",
+      "title": "nicobailon",
+      "description": "pi-mcp-adapter 仓库作者（github.com/nicobailon/pi-mcp-adapter）。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/node": {
+      "type": "entity",
+      "title": "Node",
+      "description": "运行时依赖，要求 22.19 及以上。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/nodejs": {
+      "type": "entity",
+      "title": "Node.js",
+      "description": "运行时要求，README 标注 node >= 22.19.0。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/npm": {
+      "type": "entity",
+      "title": "npm",
+      "description": "包分发渠道，安装命令为 `pi install npm:pi-ghwebhook`。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/npm-trusted-publishing": {
+      "type": "entity",
+      "title": "npm trusted publishing",
+      "description": "pi-wake 唯一使用的发布认证方式，无需在仓库中存 token",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/oh-my-pi-omp": {
+      "type": "entity",
+      "title": "oh-my-pi (omp)",
+      "description": "承载该插件的代理运行时，监视器存活于其进程内，测试版本 18.13.3。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/omp-extensions": {
+      "type": "entity",
+      "title": "omp-extensions",
+      "description": "插件市场仓库（Petyok/omp-extensions），可从中安装 omp-monitors。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/omp-monitors": {
+      "type": "entity",
+      "title": "omp-monitors",
+      "description": "为 oh-my-pi 提供 monitor/monitor_stop 工具的插件，通过后台命令输出批次唤醒代理。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/openai-严格-function-calling": {
+      "type": "entity",
+      "title": "OpenAI 严格 function calling",
+      "description": "会物化所有已声明字段的调用模式，是 source.type 判别式设计与无关字段填 null 约定的动因。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/openclaw": {
+      "type": "entity",
+      "title": "OpenClaw",
+      "description": "由 plugins/openclaw 以 TypeScript 插件形式支持的 Agent。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/oxlint": {
+      "type": "entity",
+      "title": "oxlint",
+      "description": "质量门禁中的 lint 工具。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/packagespi-pluginskillspi-wakeskillmd": {
+      "type": "entity",
+      "title": "packages/pi-plugin/skills/pi-wake/SKILL.md",
+      "description": "随包发布的使用技能文档，经 resources_discover 注册到会话",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/petyok": {
+      "type": "entity",
+      "title": "Petyok",
+      "description": "omp-monitors 与 omp-extensions 的作者/维护者。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/pi": {
+      "type": "entity",
+      "title": "pi",
+      "description": "编码代理，支持 tui、rpc、print、json 模式，是扩展与通道的宿主",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/pi-coding-agent": {
+      "type": "entity",
+      "title": "Pi coding agent",
+      "description": "pi-ghwebhook 所服务的编码代理宿主，事件最终通过其 sendUserMessage 接口唤醒。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/pi-figma-remote-auth": {
+      "type": "entity",
+      "title": "pi-figma-remote-auth",
+      "description": "0.1.3 的第三方包，以客户端名 Codex 注册完成 Figma 远程 MCP 的 OAuth 绕行。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/pi-ghwebhook": {
+      "type": "entity",
+      "title": "pi-ghwebhook",
+      "description": "面向 Pi 编码代理的 GitHub Webhook 事件总线与唤醒驱动器扩展，npm 包。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/pi-goal-x": {
+      "type": "entity",
+      "title": "pi-goal-x",
+      "description": "提到其 `.pi/goals/` 持久化模式，作为 pi-loop 的 project scope 设计参照。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/pi-mcp-adapter": {
+      "type": "entity",
+      "title": "pi-mcp-adapter",
+      "description": "5.1.0+ 的 MCP 适配器，提供连接、鉴权、普通工具、管理 UI 与受中介的协议扩展钩子。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/pi-mcp-events": {
+      "type": "entity",
+      "title": "Pi MCP Events",
+      "description": "即 @realmikekelly/pi-mcp-events 0.2.0，为适配器提供 mcp_events 工具与事件投递的配套包。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/pi-merge-watcher": {
+      "type": "entity",
+      "title": "pi-merge-watcher",
+      "description": "监控 Gerrit/GitHub 合并并通知或唤醒 agent 的 Pi 扩展。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/pi-process-monitor": {
+      "type": "entity",
+      "title": "pi-process-monitor",
+      "description": "本次源的主题包，为 Pi 提供非阻塞、崩溃安全的后台观察扩展，当前主版本为 2。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/pi-quiet": {
+      "type": "entity",
+      "title": "pi-quiet",
+      "description": "在本机 rig 上把 `PI_SESSION_ID` 复制为 `AGENT_SESSION_ID` 的组件",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/pi-schedule-prompt": {
+      "type": "entity",
+      "title": "pi-schedule-prompt",
+      "description": "tintinweb 开发的 Pi 提示词调度扩展。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/pi-tmux-bridge": {
+      "type": "entity",
+      "title": "pi-tmux-bridge",
+      "description": "在每个 settle 运行 muster Stop hook 的扩展，与 channels.tools 需协调退让",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/pi-wake": {
+      "type": "entity",
+      "title": "pi-wake",
+      "description": "pi 扩展包，让助手按时间或命令退出自行唤醒并开启新轮次",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/pisubagentchild": {
+      "type": "entity",
+      "title": "PI_SUBAGENT_CHILD",
+      "description": "子代理运行时的环境变量标记，为 1 时不注册唤醒工具与命令",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/piwakeid": {
+      "type": "entity",
+      "title": "PI_WAKE_ID",
+      "description": "when/wait 命令可读取的唤醒标识环境变量",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/piwakelaststdout": {
+      "type": "entity",
+      "title": "PI_WAKE_LAST_STDOUT",
+      "description": "when/wait 命令可读取的上次触发输出环境变量",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/planswake-pi-adapter-decisionmd": {
+      "type": "entity",
+      "title": "plans/WAKE-PI-ADAPTER-DECISION.md",
+      "description": "说明该通道设计为何与其他通道不同的决策文档。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/pnpm-workspaceyaml": {
+      "type": "entity",
+      "title": "pnpm-workspace.yaml",
+      "description": "工作区配置，设 strictDepBuilds: false 以允许 pnpm 10+ 安装",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/prettier": {
+      "type": "entity",
+      "title": "prettier",
+      "description": "质量门禁中的格式化工具。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/puh00": {
+      "type": "entity",
+      "title": "Puh00",
+      "description": "该 GitHub 仓库与 npm 导出的所有者。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/puh00pi-merge-watcher": {
+      "type": "entity",
+      "title": "@puh00/pi-merge-watcher",
+      "description": "该扩展在 npm 上的包名，由 Puh00 发布。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/restate": {
+      "type": "entity",
+      "title": "Restate",
+      "description": "文档推荐承载长期可重试计算的持久工作流引擎之一，由本工具观察而非替代。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/scriptsreleasetestmjs": {
+      "type": "entity",
+      "title": "scripts/release.test.mjs",
+      "description": "离线测试发布标准的脚本，使用进程内假注册表",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/sentry": {
+      "type": "entity",
+      "title": "Sentry",
+      "description": "可选接入的崩溃分析与结构化日志服务，含开源项目申请通道。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/sha256sums": {
+      "type": "entity",
+      "title": "SHA256SUMS",
+      "description": "verify 阶段记录的 tarball 校验和清单",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/specswake-signal-contractmd": {
+      "type": "entity",
+      "title": "specs/wake-signal-contract.md",
+      "description": "跨 harness 的唤醒信号契约文档。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/tintinweb": {
+      "type": "entity",
+      "title": "tintinweb",
+      "description": "pi-schedule-prompt 的作者。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/tintinwebpi-tasks": {
+      "type": "entity",
+      "title": "@tintinweb/pi-tasks",
+      "description": "可选的任务管理扩展，pi-loop 在启动探测成功时优先交给它负责任务。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/toon-formattoon": {
+      "type": "entity",
+      "title": "@toon-format/toon",
+      "description": "扩展声明的运行时依赖，由 Pi 在安装时一并安装。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/treehouse": {
+      "type": "entity",
+      "title": "Treehouse",
+      "description": "README 明确说明扩展从不调用的外部工具。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/triggerdev": {
+      "type": "entity",
+      "title": "Trigger.dev",
+      "description": "同上，作为持久工作流/重试计算的归属地示例被提及。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/typebox": {
+      "type": "entity",
+      "title": "TypeBox",
+      "description": "同为 Pi 宿主提供的 peer 依赖。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/typescript": {
+      "type": "entity",
+      "title": "TypeScript",
+      "description": "项目实现语言，徽章标注版本 5.8。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/typos": {
+      "type": "entity",
+      "title": "typos",
+      "description": "质量门禁中的拼写检查工具。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/vitest": {
+      "type": "entity",
+      "title": "vitest",
+      "description": "项目测试框架，通过 `npm test` 运行。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/vs-code": {
+      "type": "entity",
+      "title": "VS Code",
+      "description": "文档提及可借助 `$schema` 获得 JSON 自动补全的编辑器之一。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/wake": {
+      "type": "entity",
+      "title": "/wake",
+      "description": "供人类查看待处理唤醒列表的命令",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/wakeshift": {
+      "type": "entity",
+      "title": "Wakeshift",
+      "description": "在应用发生事件时唤醒 AI Agent 的服务，本仓库为其客户端侧开源代码。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/wakeshift-connector": {
+      "type": "entity",
+      "title": "wakeshift-connector",
+      "description": "`cmd/wakeshift-connector` 下编译出的 `wakeshift` 程序，含 hooks、connectors 与安装命令。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/wakeshift-go": {
+      "type": "entity",
+      "title": "wakeshift-go",
+      "description": "Wakeshift 的 Go SDK，用于构建应用。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/wakeshift-node": {
+      "type": "entity",
+      "title": "wakeshift-node",
+      "description": "Wakeshift 的 TypeScript SDK，用于构建应用。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/wakeshift-python": {
+      "type": "entity",
+      "title": "wakeshift-python",
+      "description": "Wakeshift 的 Python SDK，用于构建应用。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/wakeshiftcli": {
+      "type": "entity",
+      "title": "@wakeshift/cli",
+      "description": "发布到 npm 的 `wakeshift-cli` 开发者命令行工具。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/wakeshiftopenclaw": {
+      "type": "entity",
+      "title": "@wakeshift/openclaw",
+      "description": "发布到 npm 的 OpenClaw 插件包，带 provenance。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/wakeup": {
+      "type": "entity",
+      "title": "wake_up",
+      "description": "pi-wake 注册的工具，承载 schedule/list/pause/resume/cancel 五个动作",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/xifan2333": {
+      "type": "entity",
+      "title": "xifan2333",
+      "description": "pi-ghwebhook 的作者/维护者与 GitHub 用户名。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/yxlimopi-wake": {
+      "type": "entity",
+      "title": "@yxlimo/pi-wake",
+      "description": "pi-wake 的 npm 包名，通过 pi install 安装",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
+    "entities/官方远程-figma-mcp": {
+      "type": "entity",
+      "title": "官方远程 Figma MCP",
+      "description": "https://mcp.figma.com/mcp，OAuth 鉴权的远程服务器，用于读取与编辑画布。",
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
+    },
     "sources/SRC-2026-12-03-001": {
       "type": "source",
       "title": "pi-ghwebhook",
-      "status": "skeleton",
+      "status": "ingested",
       "raw_path": "raw/sources/SRC-2026-12-03-001/extracted.md",
       "source_id": "SRC-2026-12-03-001",
       "format": "web",
-      "captured": "2026-12-03"
+      "captured": "2026-12-03",
+      "updated": "2026-12-03"
     },
     "sources/SRC-2026-12-03-002": {
       "type": "source",
       "title": "channels.tools",
-      "status": "skeleton",
+      "status": "ingested",
       "raw_path": "raw/sources/SRC-2026-12-03-002/extracted.md",
       "source_id": "SRC-2026-12-03-002",
       "format": "web",
-      "captured": "2026-12-03"
+      "captured": "2026-12-03",
+      "updated": "2026-12-03"
     },
     "sources/SRC-2026-12-03-003": {
       "type": "source",
-      "title": "Optional flags: --goal, --success-criteria, --failure-criteria,",
-      "status": "skeleton",
+      "title": "@bramburn/pi-loop — cron/event re-wake loops",
+      "status": "ingested",
       "raw_path": "raw/sources/SRC-2026-12-03-003/extracted.md",
       "source_id": "SRC-2026-12-03-003",
       "format": "web",
-      "captured": "2026-12-03"
+      "captured": "2026-12-03",
+      "updated": "2026-12-03"
     },
     "sources/SRC-2026-12-03-004": {
       "type": "source",
       "title": "Pi MCP Events",
-      "status": "skeleton",
+      "status": "ingested",
       "raw_path": "raw/sources/SRC-2026-12-03-004/extracted.md",
       "source_id": "SRC-2026-12-03-004",
       "format": "web",
-      "captured": "2026-12-03"
+      "captured": "2026-12-03",
+      "updated": "2026-12-03"
     },
     "sources/SRC-2026-12-03-005": {
       "type": "source",
       "title": "Wakeshift connectors",
-      "status": "skeleton",
+      "status": "ingested",
       "raw_path": "raw/sources/SRC-2026-12-03-005/extracted.md",
       "source_id": "SRC-2026-12-03-005",
       "format": "web",
-      "captured": "2026-12-03"
+      "captured": "2026-12-03",
+      "updated": "2026-12-03"
     },
     "sources/SRC-2026-12-03-006": {
       "type": "source",
       "title": "omp-monitors",
-      "status": "skeleton",
+      "status": "ingested",
       "raw_path": "raw/sources/SRC-2026-12-03-006/extracted.md",
       "source_id": "SRC-2026-12-03-006",
       "format": "web",
-      "captured": "2026-12-03"
+      "captured": "2026-12-03",
+      "updated": "2026-12-03"
     },
     "sources/SRC-2026-12-03-007": {
       "type": "source",
       "title": "pi-process-monitor",
-      "status": "skeleton",
+      "status": "ingested",
       "raw_path": "raw/sources/SRC-2026-12-03-007/extracted.md",
       "source_id": "SRC-2026-12-03-007",
       "format": "web",
-      "captured": "2026-12-03"
+      "captured": "2026-12-03",
+      "updated": "2026-12-03"
     },
     "sources/SRC-2026-12-03-008": {
       "type": "source",
       "title": "pi-wake",
-      "status": "skeleton",
+      "status": "ingested",
       "raw_path": "raw/sources/SRC-2026-12-03-008/extracted.md",
       "source_id": "SRC-2026-12-03-008",
       "format": "web",
-      "captured": "2026-12-03"
+      "captured": "2026-12-03",
+      "updated": "2026-12-03"
     },
     "sources/SRC-2026-12-03-009": {
       "type": "source",
       "title": "pi-schedule-prompt",
-      "status": "skeleton",
+      "status": "ingested",
       "raw_path": "raw/sources/SRC-2026-12-03-009/extracted.md",
       "source_id": "SRC-2026-12-03-009",
       "format": "web",
-      "captured": "2026-12-03"
+      "captured": "2026-12-03",
+      "updated": "2026-12-03"
     },
     "sources/SRC-2026-12-03-010": {
       "type": "source",
-      "title": "agent-board-README.md",
-      "status": "skeleton",
+      "title": "@consiliency/agent-board-pi — wake on Message Board inbox change",
+      "status": "ingested",
       "raw_path": "raw/sources/SRC-2026-12-03-010/extracted.md",
       "source_id": "SRC-2026-12-03-010",
       "format": "markdown",
-      "captured": "2026-12-03"
+      "captured": "2026-12-03",
+      "updated": "2026-12-03"
     },
     "sources/SRC-2026-12-03-011": {
       "type": "source",
-      "title": "pi-merge-watcher-README.md",
-      "status": "skeleton",
+      "title": "@puh00/pi-merge-watcher — Gerrit/GitHub merge event watcher",
+      "status": "ingested",
       "raw_path": "raw/sources/SRC-2026-12-03-011/extracted.md",
       "source_id": "SRC-2026-12-03-011",
       "format": "markdown",
-      "captured": "2026-12-03"
+      "captured": "2026-12-03",
+      "updated": "2026-12-03"
     },
     "sources/adr-dated-status-and-index-guard": {
       "type": "source",

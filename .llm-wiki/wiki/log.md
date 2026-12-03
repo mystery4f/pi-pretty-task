@@ -2,6 +2,17 @@
 
 ## 2026-12-03
 
+- **ingest**: {"background":true,"concepts_created":11,"contradictions":2,"entities_created":11,"source_id":"SRC-2026-12-03-011"}
+- **ingest**: {"background":true,"concepts_created":12,"contradictions":0,"entities_created":8,"source_id":"SRC-2026-12-03-010"}
+- **ingest**: {"background":true,"concepts_created":17,"contradictions":4,"entities_created":11,"source_id":"SRC-2026-12-03-007"}
+- **ingest**: {"background":true,"concepts_created":18,"contradictions":2,"entities_created":15,"source_id":"SRC-2026-12-03-008"}
+- **ingest**: {"background":true,"concepts_created":16,"contradictions":3,"entities_created":4,"source_id":"SRC-2026-12-03-009"}
+- **ingest**: {"background":true,"concepts_created":14,"contradictions":2,"entities_created":10,"source_id":"SRC-2026-12-03-004"}
+- **ingest**: {"background":true,"concepts_created":9,"contradictions":0,"entities_created":11,"source_id":"SRC-2026-12-03-005"}
+- **ingest**: {"background":true,"concepts_created":12,"contradictions":2,"entities_created":9,"source_id":"SRC-2026-12-03-006"}
+- **ingest**: {"background":true,"concepts_created":16,"contradictions":3,"entities_created":4,"source_id":"SRC-2026-12-03-003"}
+- **ingest**: {"background":true,"concepts_created":13,"contradictions":3,"entities_created":7,"source_id":"SRC-2026-12-03-002"}
+- **ingest**: {"background":true,"concepts_created":13,"contradictions":0,"entities_created":18,"source_id":"SRC-2026-12-03-001"}
 - **capture**: {"format":"markdown","source_id":"SRC-2026-12-03-011"}
 - **capture**: {"format":"markdown","source_id":"SRC-2026-12-03-010"}
 - **capture**: {"format":"web","source_id":"SRC-2026-12-03-009","url":"https://raw.githubusercontent.com/tintinweb/pi-schedule-prompt/HEAD/README.md"}

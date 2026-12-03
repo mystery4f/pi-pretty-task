@@ -1,0 +1,155 @@
+# concepts
+
+## Concepts
+
+- [400 行文件上限](400-%E8%A1%8C%E6%96%87%E4%BB%B6%E4%B8%8A%E9%99%90.md) — 工程约束：每个源文件保持在 400 行及以下。
+- [500ms 事件批处理窗口](500ms-%E4%BA%8B%E4%BB%B6%E6%89%B9%E5%A4%84%E7%90%86%E7%AA%97%E5%8F%A3.md) — 把集中到达的事件与状态消息合并投递，避免多个流同时关闭各起一个回合。
+- [AGENT_SESSION_ID](agentsessionid.md) — spawn 时注入服务器环境的会话 id，用于服务器自我限定，重试 respawn 保持一致
+- [agent_settled 与 agent_end 的区别](agentsettled-%E4%B8%8E-agentend-%E7%9A%84%E5%8C%BA%E5%88%AB.md) — 合并事件在 agent_settled 时触发投递，而非 agent_end
+- [arm / status / cancel](arm-status-cancel.md) — 三种操作：arm 开始监控、status 列出目标、cancel 取消目标。
+- [capabilities.experimental\["claude/channel"\]](capabilitiesexperimentalclaudechannel.md) — initialize 握手结果中必须声明的能力，未声明者被拒绝
+- [channels:pending / channels:delivered](channelspending-channelsdelivered.md) — 在 pi.events 上发布的协调通道，告知 pi-tmux-bridge 待处理数量与已投递状态
+- [Cron 表达式（6 字段）](cron-%E8%A1%A8%E8%BE%BE%E5%BC%8F6-%E5%AD%97%E6%AE%B5.md) — 必须包含秒的 6 字段 cron，用于循环任务。
+- [cron 触发器](cron-%E8%A7%A6%E5%8F%91%E5%99%A8.md) — 以间隔或 cron 表达式（`5m`、`0 9 * * 1-5`）定时触发提示词。
+- [@current 分支过滤](current-%E5%88%86%E6%94%AF%E8%BF%87%E6%BB%A4.md) — `branches` 过滤器中的特殊值，表示自动取当前 head 分支，并支持 glob 通配。
+- [deliverAs 投递模式](deliveras-%E6%8A%95%E9%80%92%E6%A8%A1%E5%BC%8F.md) — 控制注入消息的语义：`followUp` 排队跟进（默认）或 `steer` 即时纠偏 Agent 方向。
+- [event 触发器](event-%E8%A7%A6%E5%8F%91%E5%99%A8.md) — 订阅任意 pi 事件源（如 `tool_execution_start`）触发提示词。
+- [GitHub Actions Workflow 语法复用](github-actions-workflow-%E8%AF%AD%E6%B3%95%E5%A4%8D%E7%94%A8.md) — 以官方 `on` / `jobs` 语法作为配置触发与执行规范，避免发明新的中间抽象。
+- [Harness 配置](harness-%E9%85%8D%E7%BD%AE.md) — 针对每个 Agent harness 的接入与安装设置。
+- [HMAC SHA-256 Webhook 校验](hmac-sha-256-webhook-%E6%A0%A1%E9%AA%8C.md) — 可选的 `secret` 字段用于验证 Webhook 载荷来源真实性。
+- [hybrid 触发器与去抖](hybrid-%E8%A7%A6%E5%8F%91%E5%99%A8%E4%B8%8E%E5%8E%BB%E6%8A%96.md) — 同时具备 cron 与 event，两者触发时做去抖合并。
+- [Jobs 覆盖层](jobs-%E8%A6%86%E7%9B%96%E5%B1%82.md) — `/schedule-prompt` 提供的全屏任务管理界面，支持增删启停、切换作用域和清理。
+- [JSON Schema 驱动配置补全](json-schema-%E9%A9%B1%E5%8A%A8%E9%85%8D%E7%BD%AE%E8%A1%A5%E5%85%A8.md) — 通过 `$schema` 指向托管 schema 文件，在编辑器内获得即时的 IntelliSense 与校验。
+- [ldflags 版本注入](ldflags-%E7%89%88%E6%9C%AC%E6%B3%A8%E5%85%A5.md) — 通过 `-X` 设置 `internal/version.Version` 变量以在构建时写入版本号。
+- [legacy v1→v2 迁移](legacy-v1v2-%E8%BF%81%E7%A7%BB.md) — 旧记录转为仅通知记录并丢弃 worktree/lease/HEAD 元数据。
+- [LLM 评估器](llm-%E8%AF%84%E4%BC%B0%E5%99%A8.md) — 在正则评估器之外叠加的模型判定，由 `useLlmEvaluator` 开启。
+- [loopScope / taskScope 策略](loopscope-taskscope-%E7%AD%96%E7%95%A5.md) — project / session / memory 三档持久化范围，默认 project。
+- [merge-watcher.json](merge-watcherjson.md) — 位于 ~/.pi/agent/ 或 PI_CODING_AGENT_DIR 指向目录的配置文件名。
+- [minIntervalMs](minintervalms.md) — 两次投递之间的最小间隔，默认 10000 毫秒。
+- [monitor 工具](monitor-%E5%B7%A5%E5%85%B7.md) — 在后台启动 bash 命令并立即返回，把每批输出行作为消息投递给代理。
+- [/monitors 命令](monitors-%E5%91%BD%E4%BB%A4.md) — 列出当前会话的所有监视器。
+- [monitor_stop 工具](monitorstop-%E5%B7%A5%E5%85%B7.md) — 停止指定监视器，杀掉其整个进程组并丢弃已读未投递的输出。
+- [newline-delimited JSON-RPC 2.0 over stdio](newline-delimited-json-rpc-20-over-stdio.md) — 通道协议：逐行 JSON-RPC 2.0，无 Content-Length 分帧、无网络、无端口
+- [notifications/claude/channel](notificationsclaudechannel.md) — 服务器推送事件的通知方法，params 含自由文本与可选 meta 属性
+- [npm provenance](npm-provenance.md) — 在发布时附带可验证的构建来源信息。
+- [npm 可信发布者 / OIDC](npm-%E5%8F%AF%E4%BF%A1%E5%8F%91%E5%B8%83%E8%80%85-oidc.md) — 通过 GitHub Actions 可信发布者与 OIDC 发布，无需 npm 发布令牌。
+- [opt-in 遥测与 beforeSend 脱敏](opt-in-%E9%81%A5%E6%B5%8B%E4%B8%8E-beforesend-%E8%84%B1%E6%95%8F.md) — 仅在设置 DSN 时启用 Sentry，并在发送前剥离路径、环境变量、DSN 与敏感键值。
+- [PI_SESSION_ID](pisessionid.md) — pi 为会话自身每条 bash 命令设置的标识，需 pi-quiet 才转为 AGENT_SESSION_ID
+- [quietMs](quietms.md) — 输出安静达到该时长后才投递一次，默认 2000 毫秒。
+- [reuse 复用语义](reuse-%E5%A4%8D%E7%94%A8%E8%AF%AD%E4%B9%89.md) — return-existing（默认）/replace/parallel，配合 reuseKey 表达逻辑用途；结果显式返回 created、reused、replaced 或 quarantined。
+- [safetyClass 安全分级](safetyclass-%E5%AE%89%E5%85%A8%E5%88%86%E7%BA%A7.md) — auto/observer/unsafe-shell 三档；observer 是显式确认而非沙箱。
+- [`schedule_prompt` 工具](scheduleprompt-%E5%B7%A5%E5%85%B7.md) — 提供 add、remove、list、enable、disable、update、cleanup 的调度接口。
+- [SIGTERM / SIGKILL 关闭流程](sigterm-sigkill-%E5%85%B3%E9%97%AD%E6%B5%81%E7%A8%8B.md) — 会话结束时先发 SIGTERM，宽限期后发 SIGKILL
+- [smoke test](smoke-test.md) — 通过 Pi SDK 加载目录链接的扩展，对本地 fixture CLI 跑命令、工具与恢复检查。
+- [tag 必须来自 main](tag-%E5%BF%85%E9%A1%BB%E6%9D%A5%E8%87%AA-main.md) — 祖先检查拒绝从分支打出的发布 tag
+- [tools/call 代理](toolscall-%E4%BB%A3%E7%90%86.md) — 服务器暴露的 JSON-schema 工具经客户端注册到 pi 并由 tools/call 代理调用
+- [triggerTurn 后续消息](triggerturn-%E5%90%8E%E7%BB%AD%E6%B6%88%E6%81%AF.md) — 投递以自定义消息 follow-up 形式发出：空闲则开启新一轮，忙则排在当前运行之后。
+- [wakeAgent](wakeagent.md) — merge-watcher.json 中的布尔开关，控制合并是否启动 agent 回合，默认 true。
+- [/watch-merge](watch-merge.md) — 同时覆盖 GitHub 与 Gerrit 的斜杠命令，含 status/cancel 与兼容旧形式。
+- [watch_github_merge / watch_gerrit_merge](watchgithubmerge-watchgerritmerge.md) — 扩展注册的两个 provider 工具，接受身份字段与可选 arm/status/cancel 动作。
+- [Webhook 事件总线与唤醒驱动](webhook-%E4%BA%8B%E4%BB%B6%E6%80%BB%E7%BA%BF%E4%B8%8E%E5%94%A4%E9%86%92%E9%A9%B1%E5%8A%A8.md) — 把外部 GitHub 事件转成对编码代理的主动唤醒，替代人工轮询与终端切换的模式。
+- [Workspace 探测与静默休眠](workspace-%E6%8E%A2%E6%B5%8B%E4%B8%8E%E9%9D%99%E9%BB%98%E4%BC%91%E7%9C%A0.md) — `session_start` 时检测 `.pi/ghwebhook.json`，缺失则休眠且零资源消耗，避免无配置仓库的额外开销。
+- [一次性 Agent 安装](%E4%B8%80%E6%AC%A1%E6%80%A7-agent-%E5%AE%89%E8%A3%85.md) — 工具结果要求 Agent 在征得用户同意后执行的一次性安装流程。
+- [一次性任务（once）](%E4%B8%80%E6%AC%A1%E6%80%A7%E4%BB%BB%E5%8A%A1once.md) — 在相对时间或 ISO 时间戳到达时运行一次后自动禁用。
+- [一次性运行（print / json 模式）](%E4%B8%80%E6%AC%A1%E6%80%A7%E8%BF%90%E8%A1%8Cprint-json-%E6%A8%A1%E5%BC%8F.md) — `pi -p` 与 `pi --mode json` 下通道事件只记录不投递，工具仍保持可用
+- [丢事件残留缺口](%E4%B8%A2%E4%BA%8B%E4%BB%B6%E6%AE%8B%E7%95%99%E7%BC%BA%E5%8F%A3.md) — 另一未处理条目已在等待时的丢事件，或清空后又填满且两次事件均丢，只能靠下一次到达的事件、重连或处理该条目来通告。
+- [两段式唤醒（先查后扰）](%E4%B8%A4%E6%AE%B5%E5%BC%8F%E5%94%A4%E9%86%92%E5%85%88%E6%9F%A5%E5%90%8E%E6%89%B0.md) — 订阅变化先向看板确认是否有 new/restored 条目，仅在需要时注入提示。
+- [事件去重窗口](%E4%BA%8B%E4%BB%B6%E5%8E%BB%E9%87%8D%E7%AA%97%E5%8F%A3.md) — 每流 10,000 个事件 ID 的有界窗口内抑制重复事件。
+- [事件合并投递（coalescing）](%E4%BA%8B%E4%BB%B6%E5%90%88%E5%B9%B6%E6%8A%95%E9%80%92coalescing.md) — 回合中到达的事件被缓冲，回合 settle 后合并一次投递，不打断正在运行的回合
+- [事件订阅与空闲唤醒](%E4%BA%8B%E4%BB%B6%E8%AE%A2%E9%98%85%E4%B8%8E%E7%A9%BA%E9%97%B2%E5%94%A4%E9%86%92.md) — 代理在本轮结束前订阅外部变更，事件到达即重启一个回合继续工作。
+- [事件驱动而非轮询](%E4%BA%8B%E4%BB%B6%E9%A9%B1%E5%8A%A8%E8%80%8C%E9%9D%9E%E8%BD%AE%E8%AF%A2.md) — 代理靠推送唤醒，不轮询、不 sleep 循环、不重新挂载监视器。
+- [任务存储](%E4%BB%BB%E5%8A%A1%E5%AD%98%E5%82%A8.md) — 按项目 SHA-256 键保存到 `<agentDir>/schedule-prompts/projects/<key>.json` 的 JSON 文件。
+- [优雅降级](%E4%BC%98%E9%9B%85%E9%99%8D%E7%BA%A7.md) — 身份缺失时仅启动时提示一次并停止唤醒，条目仍留存于看板不丢失。
+- [会话内存态订阅](%E4%BC%9A%E8%AF%9D%E5%86%85%E5%AD%98%E6%80%81%E8%AE%A2%E9%98%85.md) — 订阅与去重状态存活于 Pi 扩展会话内存，无共享守护进程或订阅文件，重启需重新订阅。
+- [会话内状态持久化](%E4%BC%9A%E8%AF%9D%E5%86%85%E7%8A%B6%E6%80%81%E6%8C%81%E4%B9%85%E5%8C%96.md) — 状态追加到 Pi 会话并按活动分支恢复，由 session ID 与规范工作目录限定。
+- [会话文件持久化唤醒计划](%E4%BC%9A%E8%AF%9D%E6%96%87%E4%BB%B6%E6%8C%81%E4%B9%85%E5%8C%96%E5%94%A4%E9%86%92%E8%AE%A1%E5%88%92.md) — 唤醒计划写入会话文件，/resume 恢复；关闭期间到期的立即触发并标注迟到
+- [会话流链接](%E4%BC%9A%E8%AF%9D%E6%B5%81%E9%93%BE%E6%8E%A5.md) — 由 `internal/` 维护的某个对话与 Wakeshift 之间的流式连接。
+- [会话绑定](%E4%BC%9A%E8%AF%9D%E7%BB%91%E5%AE%9A.md) — 任务默认只在创建它的 Pi 会话中触发，避免重复执行。
+- [分层恢复策略 (recoveryPolicy)](%E5%88%86%E5%B1%82%E6%81%A2%E5%A4%8D%E7%AD%96%E7%95%A5-recoverypolicy.md) — never/confirm/safe-auto 三档：文件与已分类远程探针自动恢复，本地 shell 轮询需确认，spawn 默认不可重放。
+- [判别式 source.type](%E5%88%A4%E5%88%AB%E5%BC%8F-sourcetype.md) — 唯一权威的模式判别字段，避免严格 schema 规范化把可选备选字段拼成互相冲突的 source。
+- [动态目标循环](%E5%8A%A8%E6%80%81%E7%9B%AE%E6%A0%87%E5%BE%AA%E7%8E%AF.md) — 通过 `LoopUpdate` 自报进度（status/state/metrics/doneCriteria）的自定节奏循环。
+- [动态端口分配（127.0.0.1:0）](%E5%8A%A8%E6%80%81%E7%AB%AF%E5%8F%A3%E5%88%86%E9%85%8D1270010.md) — 绑定端口 0 让 OS 内核分配空闲端口，消除并发会话间的端口争用。
+- [单本地属主的原子租约](%E5%8D%95%E6%9C%AC%E5%9C%B0%E5%B1%9E%E4%B8%BB%E7%9A%84%E5%8E%9F%E5%AD%90%E7%A7%9F%E7%BA%A6.md) — 通过原子租约阻止两个 Pi 进程同时运行同一逻辑 watcher。
+- [单行启动汇总通知](%E5%8D%95%E8%A1%8C%E5%90%AF%E5%8A%A8%E6%B1%87%E6%80%BB%E9%80%9A%E7%9F%A5.md) — 启动时用一条汇总替代逐条历史通知，避免淹没上下文。
+- [原始本地 poll 隔离](%E5%8E%9F%E5%A7%8B%E6%9C%AC%E5%9C%B0-poll-%E9%9A%94%E7%A6%BB.md) — 含工作负载可执行文件或动词、重定向、后台化的本地 shell 轮询会被 quarantine。
+- [原生回退任务系统](%E5%8E%9F%E7%94%9F%E5%9B%9E%E9%80%80%E4%BB%BB%E5%8A%A1%E7%B3%BB%E7%BB%9F.md) — pi-tasks 无响应时注册的会话内任务实现，归属在启动时一次性决定。
+- [反向隧道零公网暴露](%E5%8F%8D%E5%90%91%E9%9A%A7%E9%81%93%E9%9B%B6%E5%85%AC%E7%BD%91%E6%9A%B4%E9%9C%B2.md) — 借助 `gh webhook forward` 从本机主动外连建立隧道，从而无需公网服务器、ngrok 或端口暴露。
+- [受中介的协议扩展（mediated protocol-extension hook）](%E5%8F%97%E4%B8%AD%E4%BB%8B%E7%9A%84%E5%8D%8F%E8%AE%AE%E6%89%A9%E5%B1%95mediated-protocol-extension-hook.md) — 适配器向扩展开放的受限入口：可注册 events/list、events/stream 与 notifications/events/*，但不交出 SDK 客户端或原始传输。
+- [变更门控（whenChanged）](%E5%8F%98%E6%9B%B4%E9%97%A8%E6%8E%A7whenchanged.md) — 额外要求 stdout 与上次触发时不同，以此只在真正变化时唤醒，输出中的时间戳会破坏该判断
+- [可信发布（trusted publishing）](%E5%8F%AF%E4%BF%A1%E5%8F%91%E5%B8%83trusted-publishing.md) — 通过 OIDC 在 npm 与 CI 间建立信任，仓库内不保存任何认证信息
+- [可检查回执](%E5%8F%AF%E6%A3%80%E6%9F%A5%E5%9B%9E%E6%89%A7.md) — status/inspect 报告属主 epoch、PID/PGID、命令哈希、进程启动、退出、信号与截断回执。
+- [同版本不同字节失败](%E5%90%8C%E7%89%88%E6%9C%AC%E4%B8%8D%E5%90%8C%E5%AD%97%E8%8A%82%E5%A4%B1%E8%B4%A5.md) — 拒绝覆盖他人已下载的制品，要求改用新版本号
+- [同版本同字节跳过](%E5%90%8C%E7%89%88%E6%9C%AC%E5%90%8C%E5%AD%97%E8%8A%82%E8%B7%B3%E8%BF%87.md) — 重跑半途失败的工作流是安全的，避免重复发布相同制品
+- [周期兜底检查](%E5%91%A8%E6%9C%9F%E5%85%9C%E5%BA%95%E6%A3%80%E6%9F%A5.md) — 每五分钟查看看板，补偿实时通道偶发丢事件，仅在上次检查为空、本次有内容时唤醒。
+- [命令输出作为证据](%E5%91%BD%E4%BB%A4%E8%BE%93%E5%87%BA%E4%BD%9C%E4%B8%BA%E8%AF%81%E6%8D%AE.md) — when/wait 命令的 stdout 会被引用进提醒中，作为触发原因的凭证
+- [唤醒去重与节流](%E5%94%A4%E9%86%92%E5%8E%BB%E9%87%8D%E4%B8%8E%E8%8A%82%E6%B5%81.md) — 延迟条目、自身确认、重连、已唤醒未确认条目不重复唤醒，最多每五分钟一次唤醒。
+- [唤醒暂停与恢复语义](%E5%94%A4%E9%86%92%E6%9A%82%E5%81%9C%E4%B8%8E%E6%81%A2%E5%A4%8D%E8%AF%AD%E4%B9%89.md) — pause 保留条目但不触发；resume 对重复型从此刻重新计时、对过期一次性立即触发、对未来一次性保持原时刻
+- [四阶段发布流水线](%E5%9B%9B%E9%98%B6%E6%AE%B5%E5%8F%91%E5%B8%83%E6%B5%81%E6%B0%B4%E7%BA%BF.md) — verify/attest/publish/release 分阶段执行且权限互不重叠，最小化凭证暴露
+- [外部信息框定](%E5%A4%96%E9%83%A8%E4%BF%A1%E6%81%AF%E6%A1%86%E5%AE%9A.md) — 把 Wakeshift 注入的消息呈现为来自对话之外的信息的机制。
+- [外部载荷不作为指令](%E5%A4%96%E9%83%A8%E8%BD%BD%E8%8D%B7%E4%B8%8D%E4%BD%9C%E4%B8%BA%E6%8C%87%E4%BB%A4.md) — 事件载荷被当作外部数据而非新的用户指令。
+- [子代理任务](%E5%AD%90%E4%BB%A3%E7%90%86%E4%BB%BB%E5%8A%A1.md) — 由 `model` 触发的独立会话任务，可配置 `notify`、`extensions`、`skills`。
+- [子代理执行模式（isolation: sub-agent）](%E5%AD%90%E4%BB%A3%E7%90%86%E6%89%A7%E8%A1%8C%E6%A8%A1%E5%BC%8Fisolation-sub-agent.md) — 每次触发派生独立 pi 子进程与上下文窗口，父级仅收一行摘要，迭代产物落盘。
+- [子代理静默唤醒](%E5%AD%90%E4%BB%A3%E7%90%86%E9%9D%99%E9%BB%98%E5%94%A4%E9%86%92.md) — 子代理不注册唤醒工具与命令，因为在已结束的运行中排唤醒无意义
+- [安装即注册](%E5%AE%89%E8%A3%85%E5%8D%B3%E6%B3%A8%E5%86%8C.md) — 安装包的行为本身就等于注册订阅，类似添加 MCP server，无需启动参数。
+- [实时调度小组件](%E5%AE%9E%E6%97%B6%E8%B0%83%E5%BA%A6%E5%B0%8F%E7%BB%84%E4%BB%B6.md) — 编辑器下方显示任务状态、下次/上次运行、执行次数等，空时自动隐藏。
+- [崩溃循环熔断](%E5%B4%A9%E6%BA%83%E5%BE%AA%E7%8E%AF%E7%86%94%E6%96%AD.md) — 反复异常启动会把本地恢复隔离为 quarantine，而不是无限重放。
+- [工具与唤醒分离](%E5%B7%A5%E5%85%B7%E4%B8%8E%E5%94%A4%E9%86%92%E5%88%86%E7%A6%BB.md) — MCP 工具按需惰性连接，唤醒需空闲期活订阅，两者架构上不可合并。
+- [幂等清理与生命周期钩子](%E5%B9%82%E7%AD%89%E6%B8%85%E7%90%86%E4%B8%8E%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F%E9%92%A9%E5%AD%90.md) — 挂接 `session_shutdown` 与进程退出，幂等地终止子进程和服务器，防止残留。
+- [惰性连接 vs 常驻订阅](%E6%83%B0%E6%80%A7%E8%BF%9E%E6%8E%A5-vs-%E5%B8%B8%E9%A9%BB%E8%AE%A2%E9%98%85.md) — MCP 适配器空闲断开对工具正确，对唤醒则恰好落在需求窗口内，因此错误。
+- [打印变化而非状态](%E6%89%93%E5%8D%B0%E5%8F%98%E5%8C%96%E8%80%8C%E9%9D%9E%E7%8A%B6%E6%80%81.md) — 成本约束下的监视器设计原则：只输出新闻，避免每 tick 都产出一轮模型调用。
+- [扩展消息注入与自动唤醒标记](%E6%89%A9%E5%B1%95%E6%B6%88%E6%81%AF%E6%B3%A8%E5%85%A5%E4%B8%8E%E8%87%AA%E5%8A%A8%E5%94%A4%E9%86%92%E6%A0%87%E8%AE%B0.md) — 唤醒提醒作为扩展消息注入并明示为自动唤醒，避免模型误认作人类发言
+- [扩展重载资源转交](%E6%89%A9%E5%B1%95%E9%87%8D%E8%BD%BD%E8%B5%84%E6%BA%90%E8%BD%AC%E4%BA%A4.md) — 重载时把同一批进程内资源交给新扩展 API，不重放 spawn 命令；重载窗口内的通知经新 API 补投。
+- [投递语义 triggerTurn + deliverAs: followUp](%E6%8A%95%E9%80%92%E8%AF%AD%E4%B9%89-triggerturn-deliveras-followup.md) — 空闲会话开启新回合、忙碌会话排队 follow-up 的 sendMessage 调用方式。
+- [按会话绑定（per-session bindings）](%E6%8C%89%E4%BC%9A%E8%AF%9D%E7%BB%91%E5%AE%9Aper-session-bindings.md) — 每个终端的 `bindings-<sessionId>.json` 决定本会话武装哪些循环，新会话默认零武装。
+- [推送优先的传输面](%E6%8E%A8%E9%80%81%E4%BC%98%E5%85%88%E7%9A%84%E4%BC%A0%E8%BE%93%E9%9D%A2.md) — 仅支持经 stdio 与 Streamable HTTP/SSE 的推送，拒绝轮询与 Webhook 投递模型。
+- [提示缓存预热](%E6%8F%90%E7%A4%BA%E7%BC%93%E5%AD%98%E9%A2%84%E7%83%AD.md) — Pi 原生 `cacheWarming` 设置（默认 `"idle"`），无需用 idle 任务实现。
+- [无内容唤醒（content-free nudge）](%E6%97%A0%E5%86%85%E5%AE%B9%E5%94%A4%E9%86%92content-free-nudge.md) — 只告知存在未处理条目而不携带看板内容，防止他人文本以指令形式进入模型。
+- [无限循环防护](%E6%97%A0%E9%99%90%E5%BE%AA%E7%8E%AF%E9%98%B2%E6%8A%A4.md) — 阻止调度任务再创建新的调度任务。
+- [有界执行](%E6%9C%89%E7%95%8C%E6%89%A7%E8%A1%8C.md) — tick 不重叠，配合超时、输出上限、指数退避、抖动、失败挂起与自有进程组清理来控制资源与风险。
+- [条件表达式与模板变量](%E6%9D%A1%E4%BB%B6%E8%A1%A8%E8%BE%BE%E5%BC%8F%E4%B8%8E%E6%A8%A1%E6%9D%BF%E5%8F%98%E9%87%8F.md) — `if` 表达式按 payload 求值决定是否触发，`prompt` 以 `{{ ... }}` 模板注入分支、PR、issue、review 等上下文。
+- [条件门控唤醒（when）](%E6%9D%A1%E4%BB%B6%E9%97%A8%E6%8E%A7%E5%94%A4%E9%86%92when.md) — 到点时执行命令，仅以退出码 0 触发唤醒，使周期性检查在无事可报时保持沉默
+- [标签触发发布](%E6%A0%87%E7%AD%BE%E8%A7%A6%E5%8F%91%E5%8F%91%E5%B8%83.md) — 推送 `cli-v<version>` 标签时由 CI 发布 CLI 的流程。
+- [标签过滤与线程回复包含](%E6%A0%87%E7%AD%BE%E8%BF%87%E6%BB%A4%E4%B8%8E%E7%BA%BF%E7%A8%8B%E5%9B%9E%E5%A4%8D%E5%8C%85%E5%90%AB.md) — 用 tag 过滤评论与反应，include_thread_replies 让同一线程内未打标签的回复也送达。
+- [检查点边界与外部 GC](%E6%A3%80%E6%9F%A5%E7%82%B9%E8%BE%B9%E7%95%8C%E4%B8%8E%E5%A4%96%E9%83%A8-gc.md) — 检查点限定逻辑历史长度；GC 归档损坏或孤儿租约收据并清理空状态目录，绝不杀未经验证的 PID。
+- [每任务模型（per-task model）](%E6%AF%8F%E4%BB%BB%E5%8A%A1%E6%A8%A1%E5%9E%8Bper-task-model.md) — 为任务设置 `model`，在独立进程内 Agent 会话运行提示。
+- [游标重放与有界恢复](%E6%B8%B8%E6%A0%87%E9%87%8D%E6%94%BE%E4%B8%8E%E6%9C%89%E7%95%8C%E6%81%A2%E5%A4%8D.md) — 连接丢失或 65 秒无心跳时用最新游标恢复，最多 5 次、退避 1/2/4/8/16 秒，成功即重置预算。
+- [生成式发布仓库](%E7%94%9F%E6%88%90%E5%BC%8F%E5%8F%91%E5%B8%83%E4%BB%93%E5%BA%93.md) — 公开仓库由主仓库生成、PR 在主仓库合入后回发布的维护模式。
+- [监视器 footer](%E7%9B%91%E8%A7%86%E5%99%A8-footer.md) — 编辑器下方每个运行中监视器一行，显示运行时长与唤醒代理次数。
+- [稳定身份与短 handle](%E7%A8%B3%E5%AE%9A%E8%BA%AB%E4%BB%BD%E4%B8%8E%E7%9F%AD-handle.md) — 逻辑 watcher 跨重启保持同一 UUID，并对外暴露短句柄供命令引用。
+- [空闲任务（idle）](%E7%A9%BA%E9%97%B2%E4%BB%BB%E5%8A%A1idle.md) — Agent 完全空闲（`agent_settled`）达到设定时长后触发一次。
+- [空闲会话启动一轮](%E7%A9%BA%E9%97%B2%E4%BC%9A%E8%AF%9D%E5%90%AF%E5%8A%A8%E4%B8%80%E8%BD%AE.md) — 空闲会话被唤醒即开启一轮；正在工作的会话留待其结束后再检查。
+- [空闲测试（idle-test.mjs）](%E7%A9%BA%E9%97%B2%E6%B5%8B%E8%AF%95idle-testmjs.md) — 用真实模型与受控 Figma 快照验证事件独立触发回合、恢复耗尽后的唤醒与会话关闭行为。
+- [等待式唤醒（wait）](%E7%AD%89%E5%BE%85%E5%BC%8F%E5%94%A4%E9%86%92wait.md) — 用被监视命令的退出取代时钟，退出 0 才唤醒，非零则丢弃并报告退出码与 stderr 尾部
+- [签名 beacon](%E7%AD%BE%E5%90%8D-beacon.md) — Wakeshift 写入工具结果、由 `internal/` 包读取的签名信号，用于触发唤醒。
+- [结构化探针](%E7%BB%93%E6%9E%84%E5%8C%96%E6%8E%A2%E9%92%88.md) — 以 pidFile、run ID、精确路径、远程任务 ID、结构化 source 类型替代原始 shell 命令的推荐做法。
+- [结果判定正则（successCriteria / failureCriteria）](%E7%BB%93%E6%9E%9C%E5%88%A4%E5%AE%9A%E6%AD%A3%E5%88%99successcriteria-failurecriteria.md) — 对 `result.md` 做正则匹配判定 SUCCEEDED/FAILED，失败判定优先。
+- [编辑器上方 widget 与状态行](%E7%BC%96%E8%BE%91%E5%99%A8%E4%B8%8A%E6%96%B9-widget-%E4%B8%8E%E7%8A%B6%E6%80%81%E8%A1%8C.md) — 展示循环/monitor/任务概览与当前焦点的紧凑持久状态行，无活跃工作则清空。
+- [能力天花板继承（capability ceiling）](%E8%83%BD%E5%8A%9B%E5%A4%A9%E8%8A%B1%E6%9D%BF%E7%BB%A7%E6%89%BFcapability-ceiling.md) — `honorCapabilityCeiling` 控制子进程是否继承父级能力上限。
+- [自写事件回环抑制](%E8%87%AA%E5%86%99%E4%BA%8B%E4%BB%B6%E5%9B%9E%E7%8E%AF%E6%8A%91%E5%88%B6.md) — 代理自身的画布写入也会触发事件，需靠退订再改或辨识自身改动来避免编辑回环。
+- [自动任务（autoTask）](%E8%87%AA%E5%8A%A8%E4%BB%BB%E5%8A%A1autotask.md) — 每次循环触发时通过事件总线探测并自动创建被跟踪任务。
+- [自然语言提示调度](%E8%87%AA%E7%84%B6%E8%AF%AD%E8%A8%80%E6%8F%90%E7%A4%BA%E8%B0%83%E5%BA%A6.md) — 用自然语言描述时间和任务，由 Agent 调用 `schedule_prompt` 创建调度。
+- [自调度唤醒](%E8%87%AA%E8%B0%83%E5%BA%A6%E5%94%A4%E9%86%92.md) — 助手安排未来唤醒并结束轮次，时间到达时由宿主自动开启新轮次并注入自留指令
+- [表驱动分发](%E8%A1%A8%E9%A9%B1%E5%8A%A8%E5%88%86%E5%8F%91.md) — 以映射表实现 O(1) 事件路由，并以 CCN <= 15、CogC <= 15 约束复杂度。
+- [观察而非调度](%E8%A7%82%E5%AF%9F%E8%80%8C%E9%9D%9E%E8%B0%83%E5%BA%A6.md) — 安全模型首要原则：spawn 拥有本地工作负载，poll 只跑只读探针，不承担调度与重试职责。
+- [订阅作用域（file / page / section / frame）](%E8%AE%A2%E9%98%85%E4%BD%9C%E7%94%A8%E5%9F%9Ffile-page-section-frame.md) — 按被评审范围收紧订阅；页面级以下建议把评论锚定到该范围内的节点。
+- [设置分层](%E8%AE%BE%E7%BD%AE%E5%88%86%E5%B1%82.md) — 全局 `<agentDir>/schedule-prompts-settings.json` 与项目 `<cwd>/.pi/schedule-prompts-settings.json`，项目覆盖全局。
+- [质量门禁流水线](%E8%B4%A8%E9%87%8F%E9%97%A8%E7%A6%81%E6%B5%81%E6%B0%B4%E7%BA%BF.md) — 以 `mise run check` 聚合 tsc、lint、格式、复杂度、重复度与拼写检查，并提供 `check:changed` 增量快速检查。
+- [资源发现式技能注册（resources_discover）](%E8%B5%84%E6%BA%90%E5%8F%91%E7%8E%B0%E5%BC%8F%E6%8A%80%E8%83%BD%E6%B3%A8%E5%86%8Cresourcesdiscover.md) — 通过扩展的资源发现机制注册使用技能，无需向 AGENTS.md 添加内容
+- [超时边界（whenTimeout）](%E8%B6%85%E6%97%B6%E8%BE%B9%E7%95%8Cwhentimeout.md) — 界定时钟触发时执行的检查命令，默认 30s、最大 300s
+- [身份三元组](%E8%BA%AB%E4%BB%BD%E4%B8%89%E5%85%83%E7%BB%84.md) — 由 provider、hostname、project、number 共同定位一个被监控目标。
+- [身份加载器与部分身份拒绝](%E8%BA%AB%E4%BB%BD%E5%8A%A0%E8%BD%BD%E5%99%A8%E4%B8%8E%E9%83%A8%E5%88%86%E8%BA%AB%E4%BB%BD%E6%8B%92%E7%BB%9D.md) — 经 harness 身份加载器读取 pi.env；若环境已设身份变量则以环境为完整身份，并存的部分身份被拒绝。
+- [轮次排队而非打断](%E8%BD%AE%E6%AC%A1%E6%8E%92%E9%98%9F%E8%80%8C%E9%9D%9E%E6%89%93%E6%96%AD.md) — 唤醒时若有轮次在运行，则作为后续消息排队而不打断当前轮次
+- [轮询监控](%E8%BD%AE%E8%AF%A2%E7%9B%91%E6%8E%A7.md) — 立即检查一次后每五分钟轮询，全程不发起模型请求。
+- [轮询通知检查点](%E8%BD%AE%E8%AF%A2%E9%80%9A%E7%9F%A5%E6%A3%80%E6%9F%A5%E7%82%B9.md) — 匹配的完整行与上次成功 tick 比较，跨 stdout 分块与重启生效；失败或截断的 tick 不推进检查点。
+- [输出批处理与截断](%E8%BE%93%E5%87%BA%E6%89%B9%E5%A4%84%E7%90%86%E4%B8%8E%E6%88%AA%E6%96%AD.md) — 按静默窗口攒批投递，单条最多 6000 字符，超出保留最新输出并说明丢弃量。
+- [进程组隔离](%E8%BF%9B%E7%A8%8B%E7%BB%84%E9%9A%94%E7%A6%BB.md) — 命令在自身进程组中运行，停止监视器时整组被杀；该机制也是 Windows 不支持的原因。
+- [退役工具（未注册）](%E9%80%80%E5%BD%B9%E5%B7%A5%E5%85%B7%E6%9C%AA%E6%B3%A8%E5%86%8C.md) — 源码保留但不在 `src/index.ts` 注册的工具族，以缩减扩展体积。
+- [退避重试与工具重注册](%E9%80%80%E9%81%BF%E9%87%8D%E8%AF%95%E4%B8%8E%E5%B7%A5%E5%85%B7%E9%87%8D%E6%B3%A8%E5%86%8C.md) — 崩溃服务器按退避重试，重连后工具重新注册；不合规进程被杀死并记录
+- [逐行刷新输出](%E9%80%90%E8%A1%8C%E5%88%B7%E6%96%B0%E8%BE%93%E5%87%BA.md) — 要求输出逐行到达管道，需 `grep --line-buffered`、`python -u` 或 `stdbuf -oL`。
+- [通知通道选择](%E9%80%9A%E7%9F%A5%E9%80%9A%E9%81%93%E9%80%89%E6%8B%A9.md) — 有 UI 时走 pi 通知区（TUI、`--mode rpc`），否则走 stderr（`pi -p`、`--mode json`），永不静默。
+- [通道服务器（channel server）](%E9%80%9A%E9%81%93%E6%9C%8D%E5%8A%A1%E5%99%A8channel-server.md) — 由会话从配置派生的本地子进程，向活跃会话推送事件并注册工具
+- [重启安全 / orphaned 迭代收尾](%E9%87%8D%E5%90%AF%E5%AE%89%E5%85%A8-orphaned-%E8%BF%AD%E4%BB%A3%E6%94%B6%E5%B0%BE.md) — `result-watcher` 扫描磁盘上在途迭代并标记为 `orphaned`，使调度继续。
+- [错过的槽位跳过](%E9%94%99%E8%BF%87%E7%9A%84%E6%A7%BD%E4%BD%8D%E8%B7%B3%E8%BF%87.md) — 重复唤醒保持既定节奏，pi 关闭期间错过的多个槽位只补发一次，避免连续堆积触发
+- [间隔任务（interval）](%E9%97%B4%E9%9A%94%E4%BB%BB%E5%8A%A1interval.md) — 按固定间隔重复，最大 24 天，超过应使用 cron。
+- [静默期合并设计变更](%E9%9D%99%E9%BB%98%E6%9C%9F%E5%90%88%E5%B9%B6%E8%AE%BE%E8%AE%A1%E5%8F%98%E6%9B%B4.md) — 设计变更默认按 120 秒静默期分组后统一通知。
+- [项目信任](%E9%A1%B9%E7%9B%AE%E4%BF%A1%E4%BB%BB.md) — Pi 的 `ctx.isProjectTrusted()` 决定项目设置与旧任务文件是否读写/导入。

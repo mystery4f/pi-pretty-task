@@ -2,6 +2,271 @@
 
 > Auto-generated from meta/registry.json. Do not edit manually.
 
+## Concepts
+
+- [[concepts/400-行文件上限]] — 400 行文件上限 *(created: 2026-12-03)*
+- [[concepts/500ms-事件批处理窗口]] — 500ms 事件批处理窗口 *(created: 2026-12-03)*
+- [[concepts/安装即注册]] — 安装即注册 *(created: 2026-12-03)*
+- [[concepts/按会话绑定per-session-bindings]] — 按会话绑定（per-session bindings） *(created: 2026-12-03)*
+- [[concepts/崩溃循环熔断]] — 崩溃循环熔断 *(created: 2026-12-03)*
+- [[concepts/编辑器上方-widget-与状态行]] — 编辑器上方 widget 与状态行 *(created: 2026-12-03)*
+- [[concepts/变更门控whenchanged]] — 变更门控（whenChanged） *(created: 2026-12-03)*
+- [[concepts/标签触发发布]] — 标签触发发布 *(created: 2026-12-03)*
+- [[concepts/标签过滤与线程回复包含]] — 标签过滤与线程回复包含 *(created: 2026-12-03)*
+- [[concepts/表驱动分发]] — 表驱动分发 *(created: 2026-12-03)*
+- [[concepts/超时边界whentimeout]] — 超时边界（whenTimeout） *(created: 2026-12-03)*
+- [[concepts/错过的槽位跳过]] — 错过的槽位跳过 *(created: 2026-12-03)*
+- [[concepts/打印变化而非状态]] — 打印变化而非状态 *(created: 2026-12-03)*
+- [[concepts/单本地属主的原子租约]] — 单本地属主的原子租约 *(created: 2026-12-03)*
+- [[concepts/单行启动汇总通知]] — 单行启动汇总通知 *(created: 2026-12-03)*
+- [[concepts/等待式唤醒wait]] — 等待式唤醒（wait） *(created: 2026-12-03)*
+- [[concepts/订阅作用域file-page-section-frame]] — 订阅作用域（file / page / section / frame） *(created: 2026-12-03)*
+- [[concepts/丢事件残留缺口]] — 丢事件残留缺口 *(created: 2026-12-03)*
+- [[concepts/动态端口分配1270010]] — 动态端口分配（127.0.0.1:0） *(created: 2026-12-03)*
+- [[concepts/动态目标循环]] — 动态目标循环 *(created: 2026-12-03)*
+- [[concepts/惰性连接-vs-常驻订阅]] — 惰性连接 vs 常驻订阅 *(created: 2026-12-03)*
+- [[concepts/反向隧道零公网暴露]] — 反向隧道零公网暴露 *(created: 2026-12-03)*
+- [[concepts/分层恢复策略-recoverypolicy]] — 分层恢复策略 (recoveryPolicy) *(created: 2026-12-03)*
+- [[concepts/工具与唤醒分离]] — 工具与唤醒分离 *(created: 2026-12-03)*
+- [[concepts/观察而非调度]] — 观察而非调度 *(created: 2026-12-03)*
+- [[concepts/唤醒去重与节流]] — 唤醒去重与节流 *(created: 2026-12-03)*
+- [[concepts/唤醒暂停与恢复语义]] — 唤醒暂停与恢复语义 *(created: 2026-12-03)*
+- [[concepts/会话绑定]] — 会话绑定 *(created: 2026-12-03)*
+- [[concepts/会话流链接]] — 会话流链接 *(created: 2026-12-03)*
+- [[concepts/会话内存态订阅]] — 会话内存态订阅 *(created: 2026-12-03)*
+- [[concepts/会话内状态持久化]] — 会话内状态持久化 *(created: 2026-12-03)*
+- [[concepts/会话文件持久化唤醒计划]] — 会话文件持久化唤醒计划 *(created: 2026-12-03)*
+- [[concepts/间隔任务interval]] — 间隔任务（interval） *(created: 2026-12-03)*
+- [[concepts/监视器-footer]] — 监视器 footer *(created: 2026-12-03)*
+- [[concepts/检查点边界与外部-gc]] — 检查点边界与外部 GC *(created: 2026-12-03)*
+- [[concepts/结构化探针]] — 结构化探针 *(created: 2026-12-03)*
+- [[concepts/结果判定正则successcriteria-failurecriteria]] — 结果判定正则（successCriteria / failureCriteria） *(created: 2026-12-03)*
+- [[concepts/进程组隔离]] — 进程组隔离 *(created: 2026-12-03)*
+- [[concepts/静默期合并设计变更]] — 静默期合并设计变更 *(created: 2026-12-03)*
+- [[concepts/可检查回执]] — 可检查回执 *(created: 2026-12-03)*
+- [[concepts/可信发布trusted-publishing]] — 可信发布（trusted publishing） *(created: 2026-12-03)*
+- [[concepts/空闲测试idle-testmjs]] — 空闲测试（idle-test.mjs） *(created: 2026-12-03)*
+- [[concepts/空闲会话启动一轮]] — 空闲会话启动一轮 *(created: 2026-12-03)*
+- [[concepts/空闲任务idle]] — 空闲任务（idle） *(created: 2026-12-03)*
+- [[concepts/扩展消息注入与自动唤醒标记]] — 扩展消息注入与自动唤醒标记 *(created: 2026-12-03)*
+- [[concepts/扩展重载资源转交]] — 扩展重载资源转交 *(created: 2026-12-03)*
+- [[concepts/两段式唤醒先查后扰]] — 两段式唤醒（先查后扰） *(created: 2026-12-03)*
+- [[concepts/轮次排队而非打断]] — 轮次排队而非打断 *(created: 2026-12-03)*
+- [[concepts/轮询监控]] — 轮询监控 *(created: 2026-12-03)*
+- [[concepts/轮询通知检查点]] — 轮询通知检查点 *(created: 2026-12-03)*
+- [[concepts/每任务模型per-task-model]] — 每任务模型（per-task model） *(created: 2026-12-03)*
+- [[concepts/幂等清理与生命周期钩子]] — 幂等清理与生命周期钩子 *(created: 2026-12-03)*
+- [[concepts/命令输出作为证据]] — 命令输出作为证据 *(created: 2026-12-03)*
+- [[concepts/能力天花板继承capability-ceiling]] — 能力天花板继承（capability ceiling） *(created: 2026-12-03)*
+- [[concepts/判别式-sourcetype]] — 判别式 source.type *(created: 2026-12-03)*
+- [[concepts/签名-beacon]] — 签名 beacon *(created: 2026-12-03)*
+- [[concepts/任务存储]] — 任务存储 *(created: 2026-12-03)*
+- [[concepts/设置分层]] — 设置分层 *(created: 2026-12-03)*
+- [[concepts/身份加载器与部分身份拒绝]] — 身份加载器与部分身份拒绝 *(created: 2026-12-03)*
+- [[concepts/身份三元组]] — 身份三元组 *(created: 2026-12-03)*
+- [[concepts/生成式发布仓库]] — 生成式发布仓库 *(created: 2026-12-03)*
+- [[concepts/实时调度小组件]] — 实时调度小组件 *(created: 2026-12-03)*
+- [[concepts/事件订阅与空闲唤醒]] — 事件订阅与空闲唤醒 *(created: 2026-12-03)*
+- [[concepts/事件合并投递coalescing]] — 事件合并投递（coalescing） *(created: 2026-12-03)*
+- [[concepts/事件驱动而非轮询]] — 事件驱动而非轮询 *(created: 2026-12-03)*
+- [[concepts/事件去重窗口]] — 事件去重窗口 *(created: 2026-12-03)*
+- [[concepts/受中介的协议扩展mediated-protocol-extension-hook]] — 受中介的协议扩展（mediated protocol-extension hook） *(created: 2026-12-03)*
+- [[concepts/输出批处理与截断]] — 输出批处理与截断 *(created: 2026-12-03)*
+- [[concepts/四阶段发布流水线]] — 四阶段发布流水线 *(created: 2026-12-03)*
+- [[concepts/提示缓存预热]] — 提示缓存预热 *(created: 2026-12-03)*
+- [[concepts/条件表达式与模板变量]] — 条件表达式与模板变量 *(created: 2026-12-03)*
+- [[concepts/条件门控唤醒when]] — 条件门控唤醒（when） *(created: 2026-12-03)*
+- [[concepts/通道服务器channel-server]] — 通道服务器（channel server） *(created: 2026-12-03)*
+- [[concepts/通知通道选择]] — 通知通道选择 *(created: 2026-12-03)*
+- [[concepts/同版本不同字节失败]] — 同版本不同字节失败 *(created: 2026-12-03)*
+- [[concepts/同版本同字节跳过]] — 同版本同字节跳过 *(created: 2026-12-03)*
+- [[concepts/投递语义-triggerturn-deliveras-followup]] — 投递语义 triggerTurn + deliverAs: followUp *(created: 2026-12-03)*
+- [[concepts/推送优先的传输面]] — 推送优先的传输面 *(created: 2026-12-03)*
+- [[concepts/退避重试与工具重注册]] — 退避重试与工具重注册 *(created: 2026-12-03)*
+- [[concepts/退役工具未注册]] — 退役工具（未注册） *(created: 2026-12-03)*
+- [[concepts/外部信息框定]] — 外部信息框定 *(created: 2026-12-03)*
+- [[concepts/外部载荷不作为指令]] — 外部载荷不作为指令 *(created: 2026-12-03)*
+- [[concepts/稳定身份与短-handle]] — 稳定身份与短 handle *(created: 2026-12-03)*
+- [[concepts/无内容唤醒content-free-nudge]] — 无内容唤醒（content-free nudge） *(created: 2026-12-03)*
+- [[concepts/无限循环防护]] — 无限循环防护 *(created: 2026-12-03)*
+- [[concepts/项目信任]] — 项目信任 *(created: 2026-12-03)*
+- [[concepts/一次性-agent-安装]] — 一次性 Agent 安装 *(created: 2026-12-03)*
+- [[concepts/一次性任务once]] — 一次性任务（once） *(created: 2026-12-03)*
+- [[concepts/一次性运行print-json-模式]] — 一次性运行（print / json 模式） *(created: 2026-12-03)*
+- [[concepts/优雅降级]] — 优雅降级 *(created: 2026-12-03)*
+- [[concepts/游标重放与有界恢复]] — 游标重放与有界恢复 *(created: 2026-12-03)*
+- [[concepts/有界执行]] — 有界执行 *(created: 2026-12-03)*
+- [[concepts/原生回退任务系统]] — 原生回退任务系统 *(created: 2026-12-03)*
+- [[concepts/原始本地-poll-隔离]] — 原始本地 poll 隔离 *(created: 2026-12-03)*
+- [[concepts/质量门禁流水线]] — 质量门禁流水线 *(created: 2026-12-03)*
+- [[concepts/重启安全-orphaned-迭代收尾]] — 重启安全 / orphaned 迭代收尾 *(created: 2026-12-03)*
+- [[concepts/周期兜底检查]] — 周期兜底检查 *(created: 2026-12-03)*
+- [[concepts/逐行刷新输出]] — 逐行刷新输出 *(created: 2026-12-03)*
+- [[concepts/资源发现式技能注册resourcesdiscover]] — 资源发现式技能注册（resources_discover） *(created: 2026-12-03)*
+- [[concepts/子代理静默唤醒]] — 子代理静默唤醒 *(created: 2026-12-03)*
+- [[concepts/子代理任务]] — 子代理任务 *(created: 2026-12-03)*
+- [[concepts/子代理执行模式isolation-sub-agent]] — 子代理执行模式（isolation: sub-agent） *(created: 2026-12-03)*
+- [[concepts/自调度唤醒]] — 自调度唤醒 *(created: 2026-12-03)*
+- [[concepts/自动任务autotask]] — 自动任务（autoTask） *(created: 2026-12-03)*
+- [[concepts/自然语言提示调度]] — 自然语言提示调度 *(created: 2026-12-03)*
+- [[concepts/自写事件回环抑制]] — 自写事件回环抑制 *(created: 2026-12-03)*
+- [[concepts/agentsessionid]] — AGENT_SESSION_ID *(created: 2026-12-03)*
+- [[concepts/agentsettled-与-agentend-的区别]] — agent_settled 与 agent_end 的区别 *(created: 2026-12-03)*
+- [[concepts/arm-status-cancel]] — arm / status / cancel *(created: 2026-12-03)*
+- [[concepts/capabilitiesexperimentalclaudechannel]] — capabilities.experimental["claude/channel"] *(created: 2026-12-03)*
+- [[concepts/channelspending-channelsdelivered]] — channels:pending / channels:delivered *(created: 2026-12-03)*
+- [[concepts/cron-表达式6-字段]] — Cron 表达式（6 字段） *(created: 2026-12-03)*
+- [[concepts/cron-触发器]] — cron 触发器 *(created: 2026-12-03)*
+- [[concepts/current-分支过滤]] — @current 分支过滤 *(created: 2026-12-03)*
+- [[concepts/deliveras-投递模式]] — deliverAs 投递模式 *(created: 2026-12-03)*
+- [[concepts/event-触发器]] — event 触发器 *(created: 2026-12-03)*
+- [[concepts/github-actions-workflow-语法复用]] — GitHub Actions Workflow 语法复用 *(created: 2026-12-03)*
+- [[concepts/harness-配置]] — Harness 配置 *(created: 2026-12-03)*
+- [[concepts/hmac-sha-256-webhook-校验]] — HMAC SHA-256 Webhook 校验 *(created: 2026-12-03)*
+- [[concepts/hybrid-触发器与去抖]] — hybrid 触发器与去抖 *(created: 2026-12-03)*
+- [[concepts/jobs-覆盖层]] — Jobs 覆盖层 *(created: 2026-12-03)*
+- [[concepts/json-schema-驱动配置补全]] — JSON Schema 驱动配置补全 *(created: 2026-12-03)*
+- [[concepts/ldflags-版本注入]] — ldflags 版本注入 *(created: 2026-12-03)*
+- [[concepts/legacy-v1v2-迁移]] — legacy v1→v2 迁移 *(created: 2026-12-03)*
+- [[concepts/llm-评估器]] — LLM 评估器 *(created: 2026-12-03)*
+- [[concepts/loopscope-taskscope-策略]] — loopScope / taskScope 策略 *(created: 2026-12-03)*
+- [[concepts/merge-watcherjson]] — merge-watcher.json *(created: 2026-12-03)*
+- [[concepts/minintervalms]] — minIntervalMs *(created: 2026-12-03)*
+- [[concepts/monitor-工具]] — monitor 工具 *(created: 2026-12-03)*
+- [[concepts/monitors-命令]] — /monitors 命令 *(created: 2026-12-03)*
+- [[concepts/monitorstop-工具]] — monitor_stop 工具 *(created: 2026-12-03)*
+- [[concepts/newline-delimited-json-rpc-20-over-stdio]] — newline-delimited JSON-RPC 2.0 over stdio *(created: 2026-12-03)*
+- [[concepts/notificationsclaudechannel]] — notifications/claude/channel *(created: 2026-12-03)*
+- [[concepts/npm-可信发布者-oidc]] — npm 可信发布者 / OIDC *(created: 2026-12-03)*
+- [[concepts/npm-provenance]] — npm provenance *(created: 2026-12-03)*
+- [[concepts/opt-in-遥测与-beforesend-脱敏]] — opt-in 遥测与 beforeSend 脱敏 *(created: 2026-12-03)*
+- [[concepts/pisessionid]] — PI_SESSION_ID *(created: 2026-12-03)*
+- [[concepts/quietms]] — quietMs *(created: 2026-12-03)*
+- [[concepts/reuse-复用语义]] — reuse 复用语义 *(created: 2026-12-03)*
+- [[concepts/safetyclass-安全分级]] — safetyClass 安全分级 *(created: 2026-12-03)*
+- [[concepts/scheduleprompt-工具]] — `schedule_prompt` 工具 *(created: 2026-12-03)*
+- [[concepts/sigterm-sigkill-关闭流程]] — SIGTERM / SIGKILL 关闭流程 *(created: 2026-12-03)*
+- [[concepts/smoke-test]] — smoke test *(created: 2026-12-03)*
+- [[concepts/tag-必须来自-main]] — tag 必须来自 main *(created: 2026-12-03)*
+- [[concepts/toolscall-代理]] — tools/call 代理 *(created: 2026-12-03)*
+- [[concepts/triggerturn-后续消息]] — triggerTurn 后续消息 *(created: 2026-12-03)*
+- [[concepts/wakeagent]] — wakeAgent *(created: 2026-12-03)*
+- [[concepts/watch-merge]] — /watch-merge *(created: 2026-12-03)*
+- [[concepts/watchgithubmerge-watchgerritmerge]] — watch_github_merge / watch_gerrit_merge *(created: 2026-12-03)*
+- [[concepts/webhook-事件总线与唤醒驱动]] — Webhook 事件总线与唤醒驱动 *(created: 2026-12-03)*
+- [[concepts/workspace-探测与静默休眠]] — Workspace 探测与静默休眠 *(created: 2026-12-03)*
+
+## Entitys
+
+- [[entities/官方远程-figma-mcp]] — 官方远程 Figma MCP *(created: 2026-12-03)*
+- [[entities/agentboardvagentwakerecovery]] — agent_board.v_agent_wake_recovery *(created: 2026-12-03)*
+- [[entities/agentsmd]] — AGENTS.md *(created: 2026-12-03)*
+- [[entities/axolotl]] — Axolotl *(created: 2026-12-03)*
+- [[entities/bash]] — bash *(created: 2026-12-03)*
+- [[entities/bramburnpi-loop]] — @bramburn/pi-loop *(created: 2026-12-03)*
+- [[entities/bun]] — bun *(created: 2026-12-03)*
+- [[entities/channelstools]] — channels.tools *(created: 2026-12-03)*
+- [[entities/chatgpt]] — ChatGPT *(created: 2026-12-03)*
+- [[entities/claude-code]] — Claude Code *(created: 2026-12-03)*
+- [[entities/codex]] — Codex *(created: 2026-12-03)*
+- [[entities/configrootagent-boardidentitieshostpienv]] — <configRoot>/agent-board/identities/<host>/pi.env *(created: 2026-12-03)*
+- [[entities/consiliencyagent-board-cli]] — @consiliency/agent-board-cli *(created: 2026-12-03)*
+- [[entities/consiliencyagent-board-mcp]] — @consiliency/agent-board-mcp *(created: 2026-12-03)*
+- [[entities/consiliencyagent-board-pi]] — @consiliency/agent-board-pi *(created: 2026-12-03)*
+- [[entities/consiliencymessage-board]] — Consiliency/message-board *(created: 2026-12-03)*
+- [[entities/croner]] — croner *(created: 2026-12-03)*
+- [[entities/cursor]] — Cursor *(created: 2026-12-03)*
+- [[entities/earendil-workspi]] — earendil-works/pi *(created: 2026-12-03)*
+- [[entities/earendil-workspi-coding-agent]] — @earendil-works/pi-coding-agent *(created: 2026-12-03)*
+- [[entities/examplesfile-channeljs]] — examples/file-channel.js *(created: 2026-12-03)*
+- [[entities/extensionssharedfornace-messagests]] — extensions/shared/fornace-messages.ts *(created: 2026-12-03)*
+- [[entities/figma]] — Figma *(created: 2026-12-03)*
+- [[entities/figma-listen]] — Figma listen *(created: 2026-12-03)*
+- [[entities/fornace]] — Fornace *(created: 2026-12-03)*
+- [[entities/fornace-monitor]] — fornace-monitor *(created: 2026-12-03)*
+- [[entities/francesco-frapporti]] — Francesco Frapporti *(created: 2026-12-03)*
+- [[entities/galley]] — galley *(created: 2026-12-03)*
+- [[entities/gerrit]] — Gerrit *(created: 2026-12-03)*
+- [[entities/gerrit-axi]] — gerrit-axi *(created: 2026-12-03)*
+- [[entities/gh]] — gh *(created: 2026-12-03)*
+- [[entities/gh-axi]] — gh-axi *(created: 2026-12-03)*
+- [[entities/github]] — GitHub *(created: 2026-12-03)*
+- [[entities/github-actions]] — GitHub Actions *(created: 2026-12-03)*
+- [[entities/github-build-provenance]] — GitHub build provenance *(created: 2026-12-03)*
+- [[entities/github-cli-gh-webhook-forward]] — GitHub CLI (gh webhook forward) *(created: 2026-12-03)*
+- [[entities/githubworkflowspublishyml]] — .github/workflows/publish.yml *(created: 2026-12-03)*
+- [[entities/h100]] — h100 *(created: 2026-12-03)*
+- [[entities/hermes-agent]] — Hermes Agent *(created: 2026-12-03)*
+- [[entities/identityjson]] — identity.json *(created: 2026-12-03)*
+- [[entities/jscpd]] — jscpd *(created: 2026-12-03)*
+- [[entities/kubectl]] — kubectl *(created: 2026-12-03)*
+- [[entities/lizard]] — lizard *(created: 2026-12-03)*
+- [[entities/mcp-server]] — MCP server *(created: 2026-12-03)*
+- [[entities/mikekelly]] — mikekelly *(created: 2026-12-03)*
+- [[entities/mise]] — mise *(created: 2026-12-03)*
+- [[entities/mit]] — MIT *(created: 2026-12-03)*
+- [[entities/muster]] — muster *(created: 2026-12-03)*
+- [[entities/nicobailon]] — nicobailon *(created: 2026-12-03)*
+- [[entities/node]] — Node *(created: 2026-12-03)*
+- [[entities/nodejs]] — Node.js *(created: 2026-12-03)*
+- [[entities/npm]] — npm *(created: 2026-12-03)*
+- [[entities/npm-trusted-publishing]] — npm trusted publishing *(created: 2026-12-03)*
+- [[entities/oh-my-pi-omp]] — oh-my-pi (omp) *(created: 2026-12-03)*
+- [[entities/omp-extensions]] — omp-extensions *(created: 2026-12-03)*
+- [[entities/omp-monitors]] — omp-monitors *(created: 2026-12-03)*
+- [[entities/openai-严格-function-calling]] — OpenAI 严格 function calling *(created: 2026-12-03)*
+- [[entities/openclaw]] — OpenClaw *(created: 2026-12-03)*
+- [[entities/oxlint]] — oxlint *(created: 2026-12-03)*
+- [[entities/packagespi-pluginskillspi-wakeskillmd]] — packages/pi-plugin/skills/pi-wake/SKILL.md *(created: 2026-12-03)*
+- [[entities/petyok]] — Petyok *(created: 2026-12-03)*
+- [[entities/pi]] — pi *(created: 2026-12-03)*
+- [[entities/pi-coding-agent]] — Pi coding agent *(created: 2026-12-03)*
+- [[entities/pi-figma-remote-auth]] — pi-figma-remote-auth *(created: 2026-12-03)*
+- [[entities/pi-ghwebhook]] — pi-ghwebhook *(created: 2026-12-03)*
+- [[entities/pi-goal-x]] — pi-goal-x *(created: 2026-12-03)*
+- [[entities/pi-mcp-adapter]] — pi-mcp-adapter *(created: 2026-12-03)*
+- [[entities/pi-mcp-events]] — Pi MCP Events *(created: 2026-12-03)*
+- [[entities/pi-merge-watcher]] — pi-merge-watcher *(created: 2026-12-03)*
+- [[entities/pi-process-monitor]] — pi-process-monitor *(created: 2026-12-03)*
+- [[entities/pi-quiet]] — pi-quiet *(created: 2026-12-03)*
+- [[entities/pi-schedule-prompt]] — pi-schedule-prompt *(created: 2026-12-03)*
+- [[entities/pi-tmux-bridge]] — pi-tmux-bridge *(created: 2026-12-03)*
+- [[entities/pi-wake]] — pi-wake *(created: 2026-12-03)*
+- [[entities/pisubagentchild]] — PI_SUBAGENT_CHILD *(created: 2026-12-03)*
+- [[entities/piwakeid]] — PI_WAKE_ID *(created: 2026-12-03)*
+- [[entities/piwakelaststdout]] — PI_WAKE_LAST_STDOUT *(created: 2026-12-03)*
+- [[entities/planswake-pi-adapter-decisionmd]] — plans/WAKE-PI-ADAPTER-DECISION.md *(created: 2026-12-03)*
+- [[entities/pnpm-workspaceyaml]] — pnpm-workspace.yaml *(created: 2026-12-03)*
+- [[entities/prettier]] — prettier *(created: 2026-12-03)*
+- [[entities/puh00]] — Puh00 *(created: 2026-12-03)*
+- [[entities/puh00pi-merge-watcher]] — @puh00/pi-merge-watcher *(created: 2026-12-03)*
+- [[entities/restate]] — Restate *(created: 2026-12-03)*
+- [[entities/scriptsreleasetestmjs]] — scripts/release.test.mjs *(created: 2026-12-03)*
+- [[entities/sentry]] — Sentry *(created: 2026-12-03)*
+- [[entities/sha256sums]] — SHA256SUMS *(created: 2026-12-03)*
+- [[entities/specswake-signal-contractmd]] — specs/wake-signal-contract.md *(created: 2026-12-03)*
+- [[entities/tintinweb]] — tintinweb *(created: 2026-12-03)*
+- [[entities/tintinwebpi-tasks]] — @tintinweb/pi-tasks *(created: 2026-12-03)*
+- [[entities/toon-formattoon]] — @toon-format/toon *(created: 2026-12-03)*
+- [[entities/treehouse]] — Treehouse *(created: 2026-12-03)*
+- [[entities/triggerdev]] — Trigger.dev *(created: 2026-12-03)*
+- [[entities/typebox]] — TypeBox *(created: 2026-12-03)*
+- [[entities/typescript]] — TypeScript *(created: 2026-12-03)*
+- [[entities/typos]] — typos *(created: 2026-12-03)*
+- [[entities/vitest]] — vitest *(created: 2026-12-03)*
+- [[entities/vs-code]] — VS Code *(created: 2026-12-03)*
+- [[entities/wake]] — /wake *(created: 2026-12-03)*
+- [[entities/wakeshift]] — Wakeshift *(created: 2026-12-03)*
+- [[entities/wakeshift-connector]] — wakeshift-connector *(created: 2026-12-03)*
+- [[entities/wakeshift-go]] — wakeshift-go *(created: 2026-12-03)*
+- [[entities/wakeshift-node]] — wakeshift-node *(created: 2026-12-03)*
+- [[entities/wakeshift-python]] — wakeshift-python *(created: 2026-12-03)*
+- [[entities/wakeshiftcli]] — @wakeshift/cli *(created: 2026-12-03)*
+- [[entities/wakeshiftopenclaw]] — @wakeshift/openclaw *(created: 2026-12-03)*
+- [[entities/wakeup]] — wake_up *(created: 2026-12-03)*
+- [[entities/xifan2333]] — xifan2333 *(created: 2026-12-03)*
+- [[entities/yxlimopi-wake]] — @yxlimo/pi-wake *(created: 2026-12-03)*
+
 ## Sources
 
 - [[sources/adr-dated-status-and-index-guard]] — An undated ADR cannot be checked for staleness *(created: 2026-11-27)*
@@ -65,15 +330,15 @@
 - [[sources/slow-suite-timings-not-workers]] — 慢测试先治写死的时长，再谈并行度 *(created: 2026-11-15)*
 - [[sources/SRC-2026-12-03-001]] — pi-ghwebhook *(created: unknown)*
 - [[sources/SRC-2026-12-03-002]] — channels.tools *(created: unknown)*
-- [[sources/SRC-2026-12-03-003]] — Optional flags: --goal, --success-criteria, --failure-criteria, *(created: unknown)*
+- [[sources/SRC-2026-12-03-003]] — @bramburn/pi-loop — cron/event re-wake loops *(created: unknown)*
 - [[sources/SRC-2026-12-03-004]] — Pi MCP Events *(created: unknown)*
 - [[sources/SRC-2026-12-03-005]] — Wakeshift connectors *(created: unknown)*
 - [[sources/SRC-2026-12-03-006]] — omp-monitors *(created: unknown)*
 - [[sources/SRC-2026-12-03-007]] — pi-process-monitor *(created: unknown)*
 - [[sources/SRC-2026-12-03-008]] — pi-wake *(created: unknown)*
 - [[sources/SRC-2026-12-03-009]] — pi-schedule-prompt *(created: unknown)*
-- [[sources/SRC-2026-12-03-010]] — agent-board-README.md *(created: unknown)*
-- [[sources/SRC-2026-12-03-011]] — pi-merge-watcher-README.md *(created: unknown)*
+- [[sources/SRC-2026-12-03-010]] — @consiliency/agent-board-pi — wake on Message Board inbox change *(created: unknown)*
+- [[sources/SRC-2026-12-03-011]] — @puh00/pi-merge-watcher — Gerrit/GitHub merge event watcher *(created: unknown)*
 - [[sources/subagent-structured-verdict-path]] — Subagent structured verdicts live in structured-output/output.json, not the artifact md *(created: 2026-11-25)*
 - [[sources/taskkill-own-timeout-caused-tree-survived-flake]] — 测试抖动根因：taskkill 自身 5 秒超时 *(created: 2026-11-30)*
 - [[sources/tool-choice-guidance-belongs-in-promptguidelines]] — Tool-choice guidance ships as promptGuidelines, not config *(created: 2026-11-28)*
@@ -92,4 +357,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-03T08:38:47.653Z* | *Total pages: 83*
+*Last updated: 2026-12-03T08:58:22.106Z* | *Total pages: 342*

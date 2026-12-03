@@ -254,3 +254,36 @@
 ## [2026-12-03T08:38:43.172Z] capture
 - source_id: "SRC-2026-12-03-011", format: "markdown"
 
+## [2026-12-03T08:49:48.163Z] ingest
+- source_id: "SRC-2026-12-03-001", entities_created: 18, concepts_created: 13, contradictions: 0, background: true
+
+## [2026-12-03T08:49:52.596Z] ingest
+- source_id: "SRC-2026-12-03-002", entities_created: 7, concepts_created: 13, contradictions: 3, background: true
+
+## [2026-12-03T08:50:03.146Z] ingest
+- source_id: "SRC-2026-12-03-003", entities_created: 4, concepts_created: 16, contradictions: 3, background: true
+
+## [2026-12-03T08:51:56.673Z] ingest
+- source_id: "SRC-2026-12-03-006", entities_created: 9, concepts_created: 12, contradictions: 2, background: true
+
+## [2026-12-03T08:52:18.684Z] ingest
+- source_id: "SRC-2026-12-03-005", entities_created: 11, concepts_created: 9, contradictions: 0, background: true
+
+## [2026-12-03T08:52:53.591Z] ingest
+- source_id: "SRC-2026-12-03-004", entities_created: 10, concepts_created: 14, contradictions: 2, background: true
+
+## [2026-12-03T08:55:15.308Z] ingest
+- source_id: "SRC-2026-12-03-009", entities_created: 4, concepts_created: 16, contradictions: 3, background: true
+
+## [2026-12-03T08:55:19.829Z] ingest
+- source_id: "SRC-2026-12-03-008", entities_created: 15, concepts_created: 18, contradictions: 2, background: true
+
+## [2026-12-03T08:55:32.830Z] ingest
+- source_id: "SRC-2026-12-03-007", entities_created: 11, concepts_created: 17, contradictions: 4, background: true
+
+## [2026-12-03T08:58:17.764Z] ingest
+- source_id: "SRC-2026-12-03-010", entities_created: 8, concepts_created: 12, contradictions: 0, background: true
+
+## [2026-12-03T08:58:20.157Z] ingest
+- source_id: "SRC-2026-12-03-011", entities_created: 11, concepts_created: 11, contradictions: 2, background: true
+

@@ -1,0 +1,112 @@
+# entities
+
+## Concepts
+
+- [agent_board.v_agent_wake_recovery](agentboardvagentwakerecovery.md) — 规范的收件箱读取入口，唤醒提示要求 agent 通过它读取未处理条目。
+- [AGENTS.md](agentsmd.md) — 被唤醒 agent 所遵循的项目指令文件。
+- [Axolotl](axolotl.md) — 示例远程训练场景中被 pgrep -fc axolotl 探测的进程名。
+- [bash](bash.md) — 监视器命令的执行器，命令以 `bash -c` 运行并需在 PATH 上。
+- [@bramburn/pi-loop](bramburnpi-loop.md) — 面向 pi 编码代理的 cron/事件循环扩展，本来源的 README 主体，MIT 许可。
+- [bun](bun.md) — 项目测试命令 `bun test` 使用的运行时。
+- [channels.tools](channelstools.md) — pi 编码代理的通道扩展，连接本地通道服务器以驱动会话
+- [ChatGPT](chatgpt.md) — 示例模型提供方，可用 `/login` 登录并用于空闲唤醒测试。
+- [Claude Code](claude-code.md) — 其 Monitor 工具是 omp-monitors 的设计参照。
+- [Codex](codex.md) — 可被 Wakeshift 唤醒的 AI Agent 之一。
+- [<configRoot>/agent-board/identities/<host>/pi.env](configrootagent-boardidentitieshostpienv.md) — 本机 pi 身份的 env 文件路径，由 setup/enroll 写入。
+- [@consiliency/agent-board-cli](consiliencyagent-board-cli.md) — Message Board 命令行工具，`setup --harness pi` 负责登记与安装。
+- [@consiliency/agent-board-mcp](consiliencyagent-board-mcp.md) — 提供看板工具的 MCP 服务端，需在 pi 的 MCP 配置中接入。
+- [@consiliency/agent-board-pi](consiliencyagent-board-pi.md) — pi harness 扩展，收件箱变化时唤醒运行中的 pi 会话。
+- [Consiliency/message-board](consiliencymessage-board.md) — 本包所属的开源仓库，含规格与计划文档。
+- [croner](croner.md) — 用于 cron 表达式和一次性任务的调度库。
+- [Cursor](cursor.md) — 文档提及可借助 `$schema` 获得 JSON 自动补全的编辑器之一。
+- [earendil-works/pi](earendil-workspi.md) — Pi 扩展生态的上游仓库，README 徽章指向此处。
+- [@earendil-works/pi-coding-agent](earendil-workspi-coding-agent.md) — Pi 提供的宿主 peer 依赖，不得由扩展安装或打包。
+- [examples/file-channel.js](examplesfile-channeljs.md) — 零依赖参考通道服务器，向被监视文件追加一行即可唤醒空闲会话
+- [extensions/shared/fornace-messages.ts](extensionssharedfornace-messagests.md) — 由 SOURCE.json 所指源头生成的共享通知模块，禁止独立编辑。
+- [Figma](figma.md) — 设计工具，通过远程 MCP 改稿、通过 Figma listen 观测评论与变更。
+- [Figma listen](figma-listen.md) — @realmikekelly/figma-listen 1.3.1，经 REST 轮询观测评论、反应、设计变更与 scope 删除事件。
+- [Fornace](fornace.md) — 历史通知来源；旧版通知仍可读取，新通知改用包自有 entry type。
+- [fornace-monitor](fornace-monitor.md) — 七个监控工具注册所在的命名空间，工具以可选工具形式按需加载。
+- [Francesco Frapporti](francesco-frapporti.md) — 包的作者与版权持有者，采用 MIT 许可。
+- [galley](galley.md) — 文档审阅工具，提供 `galley channel` 作为真实通道服务器
+- [Gerrit](gerrit.md) — 受支持的两个 forge provider 之一，以 change 为监控对象。
+- [gerrit-axi](gerrit-axi.md) — Gerrit 监控所需的 CLI，验证版本 0.5.0，需自身认证配置。
+- [gh](gh.md) — 文档示例中轮询 `gh run view 1234 --json status` 并在完成时退出的监视器。
+- [gh-axi](gh-axi.md) — GitHub 监控所需的 CLI 封装，验证版本 0.1.35。
+- [GitHub](github.md) — Webhook 事件来源与仓库托管平台，配置中的 repo 指向 owner/repo。
+- [GitHub Actions](github-actions.md) — 其 Workflow 的 on/jobs 语法与事件模型被直接复用为触发规则规范。
+- [GitHub build provenance](github-build-provenance.md) — attest 阶段为 tarball 签发的构建来源证明
+- [GitHub CLI (gh webhook forward)](github-cli-gh-webhook-forward.md) — 提供 `gh webhook forward` 反向隧道，使 Webhook 事件到达本地回环服务器。
+- [.github/workflows/publish.yml](githubworkflowspublishyml.md) — 四阶段发布流水线：verify、attest、publish、release
+- [h100](h100.md) — 示例 SSH watcher 使用的远程主机名，用于查看训练日志与进程存活。
+- [Hermes Agent](hermes-agent.md) — 由 plugins/hermes 以 Python 插件形式支持的 Agent。
+- [identity.json](identityjson.md) — verify 阶段记录的打包元数据之一
+- [jscpd](jscpd.md) — 质量门禁中的重复代码检测工具。
+- [kubectl](kubectl.md) — 文档示例中以 `kubectl get pods -w --no-headers` 作为监视器命令。
+- [lizard](lizard.md) — 质量门禁中用于复杂度分析（CCN/CogC）的工具。
+- [MCP server](mcp-server.md) — 开发者可用 `wakeshift-cli` 为其添加 Wakeshift 事件的服务器。
+- [mikekelly](mikekelly.md) — Pi MCP Events 与 figma-listen 的作者（github.com/mikekelly/...）。
+- [mise](mise.md) — 任务运行器，提供 `mise run check` 等质量门禁任务。
+- [MIT](mit.md) — 本项目采用的许可证。
+- [muster](muster.md) — 多代理邮件总线，提供 `muster channel` 作为真实通道服务器
+- [nicobailon](nicobailon.md) — pi-mcp-adapter 仓库作者（github.com/nicobailon/pi-mcp-adapter）。
+- [Node](node.md) — 运行时依赖，要求 22.19 及以上。
+- [Node.js](nodejs.md) — 运行时要求，README 标注 node >= 22.19.0。
+- [npm](npm.md) — 包分发渠道，安装命令为 `pi install npm:pi-ghwebhook`。
+- [npm trusted publishing](npm-trusted-publishing.md) — pi-wake 唯一使用的发布认证方式，无需在仓库中存 token
+- [oh-my-pi (omp)](oh-my-pi-omp.md) — 承载该插件的代理运行时，监视器存活于其进程内，测试版本 18.13.3。
+- [omp-extensions](omp-extensions.md) — 插件市场仓库（Petyok/omp-extensions），可从中安装 omp-monitors。
+- [omp-monitors](omp-monitors.md) — 为 oh-my-pi 提供 monitor/monitor_stop 工具的插件，通过后台命令输出批次唤醒代理。
+- [OpenAI 严格 function calling](openai-%E4%B8%A5%E6%A0%BC-function-calling.md) — 会物化所有已声明字段的调用模式，是 source.type 判别式设计与无关字段填 null 约定的动因。
+- [OpenClaw](openclaw.md) — 由 plugins/openclaw 以 TypeScript 插件形式支持的 Agent。
+- [oxlint](oxlint.md) — 质量门禁中的 lint 工具。
+- [packages/pi-plugin/skills/pi-wake/SKILL.md](packagespi-pluginskillspi-wakeskillmd.md) — 随包发布的使用技能文档，经 resources_discover 注册到会话
+- [Petyok](petyok.md) — omp-monitors 与 omp-extensions 的作者/维护者。
+- [pi](pi.md) — 编码代理，支持 tui、rpc、print、json 模式，是扩展与通道的宿主
+- [Pi coding agent](pi-coding-agent.md) — pi-ghwebhook 所服务的编码代理宿主，事件最终通过其 sendUserMessage 接口唤醒。
+- [pi-figma-remote-auth](pi-figma-remote-auth.md) — 0.1.3 的第三方包，以客户端名 Codex 注册完成 Figma 远程 MCP 的 OAuth 绕行。
+- [pi-ghwebhook](pi-ghwebhook.md) — 面向 Pi 编码代理的 GitHub Webhook 事件总线与唤醒驱动器扩展，npm 包。
+- [pi-goal-x](pi-goal-x.md) — 提到其 `.pi/goals/` 持久化模式，作为 pi-loop 的 project scope 设计参照。
+- [pi-mcp-adapter](pi-mcp-adapter.md) — 5.1.0+ 的 MCP 适配器，提供连接、鉴权、普通工具、管理 UI 与受中介的协议扩展钩子。
+- [Pi MCP Events](pi-mcp-events.md) — 即 @realmikekelly/pi-mcp-events 0.2.0，为适配器提供 mcp_events 工具与事件投递的配套包。
+- [pi-merge-watcher](pi-merge-watcher.md) — 监控 Gerrit/GitHub 合并并通知或唤醒 agent 的 Pi 扩展。
+- [pi-process-monitor](pi-process-monitor.md) — 本次源的主题包，为 Pi 提供非阻塞、崩溃安全的后台观察扩展，当前主版本为 2。
+- [pi-quiet](pi-quiet.md) — 在本机 rig 上把 `PI_SESSION_ID` 复制为 `AGENT_SESSION_ID` 的组件
+- [pi-schedule-prompt](pi-schedule-prompt.md) — tintinweb 开发的 Pi 提示词调度扩展。
+- [pi-tmux-bridge](pi-tmux-bridge.md) — 在每个 settle 运行 muster Stop hook 的扩展，与 channels.tools 需协调退让
+- [pi-wake](pi-wake.md) — pi 扩展包，让助手按时间或命令退出自行唤醒并开启新轮次
+- [PI_SUBAGENT_CHILD](pisubagentchild.md) — 子代理运行时的环境变量标记，为 1 时不注册唤醒工具与命令
+- [PI_WAKE_ID](piwakeid.md) — when/wait 命令可读取的唤醒标识环境变量
+- [PI_WAKE_LAST_STDOUT](piwakelaststdout.md) — when/wait 命令可读取的上次触发输出环境变量
+- [plans/WAKE-PI-ADAPTER-DECISION.md](planswake-pi-adapter-decisionmd.md) — 说明该通道设计为何与其他通道不同的决策文档。
+- [pnpm-workspace.yaml](pnpm-workspaceyaml.md) — 工作区配置，设 strictDepBuilds: false 以允许 pnpm 10+ 安装
+- [prettier](prettier.md) — 质量门禁中的格式化工具。
+- [Puh00](puh00.md) — 该 GitHub 仓库与 npm 导出的所有者。
+- [@puh00/pi-merge-watcher](puh00pi-merge-watcher.md) — 该扩展在 npm 上的包名，由 Puh00 发布。
+- [Restate](restate.md) — 文档推荐承载长期可重试计算的持久工作流引擎之一，由本工具观察而非替代。
+- [scripts/release.test.mjs](scriptsreleasetestmjs.md) — 离线测试发布标准的脚本，使用进程内假注册表
+- [Sentry](sentry.md) — 可选接入的崩溃分析与结构化日志服务，含开源项目申请通道。
+- [SHA256SUMS](sha256sums.md) — verify 阶段记录的 tarball 校验和清单
+- [specs/wake-signal-contract.md](specswake-signal-contractmd.md) — 跨 harness 的唤醒信号契约文档。
+- [tintinweb](tintinweb.md) — pi-schedule-prompt 的作者。
+- [@tintinweb/pi-tasks](tintinwebpi-tasks.md) — 可选的任务管理扩展，pi-loop 在启动探测成功时优先交给它负责任务。
+- [@toon-format/toon](toon-formattoon.md) — 扩展声明的运行时依赖，由 Pi 在安装时一并安装。
+- [Treehouse](treehouse.md) — README 明确说明扩展从不调用的外部工具。
+- [Trigger.dev](triggerdev.md) — 同上，作为持久工作流/重试计算的归属地示例被提及。
+- [TypeBox](typebox.md) — 同为 Pi 宿主提供的 peer 依赖。
+- [TypeScript](typescript.md) — 项目实现语言，徽章标注版本 5.8。
+- [typos](typos.md) — 质量门禁中的拼写检查工具。
+- [vitest](vitest.md) — 项目测试框架，通过 `npm test` 运行。
+- [VS Code](vs-code.md) — 文档提及可借助 `$schema` 获得 JSON 自动补全的编辑器之一。
+- [/wake](wake.md) — 供人类查看待处理唤醒列表的命令
+- [Wakeshift](wakeshift.md) — 在应用发生事件时唤醒 AI Agent 的服务，本仓库为其客户端侧开源代码。
+- [wakeshift-connector](wakeshift-connector.md) — `cmd/wakeshift-connector` 下编译出的 `wakeshift` 程序，含 hooks、connectors 与安装命令。
+- [wakeshift-go](wakeshift-go.md) — Wakeshift 的 Go SDK，用于构建应用。
+- [wakeshift-node](wakeshift-node.md) — Wakeshift 的 TypeScript SDK，用于构建应用。
+- [wakeshift-python](wakeshift-python.md) — Wakeshift 的 Python SDK，用于构建应用。
+- [@wakeshift/cli](wakeshiftcli.md) — 发布到 npm 的 `wakeshift-cli` 开发者命令行工具。
+- [@wakeshift/openclaw](wakeshiftopenclaw.md) — 发布到 npm 的 OpenClaw 插件包，带 provenance。
+- [wake_up](wakeup.md) — pi-wake 注册的工具，承载 schedule/list/pause/resume/cancel 五个动作
+- [xifan2333](xifan2333.md) — pi-ghwebhook 的作者/维护者与 GitHub 用户名。
+- [@yxlimo/pi-wake](yxlimopi-wake.md) — pi-wake 的 npm 包名，通过 pi install 安装
+- [官方远程 Figma MCP](%E5%AE%98%E6%96%B9%E8%BF%9C%E7%A8%8B-figma-mcp.md) — https://mcp.figma.com/mcp，OAuth 鉴权的远程服务器，用于读取与编辑画布。
