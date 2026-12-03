@@ -25,6 +25,8 @@ import {
   OUTPUT_CAP_ENV,
   RETENTION_DAYS_ENV,
   readSettings,
+  type Settings,
+  type SettingsOptions,
   writeSettingsFile,
   writeTemplateFile,
 } from "../../src/tasks/base/settings.js";
@@ -58,6 +60,50 @@ async function sourceFiles(): Promise<readonly string[]> {
  */
 const WIN_ENV = { EXEPATH: "C:\\Program Files\\Git\\bin" };
 
+/** A settings directory the suite owns, so no test reads the machine's own file. */
+const AGENT_DIR = "/work/agent";
+
+/**
+ * `readSettings` with that directory filled in. A call that omits `agentDir` reads
+ * `~/.pi/agent/pretty-task.json` from whatever machine runs the suite, which is how
+ * a foreground timeout set there once turned the documented default into 300_000.
+ */
+function readSettingsIn(options: SettingsOptions): Settings {
+  return readSettings({ agentDir: AGENT_DIR, ...options });
+}
+
+/**
+ * Every call to `name` in `text`, with its argument text and the line it starts on:
+ * a scan is the only thing that notices a call reading the machine's own state.
+ */
+function callsOf(
+  text: string,
+  name: string,
+): Array<{ args: string; line: string; lineNumber: number }> {
+  const found: Array<{ args: string; line: string; lineNumber: number }> = [];
+  const needle = `${name}(`;
+  for (let at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + 1)) {
+    const open = at + needle.length - 1;
+    let depth = 0;
+    let end = open;
+    for (; end < text.length; end += 1) {
+      if (text[end] === "(") depth += 1;
+      else if (text[end] === ")") {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    const lineStart = text.lastIndexOf("\n", at) + 1;
+    const lineEnd = text.indexOf("\n", at);
+    found.push({
+      args: text.slice(open, end + 1),
+      line: text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd),
+      lineNumber: text.slice(0, at).split("\n").length,
+    });
+  }
+  return found;
+}
+
 describe("settings", () => {
   it("builds the whole configuration from a plain object", () => {
     const settings = readSettings({
@@ -89,7 +135,7 @@ describe("settings", () => {
   });
 
   it("falls back to the documented defaults for an environment that says nothing", () => {
-    const settings = readSettings({
+    const settings = readSettingsIn({
       env: {},
       projectDir: "/work/project",
       platform: "linux",
@@ -100,9 +146,44 @@ describe("settings", () => {
     expect(settings.retentionDays).toBe(DEFAULT_RETENTION_DAYS);
     expect(settings.maxRunningTasks).toBe(DEFAULT_MAX_RUNNING_TASKS);
     expect(settings.shellPolicy).toEqual({ name: "bash", executable: "/bin/bash" });
+    expect(settings.templatePaths.agentFile).toBe(join("/work/agent", "pretty-task.json"));
+  });
+
+  it("resolves pi's own agent directory when the environment names none", () => {
+    // The default path is pi's own contract, so this call reads the real home
+    // directory on purpose — and asserts that path alone: a value asserted here
+    // would be whatever the machine's own agent file holds.
+    const empty = { env: {}, platform: "linux", probe: () => true } as const;
+    const settings = readSettings(empty); // machine: the default agent directory
     expect(settings.templatePaths.agentFile).toBe(
       join(homedir(), ".pi", "agent", "pretty-task.json"),
     );
+  });
+
+  it("keeps every call off the machine's own agent settings", async () => {
+    // A call without `agentDir` reads `~/.pi/agent/pretty-task.json` from whatever
+    // machine runs the suite: a foreground timeout set there once turned the
+    // documented default 0 into 300_000 (verify run 158). `readSettingsIn` supplies
+    // a directory of its own; a call that needs the real home path says
+    // `// machine:` and asserts no value that file could set.
+    const root = fileURLToPath(new URL("..", import.meta.url));
+    const entries = await readdir(root, { recursive: true, withFileTypes: true });
+    const offenders: string[] = [];
+    for (const entry of entries) {
+      if (!entry.isFile() || !entry.name.endsWith(".ts")) continue;
+      const file = join(entry.parentPath, entry.name);
+      const text = await readFile(file, "utf8");
+      for (const call of callsOf(text, "readSettings")) {
+        if (
+          call.args.includes("agentDir") ||
+          call.args.includes("AGENT_DIR_ENV") ||
+          call.line.includes("// machine:")
+        )
+          continue;
+        offenders.push(`${file.slice(root.length)}:${call.lineNumber}`);
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 
   it("expands a home-relative agent directory", () => {
@@ -117,17 +198,17 @@ describe("settings", () => {
 
   it("accepts on and off for the notification toggle", () => {
     expect(
-      readSettings({ env: { [NOTIFY_ENV]: "on" }, platform: "linux", probe: () => true }).notify,
+      readSettingsIn({ env: { [NOTIFY_ENV]: "on" }, platform: "linux", probe: () => true }).notify,
     ).toBe(true);
     expect(
-      readSettings({ env: { [NOTIFY_ENV]: "off" }, platform: "linux", probe: () => true }).notify,
+      readSettingsIn({ env: { [NOTIFY_ENV]: "off" }, platform: "linux", probe: () => true }).notify,
     ).toBe(false);
   });
 
   it("names the key and what it received for a notification value it cannot honour", () => {
     let message = "";
     try {
-      readSettings({ env: { [NOTIFY_ENV]: "yes" }, platform: "linux", probe: () => true });
+      readSettingsIn({ env: { [NOTIFY_ENV]: "yes" }, platform: "linux", probe: () => true });
     } catch (error) {
       message = (error as Error).message;
     }
@@ -138,19 +219,23 @@ describe("settings", () => {
 
   it("refuses an empty notification value instead of reading it as the default", () => {
     expect(() =>
-      readSettings({ env: { [NOTIFY_ENV]: "" }, platform: "linux", probe: () => true }),
+      readSettingsIn({ env: { [NOTIFY_ENV]: "" }, platform: "linux", probe: () => true }),
     ).toThrow(/PI_PRETTY_TASK_NOTIFY does not accept ""/);
   });
 
   it("refuses a PI_PRETTY_TASK_ key this version does not read", () => {
     expect(() =>
-      readSettings({ env: { PI_PRETTY_TASK_NOTIFYY: "on" }, platform: "linux", probe: () => true }),
+      readSettingsIn({
+        env: { PI_PRETTY_TASK_NOTIFYY: "on" },
+        platform: "linux",
+        probe: () => true,
+      }),
     ).toThrow(/PI_PRETTY_TASK_NOTIFYY is not a key this version reads/);
   });
 
   it("leaves the other platform's shell keys refused, not silently dropped", () => {
     expect(() =>
-      readSettings({ env: { [POSIX_SHELL_ENV]: "bash" }, platform: "win32", probe: () => true }),
+      readSettingsIn({ env: { [POSIX_SHELL_ENV]: "bash" }, platform: "win32", probe: () => true }),
     ).toThrow(/PI_PRETTY_TASK_POSIX_SHELL does not apply on win32/);
   });
 
@@ -187,12 +272,15 @@ describe("settings", () => {
     // `docs/scope-v1.md` promises at most 20 running tasks; the number lives in
     // one place and the key can move it, the way the other limits do.
     expect(DEFAULT_MAX_RUNNING_TASKS).toBe(20);
-    expect(readSettings({ env: {}, platform: "linux", probe: () => true }).maxRunningTasks).toBe(
+    expect(readSettingsIn({ env: {}, platform: "linux", probe: () => true }).maxRunningTasks).toBe(
       20,
     );
     expect(
-      readSettings({ env: { [MAX_RUNNING_TASKS_ENV]: "3" }, platform: "linux", probe: () => true })
-        .maxRunningTasks,
+      readSettingsIn({
+        env: { [MAX_RUNNING_TASKS_ENV]: "3" },
+        platform: "linux",
+        probe: () => true,
+      }).maxRunningTasks,
     ).toBe(3);
   });
 
@@ -202,7 +290,7 @@ describe("settings", () => {
     // limit would never be reached and the promised 20 would silently be gone.
     for (const raw of ["0", "-2", "1.5", "lots", ""]) {
       expect(() =>
-        readSettings({
+        readSettingsIn({
           env: { [MAX_RUNNING_TASKS_ENV]: raw },
           platform: "linux",
           probe: () => true,
@@ -212,7 +300,7 @@ describe("settings", () => {
       );
     }
     expect(() =>
-      readSettings({
+      readSettingsIn({
         env: { [MAX_RUNNING_TASKS_ENV]: "lots" },
         platform: "linux",
         probe: () => true,
@@ -221,7 +309,7 @@ describe("settings", () => {
   });
 
   it("keeps the retention window at seven days for an environment that says nothing", () => {
-    const settings = readSettings({ env: {}, platform: "linux", probe: () => true });
+    const settings = readSettingsIn({ env: {}, platform: "linux", probe: () => true });
     expect(settings.retentionDays).toBe(DEFAULT_RETENTION_DAYS);
     expect(DEFAULT_RETENTION_DAYS).toBe(7);
   });
@@ -231,11 +319,19 @@ describe("settings", () => {
     // into a sweep that deletes yesterday's sessions or into no cap at all.
     for (const raw of ["0", "-3", "1.5", "week", ""]) {
       expect(() =>
-        readSettings({ env: { [RETENTION_DAYS_ENV]: raw }, platform: "linux", probe: () => true }),
+        readSettingsIn({
+          env: { [RETENTION_DAYS_ENV]: raw },
+          platform: "linux",
+          probe: () => true,
+        }),
       ).toThrow(/PI_PRETTY_TASK_RETENTION_DAYS must be a positive whole number of days; received/);
     }
     expect(() =>
-      readSettings({ env: { [RETENTION_DAYS_ENV]: "1.5" }, platform: "linux", probe: () => true }),
+      readSettingsIn({
+        env: { [RETENTION_DAYS_ENV]: "1.5" },
+        platform: "linux",
+        probe: () => true,
+      }),
     ).toThrow(/received "1.5"/);
   });
 });
@@ -260,7 +356,7 @@ describe("foreground takeover", () => {
   });
 
   it("reads both values from the environment", () => {
-    const settings = readSettings({
+    const settings = readSettingsIn({
       env: { [ADOPT_FOREGROUND_ENV]: "on", [FOREGROUND_TIMEOUT_ENV]: "90" },
       platform: "linux",
       probe: () => true,
@@ -274,7 +370,7 @@ describe("foreground takeover", () => {
     // takeover changes how every command runs, so it has to be asked for.
     for (const raw of ["true", "ON ", "1", "yes", ""]) {
       expect(() =>
-        readSettings({
+        readSettingsIn({
           env: { [ADOPT_FOREGROUND_ENV]: raw },
           platform: "linux",
           probe: () => true,
@@ -285,12 +381,15 @@ describe("foreground takeover", () => {
 
   it("refuses a timeout that is not whole seconds, and keeps 0 for off", () => {
     expect(
-      readSettings({ env: { [FOREGROUND_TIMEOUT_ENV]: "0" }, platform: "linux", probe: () => true })
-        .foregroundTimeoutMs,
+      readSettingsIn({
+        env: { [FOREGROUND_TIMEOUT_ENV]: "0" },
+        platform: "linux",
+        probe: () => true,
+      }).foregroundTimeoutMs,
     ).toBe(0);
     for (const raw of ["-5", "1.5", "minute", ""]) {
       expect(() =>
-        readSettings({
+        readSettingsIn({
           env: { [FOREGROUND_TIMEOUT_ENV]: raw },
           platform: "linux",
           probe: () => true,
@@ -304,14 +403,14 @@ describe("foreground takeover", () => {
     // after N minutes" into "detach every command immediately".
     expect(MAX_FOREGROUND_TIMEOUT_SECONDS).toBe(Math.floor(MAX_TIMEOUT_MS / 1000));
     expect(
-      readSettings({
+      readSettingsIn({
         env: { [FOREGROUND_TIMEOUT_ENV]: String(MAX_FOREGROUND_TIMEOUT_SECONDS) },
         platform: "linux",
         probe: () => true,
       }).foregroundTimeoutMs,
     ).toBe(MAX_FOREGROUND_TIMEOUT_SECONDS * 1000);
     expect(() =>
-      readSettings({
+      readSettingsIn({
         env: { [FOREGROUND_TIMEOUT_ENV]: String(MAX_FOREGROUND_TIMEOUT_SECONDS + 1) },
         platform: "linux",
         probe: () => true,
