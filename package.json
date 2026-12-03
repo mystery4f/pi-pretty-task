@@ -75,7 +75,7 @@
     "test:unit": "vitest run --project unit --passWithNoTests",
     "test:integration": "vitest run --project integration --passWithNoTests",
     "test:watch": "vitest",
-    "verify": "npm run check && npm run lint && npm test",
+    "verify": "node scripts/verify.mjs",
     "load-check": "node scripts/load-check.mjs",
     "preview": "npm run build && node scripts/preview/preview.mjs",
     "preview:dump": "node scripts/preview/dump.mjs"
