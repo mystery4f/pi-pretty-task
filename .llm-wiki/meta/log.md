@@ -287,3 +287,6 @@
 ## [2026-12-03T08:58:20.157Z] ingest
 - source_id: "SRC-2026-12-03-011", entities_created: 11, concepts_created: 11, contradictions: 2, background: true
 
+## [2026-12-03T09:06:36.286Z] ensure_page
+- page_type: "synthesis", title: "相似插件对比", path: "syntheses/相似插件对比"
+

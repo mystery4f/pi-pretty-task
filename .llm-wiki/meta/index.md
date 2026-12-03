@@ -349,6 +349,7 @@
 
 ## Synthesiss
 
+- [[syntheses/相似插件对比]] — 相似插件对比 *(created: 2026-12-03)*
 - [[syntheses/pi-background-tasks-源码调研]] — pi-background-tasks 源码调研 *(created: 2026-11-13)*
 - [[syntheses/pi-loop-源码调研]] — pi-loop 源码调研 *(created: 2026-11-13)*
 - [[syntheses/pi-pretty-task-交接v02-收尾状态]] — pi-pretty-task 交接：v0.2 收尾状态 *(created: 2026-11-15)*
@@ -357,4 +358,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-03T08:58:22.106Z* | *Total pages: 342*
+*Last updated: 2026-12-03T09:06:43.030Z* | *Total pages: 343*

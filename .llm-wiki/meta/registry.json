@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-03T08:58:22.106Z",
+  "last_updated": "2026-12-03T09:06:43.030Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -2852,6 +2852,43 @@
       "slug": "verify-red-tests-handoff",
       "created": "2026-11-16",
       "updated": "2026-11-16"
+    },
+    "syntheses/相似插件对比": {
+      "type": "synthesis",
+      "title": "相似插件对比",
+      "tags": [
+        "survey",
+        "competitors",
+        "wake-sources",
+        "issue-60"
+      ],
+      "aliases": [
+        "相似插件对比",
+        "同类插件对比",
+        "竞品插件对比",
+        "参考插件对比",
+        "插件调研汇总"
+      ],
+      "recall_triggers": [
+        "相似插件",
+        "同类插件",
+        "竞品",
+        "其他插件",
+        "参考插件",
+        "插件调研",
+        "对比",
+        "唤醒来源",
+        "事件驱动",
+        "webhook 唤醒",
+        "收件箱唤醒",
+        "MCP 事件",
+        "进程退出唤醒",
+        "目录监听",
+        "cron 定时唤醒",
+        "issue-60"
+      ],
+      "created": "2026-12-03",
+      "updated": "2026-12-03"
     }
   }
 }

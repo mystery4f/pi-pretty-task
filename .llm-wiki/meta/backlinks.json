@@ -825,7 +825,8 @@
     "entities/typescript",
     "entities/typos",
     "entities/vs-code",
-    "entities/xifan2333"
+    "entities/xifan2333",
+    "syntheses/相似插件对比"
   ],
   "sources/SRC-2026-12-03-002": [
     "concepts/agentsessionid",
@@ -847,7 +848,8 @@
     "entities/muster",
     "entities/pi",
     "entities/pi-quiet",
-    "entities/pi-tmux-bridge"
+    "entities/pi-tmux-bridge",
+    "syntheses/相似插件对比"
   ],
   "sources/SRC-2026-12-03-003": [
     "concepts/cron-触发器",
@@ -869,7 +871,8 @@
     "entities/bramburnpi-loop",
     "entities/pi-goal-x",
     "entities/sentry",
-    "entities/tintinwebpi-tasks"
+    "entities/tintinwebpi-tasks",
+    "syntheses/相似插件对比"
   ],
   "sources/SRC-2026-12-03-004": [
     "concepts/500ms-事件批处理窗口",
@@ -895,7 +898,8 @@
     "entities/pi-figma-remote-auth",
     "entities/pi-mcp-adapter",
     "entities/pi-mcp-events",
-    "entities/官方远程-figma-mcp"
+    "entities/官方远程-figma-mcp",
+    "syntheses/相似插件对比"
   ],
   "sources/SRC-2026-12-03-005": [
     "concepts/harness-配置",
@@ -917,7 +921,8 @@
     "entities/wakeshift-node",
     "entities/wakeshift-python",
     "entities/wakeshiftcli",
-    "entities/wakeshiftopenclaw"
+    "entities/wakeshiftopenclaw",
+    "syntheses/相似插件对比"
   ],
   "sources/SRC-2026-12-03-006": [
     "concepts/minintervalms",
@@ -940,7 +945,8 @@
     "entities/oh-my-pi-omp",
     "entities/omp-extensions",
     "entities/omp-monitors",
-    "entities/petyok"
+    "entities/petyok",
+    "syntheses/相似插件对比"
   ],
   "sources/SRC-2026-12-03-007": [
     "concepts/400-行文件上限",
@@ -970,7 +976,8 @@
     "entities/openai-严格-function-calling",
     "entities/pi-process-monitor",
     "entities/restate",
-    "entities/triggerdev"
+    "entities/triggerdev",
+    "syntheses/相似插件对比"
   ],
   "sources/SRC-2026-12-03-008": [
     "concepts/tag-必须来自-main",
@@ -1005,7 +1012,8 @@
     "entities/sha256sums",
     "entities/wake",
     "entities/wakeup",
-    "entities/yxlimopi-wake"
+    "entities/yxlimopi-wake",
+    "syntheses/相似插件对比"
   ],
   "sources/SRC-2026-12-03-009": [
     "concepts/cron-表达式6-字段",
@@ -1027,7 +1035,8 @@
     "entities/croner",
     "entities/pi-schedule-prompt",
     "entities/tintinweb",
-    "entities/vitest"
+    "entities/vitest",
+    "syntheses/相似插件对比"
   ],
   "sources/SRC-2026-12-03-010": [
     "concepts/丢事件残留缺口",
@@ -1049,7 +1058,8 @@
     "entities/consiliencyagent-board-pi",
     "entities/consiliencymessage-board",
     "entities/planswake-pi-adapter-decisionmd",
-    "entities/specswake-signal-contractmd"
+    "entities/specswake-signal-contractmd",
+    "syntheses/相似插件对比"
   ],
   "sources/SRC-2026-12-03-011": [
     "concepts/arm-status-cancel",
@@ -1073,7 +1083,8 @@
     "entities/puh00pi-merge-watcher",
     "entities/toon-formattoon",
     "entities/treehouse",
-    "entities/typebox"
+    "entities/typebox",
+    "syntheses/相似插件对比"
   ],
   "sources/adr-dated-status-and-index-guard": [],
   "sources/await-state-not-bytes-in-process-tests": [
@@ -1129,7 +1140,8 @@
   "sources/obs-2026-12-02-node-stdout-python-c-ruby": [],
   "sources/obs-2026-12-02-pi-forwards-a-tool-parameter-s-schema-default-to-the-provide": [],
   "sources/obs-2026-12-03-60-loop": [
-    "sources/loop-guard-cannot-replace-event-trigger"
+    "sources/loop-guard-cannot-replace-event-trigger",
+    "syntheses/相似插件对比"
   ],
   "sources/obs-2026-12-03-60-loop-eventlooptask": [],
   "sources/pi-extension-not-loaded-diagnosis-load-check": [],
@@ -1210,5 +1222,6 @@
     "syntheses/pi-pretty-task-文档索引",
     "syntheses/verify-red-tests-handoff"
   ],
-  "syntheses/verify-red-tests-handoff": []
+  "syntheses/verify-red-tests-handoff": [],
+  "syntheses/相似插件对比": []
 }

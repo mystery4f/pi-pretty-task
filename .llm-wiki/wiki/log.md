@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **ensure\_page**: {"page_type":"synthesis","path":"syntheses/相似插件对比","title":"相似插件对比"}
 - **ingest**: {"background":true,"concepts_created":11,"contradictions":2,"entities_created":11,"source_id":"SRC-2026-12-03-011"}
 - **ingest**: {"background":true,"concepts_created":12,"contradictions":0,"entities_created":8,"source_id":"SRC-2026-12-03-010"}
 - **ingest**: {"background":true,"concepts_created":17,"contradictions":4,"entities_created":11,"source_id":"SRC-2026-12-03-007"}
