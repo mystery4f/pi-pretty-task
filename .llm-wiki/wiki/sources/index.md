@@ -11,6 +11,8 @@
 - [pi-process-monitor](SRC-2026-12-03-007.md)
 - [pi-wake](SRC-2026-12-03-008.md)
 - [pi-schedule-prompt](SRC-2026-12-03-009.md)
+- [agent-board-README.md](SRC-2026-12-03-010.md)
+- [pi-merge-watcher-README.md](SRC-2026-12-03-011.md)
 - [An undated ADR cannot be checked for staleness](adr-dated-status-and-index-guard.md)
 - [进程类测试要等状态，不要等字节](await-state-not-bytes-in-process-tests.md)
 - [模板字面量里的 CSS 没有语法检查，坏了只出一个丑图](css-inside-a-js-template-literal-has-no-syntax-check.md)

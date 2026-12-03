@@ -8,6 +8,8 @@
   "sources/SRC-2026-12-03-007": [],
   "sources/SRC-2026-12-03-008": [],
   "sources/SRC-2026-12-03-009": [],
+  "sources/SRC-2026-12-03-010": [],
+  "sources/SRC-2026-12-03-011": [],
   "sources/adr-dated-status-and-index-guard": [],
   "sources/await-state-not-bytes-in-process-tests": [
     "syntheses/verify-red-tests-handoff"

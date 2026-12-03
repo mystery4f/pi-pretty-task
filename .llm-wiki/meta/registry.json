@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-03T08:36:31.172Z",
+  "last_updated": "2026-12-03T08:38:47.653Z",
   "pages": {
     "sources/SRC-2026-12-03-001": {
       "type": "source",
@@ -81,6 +81,24 @@
       "raw_path": "raw/sources/SRC-2026-12-03-009/extracted.md",
       "source_id": "SRC-2026-12-03-009",
       "format": "web",
+      "captured": "2026-12-03"
+    },
+    "sources/SRC-2026-12-03-010": {
+      "type": "source",
+      "title": "agent-board-README.md",
+      "status": "skeleton",
+      "raw_path": "raw/sources/SRC-2026-12-03-010/extracted.md",
+      "source_id": "SRC-2026-12-03-010",
+      "format": "markdown",
+      "captured": "2026-12-03"
+    },
+    "sources/SRC-2026-12-03-011": {
+      "type": "source",
+      "title": "pi-merge-watcher-README.md",
+      "status": "skeleton",
+      "raw_path": "raw/sources/SRC-2026-12-03-011/extracted.md",
+      "source_id": "SRC-2026-12-03-011",
+      "format": "markdown",
       "captured": "2026-12-03"
     },
     "sources/adr-dated-status-and-index-guard": {

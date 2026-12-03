@@ -248,3 +248,9 @@
 ## [2026-12-03T08:36:31.136Z] capture
 - source_id: "SRC-2026-12-03-009", url: "https://raw.githubusercontent.com/tintinweb/pi-schedule-prompt/HEAD/README.md", format: "web"
 
+## [2026-12-03T08:38:43.063Z] capture
+- source_id: "SRC-2026-12-03-010", format: "markdown"
+
+## [2026-12-03T08:38:43.172Z] capture
+- source_id: "SRC-2026-12-03-011", format: "markdown"
+

@@ -2,6 +2,8 @@
 
 ## 2026-12-03
 
+- **capture**: {"format":"markdown","source_id":"SRC-2026-12-03-011"}
+- **capture**: {"format":"markdown","source_id":"SRC-2026-12-03-010"}
 - **capture**: {"format":"web","source_id":"SRC-2026-12-03-009","url":"https://raw.githubusercontent.com/tintinweb/pi-schedule-prompt/HEAD/README.md"}
 - **capture**: {"format":"web","source_id":"SRC-2026-12-03-008","url":"https://raw.githubusercontent.com/yxlimo/pi-wake/HEAD/README.md"}
 - **capture**: {"format":"web","source_id":"SRC-2026-12-03-007","url":"https://raw.githubusercontent.com/Fornace/pi-process-monitor/HEAD/README.md"}

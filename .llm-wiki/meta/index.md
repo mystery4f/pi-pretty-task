@@ -72,6 +72,8 @@
 - [[sources/SRC-2026-12-03-007]] — pi-process-monitor *(created: unknown)*
 - [[sources/SRC-2026-12-03-008]] — pi-wake *(created: unknown)*
 - [[sources/SRC-2026-12-03-009]] — pi-schedule-prompt *(created: unknown)*
+- [[sources/SRC-2026-12-03-010]] — agent-board-README.md *(created: unknown)*
+- [[sources/SRC-2026-12-03-011]] — pi-merge-watcher-README.md *(created: unknown)*
 - [[sources/subagent-structured-verdict-path]] — Subagent structured verdicts live in structured-output/output.json, not the artifact md *(created: 2026-11-25)*
 - [[sources/taskkill-own-timeout-caused-tree-survived-flake]] — 测试抖动根因：taskkill 自身 5 秒超时 *(created: 2026-11-30)*
 - [[sources/tool-choice-guidance-belongs-in-promptguidelines]] — Tool-choice guidance ships as promptGuidelines, not config *(created: 2026-11-28)*
@@ -90,4 +92,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-03T08:36:31.172Z* | *Total pages: 81*
+*Last updated: 2026-12-03T08:38:47.653Z* | *Total pages: 83*

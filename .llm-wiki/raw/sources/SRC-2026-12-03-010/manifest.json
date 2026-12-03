@@ -1,0 +1,11 @@
+{
+  "id": "SRC-2026-12-03-010",
+  "captured": "2026-12-03",
+  "packet_version": "1.0",
+  "title": "agent-board-README.md",
+  "file_path": "C:/Users/Administrator/.pi/agent/git/github.com/mystery4f/pi-pretty-task/.tmp/agent-board-README.md",
+  "format": "markdown",
+  "extractor": "passthrough",
+  "extraction_status": "success",
+  "content_type": "text/markdown"
+}
