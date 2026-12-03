@@ -29,6 +29,20 @@ const PREVIEWS = join(ROOT, "docs", "previews.md");
 const DOCS = join(ROOT, "docs");
 const IMAGE = /^preview[\w.-]*\.(?:png|gif)$/u;
 
+/**
+ * Names the page carries before the tools exist — delete each one when it lands.
+ *
+ * #60 (ADR-0036) designs three event-loop tools; README names them so a reader
+ * can review the design against the page they will actually read. The reverse
+ * leg below keeps this list from ageing: a name that starts shipping fails, so
+ * an entry cannot sit here after its tool landed.
+ */
+const PLANNED = [
+  "pretty_task_loop_create_event",
+  "pretty_task_loop_listen",
+  "pretty_task_loop_unlisten",
+];
+
 const cleanup: Array<() => Promise<void>> = [];
 
 afterEach(async () => {
@@ -87,5 +101,33 @@ describe("the README's coverage", () => {
     const listed = [...new Set(imagesIn(previews))].sort();
 
     expect(listed).toEqual([...new Set(imagesIn(readme))].sort());
+  });
+
+  /**
+   * The reverse leg: the page may promise a tool the package does not ship.
+   *
+   * The first case only reads one direction — a registered tool has to reach
+   * the page. A reader cannot tell a tool from a promise, so every
+   * `pretty_task_*` name the page spells must be registered, or sit in
+   * `PLANNED`. This round wrote three event-loop tools on the page before any
+   * of them existed (#60), which is why the reverse leg is checked at all.
+   */
+  it("promises nothing the package does not ship", async () => {
+    const harness = await loadHarness();
+    const readme = await readFile(README, "utf8");
+    // A leading letter keeps a bare `pretty_task_*` in prose from reading as a name.
+    const named = [
+      ...new Set([...readme.matchAll(/pretty_task_[a-z][a-z_]*/gu)].map((match) => match[0])),
+    ];
+    const promised = named.filter(
+      (name) => !harness.toolNames.includes(name) && !PLANNED.includes(name),
+    );
+
+    expect(named.length).toBeGreaterThan(0);
+    expect(promised).toEqual([]);
+
+    // PLANNED carries its own leg: a name that ships must leave the list, so the
+    // whitelist cannot become a permanent pass.
+    expect(PLANNED.filter((name) => harness.toolNames.includes(name))).toEqual([]);
   });
 });

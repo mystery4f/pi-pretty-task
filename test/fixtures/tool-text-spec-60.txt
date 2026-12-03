@@ -1,0 +1,4 @@
+pretty_task_loop_create_event — a loop that waits for an event
+- No schedule: the source decides when. The loop stays silent until pretty_task_loop_listen names it.
+pretty_task_loop_listen / pretty_task_loop_unlisten — the switch, not the loop
+- Listening is per session: one watcher serves every loop of this session on that source, and a source already watched by another session is refused by name.

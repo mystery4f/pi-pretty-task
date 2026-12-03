@@ -10,12 +10,19 @@
  * Run `npm run build` first; the script reads `dist/`, because a regex over the
  * source cannot follow a description that became a constant (issue #57).
  *
- * Usage: node scripts/tool-text.mjs [--json]
+ * A tool that is still a draft is not registered yet, so `--draft <file>` measures
+ * it from a JSON array of `{name, description, parameters}` — the shape a tool
+ * would register — and `--draft-spec <file>` adds the usage-spec block that would
+ * land with it. Both are errors when a field is missing: a draft that silently
+ * measures short would make the budget look free (issue #60).
+ *
+ * Usage: node scripts/tool-text.mjs [--json] [--draft <file>] [--draft-spec <file>]
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -63,7 +70,8 @@ function parameterText(schema) {
   return total;
 }
 
-const rows = tools.map((tool) => {
+/** One row per registered tool, measured the way pi carries it. */
+function measure(tool) {
   const schema = JSON.stringify(tool.parameters);
   return {
     name: tool.name,
@@ -72,20 +80,78 @@ const rows = tools.map((tool) => {
     schema: schema.length,
     total: tool.description.length + schema.length,
   };
-});
+}
 
-const sum = (pick) => rows.reduce((total, row) => total + pick(row), 0);
+const rows = tools.map((item) => measure(item));
+
+/** An argument's value, or undefined when its flag is absent. */
+function flag(name) {
+  const index = process.argv.indexOf(name);
+  if (index === -1) return undefined;
+  const value = process.argv[index + 1];
+  if (value === undefined || value.startsWith("--")) throw new Error(`${name} needs a file path`);
+  return value;
+}
+
+/**
+ * Read a draft file. The shape is what a tool would register, so a missing field
+ * fails instead of measuring as zero — `undefined.length` would be a crash, but a
+ * silent `?? ""` is the trap this refuses.
+ */
+async function draftRows(path) {
+  const parsed = JSON.parse(await readFile(path, "utf8"));
+  if (!Array.isArray(parsed))
+    throw new Error(`${path}: expected a JSON array of {name, description, parameters}`);
+  return parsed.map((entry, index) => {
+    const where = `${path}[${String(index)}]`;
+    if (entry === null || typeof entry !== "object")
+      throw new Error(`${where}: expected an object`);
+    const { name, description, parameters } = entry;
+    if (typeof name !== "string" || name === "") throw new Error(`${where}: missing name`);
+    if (typeof description !== "string" || description === "")
+      throw new Error(`${where}: missing description`);
+    if (parameters === null || typeof parameters !== "object")
+      throw new Error(`${where}: missing parameters`);
+    return measure({ name, description, parameters });
+  });
+}
+
+let drafts;
+let draftSpec;
+try {
+  const draftPath = flag("--draft");
+  const draftSpecPath = flag("--draft-spec");
+  drafts = draftPath === undefined ? [] : await draftRows(draftPath);
+  if (draftSpecPath === undefined) {
+    draftSpec = 0;
+  } else {
+    const text = await readFile(draftSpecPath, "utf8");
+    if (text.trim() === "") throw new Error(`${draftSpecPath}: the draft spec is empty`);
+    draftSpec = text.length;
+  }
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+}
+
+const sum = (list, pick) => list.reduce((total, row) => total + pick(row), 0);
+const existing = sum(rows, (row) => row.total);
+const draftTotal = sum(drafts, (row) => row.total);
+const withDrafts = existing + draftTotal + USAGE_SPEC.length + draftSpec;
 
 if (process.argv.includes("--json")) {
   console.log(
     JSON.stringify(
       {
         tools: rows,
-        description: sum((row) => row.description),
-        parameterText: sum((row) => row.parameterText),
-        schema: sum((row) => row.schema),
-        total: sum((row) => row.total),
+        description: sum(rows, (row) => row.description),
+        parameterText: sum(rows, (row) => row.parameterText),
+        schema: sum(rows, (row) => row.schema),
+        total: existing,
         spec: USAGE_SPEC.length,
+        drafts,
+        draftSpec,
+        withDrafts,
       },
       null,
       2,
@@ -93,29 +159,35 @@ if (process.argv.includes("--json")) {
   );
 } else {
   const pad = (value, width) => String(value).padStart(width);
+  const line = (row) =>
+    `${row.name.padEnd(34)}${pad(row.description, 6)}${pad(row.parameterText, 12)}${pad(row.schema, 9)}${pad(row.total, 9)}`;
   console.log("tool                                desc  param-text   schema    total");
-  for (const row of rows) {
-    console.log(
-      `${row.name.padEnd(34)}${pad(row.description, 6)}${pad(row.parameterText, 12)}${pad(row.schema, 9)}${pad(row.total, 9)}`,
-    );
-  }
+  for (const row of rows) console.log(line(row));
   console.log(
     `${"TOTAL".padEnd(34)}${pad(
-      sum((row) => row.description),
+      sum(rows, (row) => row.description),
       6,
     )}${pad(
-      sum((row) => row.parameterText),
+      sum(rows, (row) => row.parameterText),
       12,
     )}${pad(
-      sum((row) => row.schema),
+      sum(rows, (row) => row.schema),
       9,
-    )}${pad(
-      sum((row) => row.total),
-      9,
-    )}`,
+    )}${pad(existing, 9)}`,
   );
-  console.log(`\ninjected usage spec: ${USAGE_SPEC.length} characters`);
+  if (drafts.length > 0) {
+    console.log("\ndraft                               desc  param-text   schema    total");
+    for (const row of drafts) console.log(line(row));
+    console.log(`${"draft total".padEnd(34)}${"".padEnd(27)}${pad(draftTotal, 9)}`);
+  }
+  console.log(`\ninjected usage spec: ${String(USAGE_SPEC.length)} characters`);
   console.log(
-    `prompt cost before the first call: ${sum((row) => row.total) + USAGE_SPEC.length} characters`,
+    `prompt cost before the first call: ${String(existing + USAGE_SPEC.length)} characters`,
   );
+  if (drafts.length > 0 || draftSpec > 0) {
+    console.log(
+      `drafts: ${String(draftTotal)} in ${String(drafts.length)} tool(s) + ${String(draftSpec)} spec = ${String(draftTotal + draftSpec)}`,
+    );
+    console.log(`prompt cost with drafts: ${String(withDrafts)} characters`);
+  }
 }
