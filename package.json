@@ -77,6 +77,7 @@
     "test:watch": "vitest",
     "verify": "node scripts/verify.mjs",
     "load-check": "node scripts/load-check.mjs",
+    "sync-usage-spec": "node scripts/sync-usage-spec.mjs",
     "preview": "npm run build && node scripts/preview/preview.mjs",
     "preview:dump": "node scripts/preview/dump.mjs"
   },
