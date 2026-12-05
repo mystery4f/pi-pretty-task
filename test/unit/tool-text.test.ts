@@ -25,10 +25,9 @@ import { ProcessTasks } from "../../src/tasks/process/process-tasks.js";
 import { processTaskTools } from "../../src/tasks/process/tools.js";
 
 /**
- * Every tool schema plus the injected spec, in characters. Measured at 15,638 on
- * 2026-12-02, after each default moved out of a description and into its schema
- * (#58); of that, 13,135 is the tool text. The ceiling sits just above the total,
- * so a new sentence has to come out of an old one.
+ * Every tool schema plus the injected spec, in characters. Measured at 15,687 on
+ * 2026-12-05; of that, 13,158 is the tool text. The ceiling sits just above the
+ * total, so a new sentence has to come out of an old one.
  */
 const PROMPT_TEXT_LIMIT = 15_700;
 
@@ -114,7 +113,7 @@ describe("the tool text", () => {
     expect(currentText()).toBeLessThanOrEqual(PROMPT_TEXT_LIMIT);
   });
 
-  it("prices a draft the package does not ship yet, and lands at 17,936", async () => {
+  it("prices a draft the package does not ship yet, and lands at 17,966", async () => {
     const drafts = JSON.parse(await readFile(DRAFT, "utf8")) as DraftTool[];
     const specAddition = await readFile(DRAFT_SPEC, "utf8");
 
@@ -129,8 +128,8 @@ describe("the tool text", () => {
     );
     expect(draftText).toBe(1_878);
 
-    // 15,657 + 1,878 + 401 = 17,936: the number that sets the next ceiling. The
+    // 15,687 + 1,878 + 401 = 17,966: the number that sets the next ceiling. The
     // existing side moves when a tool or the spec changes, so this line moves with it.
-    expect(currentText() + draftText + specAddition.length).toBe(17_936);
+    expect(currentText() + draftText + specAddition.length).toBe(17_966);
   });
 });

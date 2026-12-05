@@ -82,13 +82,12 @@ These tools run a command in the background and wake this session on a schedule.
 
 pretty_task_bg_run — start
 - A command that ends in seconds is a bash call; do not give it a task record.
-- Once a task is running, do the work this turn still has and come back for the result; a start that waits in the same call buys nothing.
+- Start it, do this turn's other work, and come back, unless the command ends by itself, its result is the next step, it ends within 600 seconds, and nothing else is left: then wait: true with waitSeconds = estimate + 60.
 - Start in parallel. Commands that share no output directory, port or lock go out in the same turn, not one turn apart; serialise only what contends.
 - A command that needs an earlier result goes behind that task with after, not between turns.
 
 pretty_task_bg_logs — read the tail
 - A task that is still running and you want to know where it got to: read the output tail.
-- Only what arrived since your last read: one follow.
 
 pretty_task_bg_grep — find one line
 - Large output and all you need is whether one line, one error, is in it: search it instead of reading it.

@@ -106,3 +106,12 @@
 - `test/unit/tool-text.test.ts` 钉两条：同一句（≥40 字符）不得同时出现在工具描述与该工具的某个参数描述里；schema 与注入规范之和 ≤ 15,600 字符。上限不宽松是故意的——下一句要加，得先删掉一句旧的。
 
 参数各自的取值域不动：`schedule` 的格式示例、`template` 的配置优先级与加载快照、`notifyExitCodes` 的信号语义，删了就变成「模型猜参数」。
+## 修订 2026-12-05：把 9eaba92 删掉的四格正半句补回
+
+`9eaba92`（2026-12-03，`fix(prompt): stop waiting again for a task that will wake the session itself`）为腾字符，删掉了本条的正半句 `- Leave wait off unless that result is the next step and the command ends by itself inside the seconds you are willing to spend.`，同时去掉 `Prefer not to wait.` 前缀，只留下无条件的 `a start that waits in the same call buys nothing`。后果是同一份 `USAGE_SPEC` 里两句话打架：`pretty_task_bg_run — start` 说「等就是白等」，`pretty_task_bg_wait` 说「这一轮刚起的任务要在那次 run 里等」。2026-12-05 用 `node scripts/wait-stats.mjs --days 3` 实测：7 个会话、15 次 `bg_run`、4 次 `wait: true`（26.7%），4 次 `bg_wait` 里 3 次的上一条就是本会话刚起的 run（占 run 20%、占 wait 75%）——正是四格规则要消掉的那一格。
+
+现在把这条改回带条件的四条：`wait: true` 仅当命令会自己结束、结果就是下一步的前提、预计 600 秒内结束、这一轮没有别的活可干，并且同时带 `waitSeconds`（预计秒数 + 60；1–600 的范围由参数描述负责，不在规范里复述）。有别的活时仍旧先起后台、回头再读。为守住 15,700 的上限，删掉 `pretty_task_bg_logs` 下的 `- Only what arrived since your last read: one follow.`：`follow` 参数描述已经写明同一件事，按 ADR-0032「一句规则只有一个家」，它不该留在规范里。
+
+字符实测（`npm run build && node scripts/tool-text.mjs`，2026-12-05）：工具文本 13,158 不变，注入规范 2,499 → 2,529，首轮开销 15,657 → 15,687，距 15,700 还剩 13。`test/unit/tool-text.test.ts` 的注释、测试标题与 `17,966` 的钉值随之更新。
+
+四格的遵从度仍按本 ADR 的判据验收：需要本 ADR 里那套六条固定 prompt 的探针批次（会花模型调用）；2026-12-05 只做了上面 3 天窗口的基线测量，未跑探针。
