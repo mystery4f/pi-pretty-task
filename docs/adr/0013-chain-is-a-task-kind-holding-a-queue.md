@@ -39,3 +39,10 @@
 - 事件与通知需要区分「链结束」与「格结束」：格结束照旧发任务事件，链结束时只多一条链粒度的状态。
 - 面板的 `Chains` 页与 `Loops` 页都是「根 + 展开子记录」的同一套渲染，只是展开内容不同。
 - 将来若要支持分支或并行（DAG、fan-out），需要新决策：本 ADR 明确链是线性的，且一次一步。
+## 修订 2026-12-01：运行中追加的一步落在结束窗口时怎么定状态
+
+`5d79ab4`（`fix: skip a step appended while its chain is ending`）暴露出 `enqueue` 的一个窗口：它读到链还是 `running`，而标记「没轮到的步骤」的结束流程恰好在读与追加之间跑完——那一遍没有这一步可标，新步骤就永远停在 `waiting`。windows-latest 的 CI 在 run 46604858101 上正好撞到。
+
+修复后语义：追加仍然允许（本文决策第一条不变）。`enqueue` 追加并落盘后补一次 `settleMissedTurn`，只处理「链已不在 `running` 且新步骤仍是 `waiting`」的情形，状态沿用结束流程本来会留下的：链 `failed` → `skipped`，错误为 `parent <chainId> did not succeed: …`；链被停 → `stopped`。链还在跑则什么都不做，交给游标推进。
+
+守这条窗口的是回归测试 `test/unit/chain-enqueue-race.test.ts`：它把失败步骤的结束注入到 `queueStep` 内部，刻意落在读取与追加之间；同一批改动还让集成测试等「后面那一步自己结束」再断言，不再在链刚变 `failed` 时读队列。
