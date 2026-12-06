@@ -6,12 +6,15 @@
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
+import { isKittyProtocolActive, type KeyId, parseKey } from "@earendil-works/pi-tui";
 import {
+  isShortcutSettingKey,
   readSettings,
   type SettingKey,
-  type SettingsFileLayer,
+  type SettingsPatch,
   type TemplatePatch,
 } from "../../tasks/base/settings.js";
+import { parseShortcutKey, shortcutLabel } from "../../tasks/base/shortcut.js";
 import { messageOf } from "./format.js";
 import {
   formatSettingSavedNotice,
@@ -30,6 +33,7 @@ export function openSettings(panel: PanelHost): void {
   panel.templateIndex = 0;
   panel.mode = "settings";
   panel.settingsEditing = false;
+  panel.settingsCapturing = false;
   panel.settingsDraft = "";
   panel.notice = undefined;
   panel.paint();
@@ -38,6 +42,7 @@ export function openSettings(panel: PanelHost): void {
 /** `←` or `Esc` from the settings view: return to the task list. */
 export function closeSettings(panel: PanelHost): void {
   panel.settingsEditing = false;
+  panel.settingsCapturing = false;
   panel.settingsDraft = "";
   panel.mode = "list";
   panel.notice = undefined;
@@ -48,6 +53,7 @@ export function closeSettings(panel: PanelHost): void {
 export function toggleSettingsScope(panel: PanelHost): void {
   panel.settingsScope = panel.settingsScope === "project" ? "agent" : "project";
   panel.settingsEditing = false;
+  panel.settingsCapturing = false;
   panel.settingsDraft = "";
   panel.notice = undefined;
   panel.paint();
@@ -80,8 +86,54 @@ export function activateSelectedSetting(panel: PanelHost): void {
     return;
   }
   panel.settingsEditing = true;
-  panel.settingsDraft = initialDraftForSetting(key, panel.settingsScope, settings);
+  // A shortcut row records the next press instead of reading typed text (ADR-0039).
+  panel.settingsCapturing = isShortcutSettingKey(key);
+  panel.settingsDraft = panel.settingsCapturing
+    ? ""
+    : initialDraftForSetting(key, panel.settingsScope, settings);
   panel.notice = undefined;
+  panel.paint();
+}
+
+/**
+ * Record one keypress into the open shortcut row (ADR-0039).
+ *
+ * The sequence is handed to pi's own `parseKey`, so nothing here pattern-matches a
+ * terminal escape. Three presses are refused with the row still open: a sequence pi
+ * cannot read, a key that resolves to the other shortcut's press (one press cannot do
+ * both, ADR-0037), and a value the KeyId grammar rejects. A terminal that never
+ * negotiated the Kitty keyboard protocol reports `alt+shift+b` as `alt+b`, so the
+ * notice says so instead of letting a wrong key look right.
+ */
+export function captureShortcutKey(panel: PanelHost, data: string): void {
+  const settings = panel.currentSettings();
+  const key = visibleSettingKeys(settings)[panel.settingsIndex];
+  if (key === undefined || !isShortcutSettingKey(key)) return;
+  const pressed = parseKey(data);
+  if (pressed === undefined) {
+    panel.notice = "this sequence is not a key pi can read; press a key, or Esc to cancel";
+    panel.paint();
+    return;
+  }
+  let keyId: KeyId;
+  try {
+    keyId = parseShortcutKey(pressed, `settings.${key}`);
+  } catch (error) {
+    panel.notice = messageOf(error);
+    panel.paint();
+    return;
+  }
+  const other =
+    key === "shortcuts.tasks" ? settings.shortcuts.release.keyId : settings.shortcuts.tasks.keyId;
+  if (keyId === other) {
+    panel.notice = `${shortcutLabel(keyId, settings.platform)} is the other shortcut's key; one press cannot do both`;
+    panel.paint();
+    return;
+  }
+  panel.settingsDraft = keyId;
+  panel.notice = isKittyProtocolActive()
+    ? undefined
+    : "this terminal does not report every modifier (no Kitty keyboard protocol); check /hotkeys after /reload";
   panel.paint();
 }
 
@@ -94,6 +146,7 @@ export function enterSettingsDraft(panel: PanelHost, draft: string): void {
 /** `Esc` or `alt+q` while editing a setting value: discard the draft and stay in settings. */
 export function cancelSettingEdit(panel: PanelHost): void {
   panel.settingsEditing = false;
+  panel.settingsCapturing = false;
   panel.settingsDraft = "";
   panel.paint();
 }
@@ -104,9 +157,15 @@ export function commitSettingEdit(panel: PanelHost): void {
   const keys = visibleSettingKeys(settings);
   const key = keys[panel.settingsIndex];
   if (key === undefined) return;
+  if (panel.settingsCapturing && panel.settingsDraft.trim() === "") {
+    // Enter with nothing recorded saves nothing: the row keeps the value it had.
+    cancelSettingEdit(panel);
+    return;
+  }
   const cleared = panel.settingsDraft.trim() === "";
   const patch = parseDraftSettingPatch(key, panel.settingsDraft, panel.settingsScope, settings);
   panel.settingsEditing = false;
+  panel.settingsCapturing = false;
   panel.settingsDraft = "";
   applySettingPatch(panel, key, patch, cleared);
 }
@@ -123,7 +182,7 @@ export function clearSelectedSettingFromFile(panel: PanelHost): void {
 function applySettingPatch(
   panel: PanelHost,
   key: SettingKey,
-  patch: Partial<Record<SettingKey, SettingsFileLayer[SettingKey] | undefined>>,
+  patch: SettingsPatch,
   cleared: boolean,
 ): void {
   const update = panel.source.updateSettings;

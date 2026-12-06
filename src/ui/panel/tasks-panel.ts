@@ -22,6 +22,7 @@ import type { TemplateCatalog } from "../../tasks/process/templates.js";
 import {
   activateSelectedSetting,
   cancelSettingEdit,
+  captureShortcutKey,
   clearSelectedSettingFromFile,
   clearSelectedTemplateFromFile,
   closeSettings,
@@ -178,6 +179,7 @@ export class TasksPanel implements Component, PanelView {
   settingsScope: SettingScope = "project";
   settingsIndex = 0;
   settingsEditing = false;
+  settingsCapturing = false;
   settingsDraft = "";
   /** The template under the settings cursor; 0 is the first one, used once the cursor reaches the template list. */
   templateIndex = 0;
@@ -490,6 +492,11 @@ export class TasksPanel implements Component, PanelView {
   /** `Enter` while editing a setting value: validate and write the draft to the active target file. */
   commitSettingEdit(): void {
     commitSettingEdit(this);
+  }
+
+  /** The next press becomes the open shortcut row's key (ADR-0039). */
+  captureShortcutKey(data: string): void {
+    captureShortcutKey(this, data);
   }
 
   /** `d` in the settings view: remove the selected setting from the active target file. */

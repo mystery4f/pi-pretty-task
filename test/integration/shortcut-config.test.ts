@@ -59,8 +59,7 @@ async function setup(
 describe("the configured shortcut", () => {
   it("registers the key the file names and nothing else", async () => {
     const { harness } = await setup({
-      tasksShortcut: "ctrl+shift+t",
-      releaseShortcut: "alt+shift+b",
+      shortcuts: { tasks: "ctrl+shift+t", release: "alt+shift+b" },
     });
     // Normalized, not copied: `alt+shift+b` is stored and registered as `shift+alt+b`.
     expect(harness.shortcutKeys).toContain("shift+alt+b");
@@ -70,7 +69,7 @@ describe("the configured shortcut", () => {
   });
 
   it("moves the command in front to the background on that key, and says which one", async () => {
-    const { harness, dir } = await setup({ releaseShortcut: "alt+shift+b" });
+    const { harness, dir } = await setup({ shortcuts: { release: "alt+shift+b" } });
     const command = await writeScript(
       dir.path,
       "long.mjs",
@@ -108,13 +107,13 @@ describe("the configured shortcut", () => {
     // pi's own check compares lower-case strings and would let this through; the plugin
     // compares the parsed forms and fails the load with a message that says why.
     await expect(
-      setup({ tasksShortcut: "alt+shift+b", releaseShortcut: "shift+alt+b" }),
+      setup({ shortcuts: { tasks: "alt+shift+b", release: "shift+alt+b" } }),
     ).rejects.toThrow(/are the same key "shift\+alt\+b"/u);
   });
 
   it("refuses to load on a value that is not a key", async () => {
-    await expect(setup({ releaseShortcut: "hyper+b" })).rejects.toThrow(
-      /settings\.releaseShortcut does not accept the modifier "hyper"/u,
+    await expect(setup({ shortcuts: { release: "hyper+b" } })).rejects.toThrow(
+      /settings\.shortcuts\.release does not accept the modifier "hyper"/u,
     );
   });
 });

@@ -12,10 +12,9 @@ import type { Terminal, TUI } from "@earendil-works/pi-tui";
 import { elapsedOf } from "../../tasks/base/format.js";
 import type { OutputTail } from "../../tasks/base/output.js";
 import type {
-  SettingKey,
   SettingScope,
   Settings,
-  SettingsFileLayer,
+  SettingsPatch,
   TemplatePatch,
 } from "../../tasks/base/settings.js";
 import type { Shortcuts } from "../../tasks/base/shortcut.js";
@@ -229,10 +228,7 @@ export interface PanelSource {
    * Atomically update one `pretty-task.json` scope (`project` or `agent`), apply
    * live settings to the session's stores, and return the refreshed snapshot.
    */
-  updateSettings?(
-    scope: SettingScope,
-    patch: Partial<Record<SettingKey, SettingsFileLayer[SettingKey] | undefined>>,
-  ): Promise<Settings>;
+  updateSettings?(scope: SettingScope, patch: SettingsPatch): Promise<Settings>;
   /**
    * The command templates a `pretty_task_bg_run` call resolves right now, merged
    * the way the tool merges them: the project file wins over the agent file by

@@ -13,21 +13,32 @@ import { formatBytes } from "../../tasks/base/format.js";
 import {
   isReloadRequiredSetting,
   isSettingShadowedByEnv,
+  isShortcutSettingKey,
+  layerValue,
   SETTING_ENV_BY_KEY,
   type SettingKey,
   type SettingScope,
   type SettingSource,
   type Settings,
   type SettingsFileLayer,
+  type SettingsPatch,
+  settingGroups,
   settingKeysForPlatform,
 } from "../../tasks/base/settings.js";
+import { parseShortcutKey, shortcutLabel } from "../../tasks/base/shortcut.js";
 import {
   POSIX_SHELL_ENV,
   POSIX_SHELLS,
   SHELL_ENV,
   WINDOWS_SHELLS,
 } from "../../tasks/process/shell.js";
-import { fittedFooter, pad, SETTINGS_EDIT_KEYS, SETTINGS_KEYS } from "./keys.js";
+import {
+  fittedFooter,
+  pad,
+  SETTINGS_CAPTURE_KEYS,
+  SETTINGS_EDIT_KEYS,
+  SETTINGS_KEYS,
+} from "./keys.js";
 import type { PanelView } from "./view.js";
 
 const KEY_COL_WIDTH = 26;
@@ -48,8 +59,8 @@ const SETTING_SUMMARY: Readonly<Record<SettingKey, string>> = {
   posixShell: "Default POSIX shell for process tasks (bash | sh | inherit).",
   posixShellPath:
     "Explicit POSIX executable path for the configured posixShell (paired with posixShell).",
-  tasksShortcut: "Key that opens this panel: a pi KeyId such as shift+down (needs /reload).",
-  releaseShortcut:
+  "shortcuts.tasks": "Key that opens this panel: a pi KeyId such as shift+down (needs /reload).",
+  "shortcuts.release":
     "Key that lets one waiting command go: a pi KeyId such as ctrl+shift+b (/reload).",
 };
 
@@ -68,9 +79,9 @@ export function nextCycledSettingPatch(
   key: SettingKey,
   scope: SettingScope,
   settings: Settings,
-): Partial<Record<SettingKey, SettingsFileLayer[SettingKey] | undefined>> {
+): SettingsPatch {
   const layer = settings.layers[scope];
-  const current = layer[key] ?? settings.effective[key];
+  const current = layerValue(layer, key) ?? layerValue(settings.effective, key);
   if (key === "notify") {
     return { notify: current === "off" ? "on" : "off" };
   }
@@ -100,7 +111,7 @@ export function initialDraftForSetting(
   scope: SettingScope,
   settings: Settings,
 ): string {
-  const raw = settings.layers[scope][key] ?? settings.effective[key];
+  const raw = layerValue(settings.layers[scope], key) ?? layerValue(settings.effective, key);
   return raw === undefined ? "" : String(raw);
 }
 
@@ -114,8 +125,15 @@ export function parseDraftSettingPatch(
   draft: string,
   scope: SettingScope,
   settings: Settings,
-): Partial<Record<SettingKey, SettingsFileLayer[SettingKey] | undefined>> {
+): SettingsPatch {
   const trimmed = draft.trim();
+  if (isShortcutSettingKey(key)) {
+    // Recorded or hand-edited, a shortcut is written in the one canonical spelling, and
+    // a value that cannot be a key is refused here rather than at the next load.
+    return trimmed === ""
+      ? { [key]: undefined }
+      : { [key]: parseShortcutKey(trimmed, `settings.${key}`) };
+  }
   if (trimmed === "") {
     return { [key]: undefined };
   }
@@ -158,14 +176,14 @@ export function formatSettingSavedNotice(
     scope === "project" ? settings.templatePaths.projectFile : settings.templatePaths.agentFile;
   const action = cleared
     ? `Cleared settings.${key} from ${scope} (${targetFile})`
-    : `Saved settings.${key} = ${formatRawValue(key, settings.layers[scope][key])} to ${scope} (${targetFile})`;
+    : `Saved settings.${key} = ${formatRawValue(key, layerValue(settings.layers[scope], key), settings.platform)} to ${scope} (${targetFile})`;
   const shadowedBy = shadowingEnvVar(key, settings);
   const reload = isReloadRequiredSetting(key) ? " · requires /reload" : " · active immediately";
   const shadow = shadowedBy !== undefined ? ` · shadowed by ${shadowedBy} in env` : "";
   return `${action}${reload}${shadow}`;
 }
 
-function formatRawValue(key: SettingKey, value: unknown): string {
+function formatRawValue(key: SettingKey, value: unknown, platform: NodeJS.Platform): string {
   if (value === undefined) return "auto (default)";
   if (key === "outputCapBytes" && typeof value === "number") {
     return `${String(value)} (${formatBytes(value)})`;
@@ -176,6 +194,8 @@ function formatRawValue(key: SettingKey, value: unknown): string {
   if (key === "retentionDays" && typeof value === "number") {
     return `${String(value)}d`;
   }
+  // A shortcut reads as the key a person presses, the way `/hotkeys` prints it.
+  if (isShortcutSettingKey(key) && typeof value === "string") return shortcutLabel(value, platform);
   return typeof value === "string" ? value : String(value);
 }
 
@@ -215,42 +235,54 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
 
   const onTemplates = panel.onTemplateList();
   const selectedIndex = Math.min(keys.length - 1, Math.max(0, panel.settingsIndex));
-  for (let i = 0; i < keys.length; i += 1) {
-    const key = keys[i] ?? "outputCapBytes";
-    const isSelected = i === selectedIndex;
-    const pointer = isSelected ? theme.fg("accent", "▸") : " ";
-    const keyCell = isSelected
-      ? theme.bold(theme.fg("accent", pad(key, KEY_COL_WIDTH)))
-      : pad(key, KEY_COL_WIDTH);
+  let rowIndex = 0;
+  for (const group of settingGroups(settings.platform)) {
+    // A heading is drawn, never landed on: the cursor walks keys only (ADR-0039).
+    body.push(` ${theme.fg("dim", group.title)}`);
+    for (const key of group.keys) {
+      const isSelected = rowIndex === selectedIndex;
+      const pointer = isSelected ? theme.fg("accent", "▸") : " ";
+      // The group indent is the pointer cell (` ▸ ` / `   `), the way the TEMPLATES
+      // block is drawn: a two-space prefix would push the longest key name
+      // (`foregroundTimeoutSeconds`, 24 cells) into the EFFECTIVE column.
+      const keyText = key;
+      const keyCell = isSelected
+        ? theme.bold(theme.fg("accent", pad(keyText, KEY_COL_WIDTH)))
+        : pad(keyText, KEY_COL_WIDTH);
 
-    const effectiveText =
-      isSelected && panel.settingsEditing
-        ? `[${panel.settingsDraft}▏]`
-        : formatRawValue(key, settings.effective[key]);
-    const valueCell =
-      isSelected && panel.settingsEditing
-        ? theme.bold(theme.fg("accent", pad(effectiveText, VALUE_COL_WIDTH)))
-        : pad(effectiveText, VALUE_COL_WIDTH);
+      const effectiveText =
+        isSelected && panel.settingsEditing
+          ? panel.settingsDraft === "" && panel.settingsCapturing
+            ? "[press a key…]"
+            : `[${isShortcutSettingKey(key) && panel.settingsDraft !== "" ? shortcutLabel(panel.settingsDraft, settings.platform) : panel.settingsDraft}▏]`
+          : formatRawValue(key, layerValue(settings.effective, key), settings.platform);
+      const valueCell =
+        isSelected && panel.settingsEditing
+          ? theme.bold(theme.fg("accent", pad(effectiveText, VALUE_COL_WIDTH)))
+          : pad(effectiveText, VALUE_COL_WIDTH);
 
-    const badge = sourceBadge(panel, settings.sources[key]);
-    const fileRaw = settings.layers[scope][key];
-    const fileText = fileRaw === undefined ? "—" : formatRawValue(key, fileRaw);
-    const fileCell =
-      fileRaw === undefined
-        ? theme.fg("dim", pad(fileText, FILE_COL_WIDTH))
-        : pad(fileText, FILE_COL_WIDTH);
+      const badge = sourceBadge(panel, settings.sources[key]);
+      const fileRaw = layerValue(settings.layers[scope], key);
+      const fileText =
+        fileRaw === undefined ? "—" : formatRawValue(key, fileRaw, settings.platform);
+      const fileCell =
+        fileRaw === undefined
+          ? theme.fg("dim", pad(fileText, FILE_COL_WIDTH))
+          : pad(fileText, FILE_COL_WIDTH);
 
-    const shadowed = isSettingShadowedByEnv(key, settings);
-    const reload = isReloadRequiredSetting(key);
-    const tags: string[] = [
-      reload ? theme.fg("warning", "requires /reload") : theme.fg("success", "live"),
-    ];
-    if (shadowed) {
-      // The column has ~27 cells: the variable's name goes on the line below, not here.
-      tags.push(theme.fg("warning", "⚠ env"));
+      const shadowed = isSettingShadowedByEnv(key, settings);
+      const reload = isReloadRequiredSetting(key);
+      const tags: string[] = [
+        reload ? theme.fg("warning", "requires /reload") : theme.fg("success", "live"),
+      ];
+      if (shadowed) {
+        // The column has ~27 cells: the variable's name goes on the line below, not here.
+        tags.push(theme.fg("warning", "⚠ env"));
+      }
+
+      body.push(` ${pointer} ${keyCell}${valueCell}${badge}${fileCell}${tags.join(" · ")}`);
+      rowIndex += 1;
     }
-
-    body.push(` ${pointer} ${keyCell}${valueCell}${badge}${fileCell}${tags.join(" · ")}`);
   }
 
   // The template list is one more row the cursor may rest on (ADR-0029): it names every
@@ -305,13 +337,17 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
   }
 
   const footer = fittedFooter(
-    panel.settingsEditing ? SETTINGS_EDIT_KEYS : SETTINGS_KEYS,
+    panel.settingsCapturing
+      ? SETTINGS_CAPTURE_KEYS
+      : panel.settingsEditing
+        ? SETTINGS_EDIT_KEYS
+        : SETTINGS_KEYS,
     Math.max(1, width - 3),
   );
   return panel.frame(title, subtitle, body, footer, width);
 }
 
 function formatLayerEntry(key: SettingKey, layer: SettingsFileLayer): string {
-  const value = layer[key];
+  const value = layerValue(layer, key);
   return value === undefined ? "—" : JSON.stringify(value);
 }

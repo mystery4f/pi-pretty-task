@@ -874,6 +874,15 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     await panel.settle();
     expect(panel.mode).toBe("settings");
 
+    // A group heading is drawn, never landed on: the cursor distance between two rows
+    // is the distance between their positions in the key list (ADR-0039).
+    const keys = visibleSettingKeys(current);
+    const pressTo = async (key: string): Promise<void> => {
+      const target = keys.indexOf(key as never);
+      while (panel.settingsIndex < target) panel.handleInput("\u001b[B");
+      while (panel.settingsIndex > target) panel.handleInput("\u001b[A");
+      await panel.settle();
+    };
     // 106 columns is the README's panel width: a warning that only fits wider is one a
     // reader never sees in full.
     const initialScreen = panel.render(106).join("\n");
@@ -892,16 +901,16 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     // The row carries a short `⚠ env` tag and the detail line names the variable; the
     // long tag was cut at 106 columns, hiding the very name a reader needs to unset.
     expect(initialScreen).toContain("⚠ env");
-    // Move down to `notify` (index 2): only the selected row prints its detail line
-    for (let i = 0; i < 2; i += 1) panel.handleInput("\u001b[B");
+    // Move the cursor to `notify`: only the selected row prints its detail line
+    await pressTo("notify");
     await panel.settle();
     const notifyScreen = panel.render(106).join("\n");
     expect(notifyScreen).toMatch(
       /⚠ PI_PRETTY_TASK_NOTIFY is set in process\.env: project edits save but stay inactive\./,
     );
 
-    // Two more down reaches `adoptForeground` (index 4)
-    for (let i = 0; i < 2; i += 1) panel.handleInput("\u001b[B");
+    // Then to `adoptForeground`
+    await pressTo("adoptForeground");
     // Press Enter to toggle adoptForeground from "off" to "on" in project scope
     panel.handleInput("\r");
     await panel.settle();
@@ -921,9 +930,9 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
       adoptForeground: "on",
     });
 
-    // Move up to `maxRunningTasks` (index 1) and press `d` to clear it from project file;
+    // Move up to `maxRunningTasks` and press `d` to clear it from project file;
     // it falls back to default (20) while `templates` remains intact
-    for (let i = 0; i < 3; i += 1) panel.handleInput("\u001b[A");
+    await pressTo("maxRunningTasks");
     panel.handleInput("d");
     await panel.settle();
 

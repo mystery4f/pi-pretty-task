@@ -21,10 +21,9 @@ import {
   type TaskScope,
 } from "../tasks/base/runtime-state.js";
 import type {
-  SettingKey,
   SettingScope,
   Settings,
-  SettingsFileLayer,
+  SettingsPatch,
   TemplatePatch,
 } from "../tasks/base/settings.js";
 import { defaultShortcuts, type Shortcuts } from "../tasks/base/shortcut.js";
@@ -124,7 +123,7 @@ export interface PanelSettingsBindings {
   readonly updateSettings: (
     cwd: string,
     scope: SettingScope,
-    patch: Partial<Record<SettingKey, SettingsFileLayer[SettingKey] | undefined>>,
+    patch: SettingsPatch,
   ) => Promise<Settings>;
   readonly templates: (cwd?: string) => TemplateCatalog;
   readonly updateTemplates: (

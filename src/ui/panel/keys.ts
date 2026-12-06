@@ -35,6 +35,12 @@ export const SETTINGS_KEYS: readonly string[] = [
 ];
 
 /** The keys while typing an inline setting value in the settings view. */
+/** The keys while recording a shortcut key from the next press (ADR-0039). */
+export const SETTINGS_CAPTURE_KEYS: readonly string[] = [
+  "press a key · Enter save · Esc cancel",
+  "press a key · Enter save · Esc",
+];
+
 export const SETTINGS_EDIT_KEYS: readonly string[] = [
   "type value · Enter save · Esc/alt+q cancel",
   "type · Enter save · Esc cancel",

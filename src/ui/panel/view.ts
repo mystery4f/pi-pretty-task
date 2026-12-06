@@ -43,6 +43,11 @@ export interface PanelHost extends PanelView {
   settingsScope: SettingScope;
   settingsIndex: number;
   settingsEditing: boolean;
+  /**
+   * Whether the open edit is recording the next keypress instead of reading typed text
+   * (the two shortcut rows, ADR-0039). Enter saves the recorded key, Esc drops it.
+   */
+  settingsCapturing: boolean;
   settingsDraft: string;
   templateIndex: number;
   cachedSettings: Settings | undefined;
@@ -101,6 +106,7 @@ export interface PanelView {
   readonly settingsScope: SettingScope;
   readonly settingsIndex: number;
   readonly settingsEditing: boolean;
+  readonly settingsCapturing: boolean;
   readonly settingsDraft: string;
   /** True while the settings cursor rests on the template list below the setting rows. */
   readonly onTemplateList: () => boolean;

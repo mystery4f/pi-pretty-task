@@ -64,8 +64,8 @@ describe("the shortcut defaults", () => {
     });
     expect(settings.shortcuts.tasks.keyId).toBe("shift+down");
     expect(settings.shortcuts.release.keyId).toBe("ctrl+shift+b");
-    expect(settings.sources.tasksShortcut).toBe("default");
-    expect(settings.sources.releaseShortcut).toBe("default");
+    expect(settings.sources["shortcuts.tasks"]).toBe("default");
+    expect(settings.sources["shortcuts.release"]).toBe("default");
   });
 
   it("labels the door the way the status line always printed it", () => {
@@ -75,42 +75,42 @@ describe("the shortcut defaults", () => {
 
 describe("the KeyId a setting names", () => {
   it("accepts pi's four modifiers in any order, in one canonical spelling", () => {
-    expect(parseShortcutKey("alt+shift+b", "settings.releaseShortcut")).toBe("shift+alt+b");
-    expect(parseShortcutKey("shift+alt+b", "settings.releaseShortcut")).toBe("shift+alt+b");
-    expect(parseShortcutKey("  ctrl+shift+b ", "settings.releaseShortcut")).toBe("ctrl+shift+b");
+    expect(parseShortcutKey("alt+shift+b", "settings.shortcuts.release")).toBe("shift+alt+b");
+    expect(parseShortcutKey("shift+alt+b", "settings.shortcuts.release")).toBe("shift+alt+b");
+    expect(parseShortcutKey("  ctrl+shift+b ", "settings.shortcuts.release")).toBe("ctrl+shift+b");
   });
 
   it("reads the three names a keyboard prints as pi's own", () => {
-    expect(parseShortcutKey("option+shift+b", "settings.releaseShortcut")).toBe("shift+alt+b");
-    expect(parseShortcutKey("cmd+b", "settings.releaseShortcut")).toBe("super+b");
-    expect(parseShortcutKey("command+b", "settings.releaseShortcut")).toBe("super+b");
-    expect(parseShortcutKey("win+b", "settings.releaseShortcut")).toBe("super+b");
+    expect(parseShortcutKey("option+shift+b", "settings.shortcuts.release")).toBe("shift+alt+b");
+    expect(parseShortcutKey("cmd+b", "settings.shortcuts.release")).toBe("super+b");
+    expect(parseShortcutKey("command+b", "settings.shortcuts.release")).toBe("super+b");
+    expect(parseShortcutKey("win+b", "settings.shortcuts.release")).toBe("super+b");
   });
 
   it("names the key, what arrived and what is accepted when a modifier is not one", () => {
-    expect(() => parseShortcutKey("hyper+b", "settings.releaseShortcut")).toThrow(
-      /settings\.releaseShortcut does not accept the modifier "hyper".*ctrl, shift, alt, super.*received "hyper\+b"/u,
+    expect(() => parseShortcutKey("hyper+b", "settings.shortcuts.release")).toThrow(
+      /settings\.shortcuts\.release does not accept the modifier "hyper".*ctrl, shift, alt, super.*received "hyper\+b"/u,
     );
   });
 
   it("refuses the same modifier twice", () => {
-    expect(() => parseShortcutKey("ctrl+ctrl+b", "settings.releaseShortcut")).toThrow(
+    expect(() => parseShortcutKey("ctrl+ctrl+b", "settings.shortcuts.release")).toThrow(
       /names ctrl twice/u,
     );
     // An alias is the same modifier, so this is the same mistake spelled differently.
-    expect(() => parseShortcutKey("alt+option+b", "settings.releaseShortcut")).toThrow(
+    expect(() => parseShortcutKey("alt+option+b", "settings.shortcuts.release")).toThrow(
       /names alt twice/u,
     );
   });
 
   it("refuses a base key pi cannot press", () => {
-    expect(() => parseShortcutKey("ctrl+nope", "settings.releaseShortcut")).toThrow(
+    expect(() => parseShortcutKey("ctrl+nope", "settings.shortcuts.release")).toThrow(
       /does not accept the key "nope".*received "ctrl\+nope"/u,
     );
   });
 
   it("refuses a value that is not a string", () => {
-    expect(() => parseShortcutKey(42, "settings.releaseShortcut")).toThrow(/received 42/u);
+    expect(() => parseShortcutKey(42, "settings.shortcuts.release")).toThrow(/received 42/u);
   });
 
   it("writes a key for a person, calling alt option on macOS and drawing arrows", () => {
@@ -125,7 +125,7 @@ describe("the KeyId a setting names", () => {
 
 describe("a shortcut written into pretty-task.json", () => {
   it("keeps the file's own spelling while the parsed form is canonical", async () => {
-    const projectDir = await projectWith({ releaseShortcut: "option+shift+b" });
+    const projectDir = await projectWith({ shortcuts: { release: "option+shift+b" } });
     const settings = readSettings({
       env: {},
       projectDir,
@@ -133,23 +133,36 @@ describe("a shortcut written into pretty-task.json", () => {
       platform: "linux",
       probe: () => true,
     });
-    expect(settings.layers.project.releaseShortcut).toBe("option+shift+b");
+    expect(settings.layers.project.shortcuts?.release).toBe("option+shift+b");
     expect(settings.shortcuts.release.keyId).toBe("shift+alt+b");
-    expect(settings.sources.releaseShortcut).toBe("project");
+    expect(settings.sources["shortcuts.release"]).toBe("project");
   });
 
   it("fails the load with the file and the key in the message", () => {
     expect(() =>
-      parseSettingsObject({ tasksShortcut: "ctrl+nope" }, "/work/.pi/pretty-task.json", "linux"),
-    ).toThrow(/\/work\/\.pi\/pretty-task\.json: settings\.tasksShortcut does not accept the key/u);
+      parseSettingsObject(
+        { shortcuts: { tasks: "ctrl+nope" } },
+        "/work/.pi/pretty-task.json",
+        "linux",
+      ),
+    ).toThrow(
+      /\/work\/\.pi\/pretty-task\.json: settings\.shortcuts\.tasks does not accept the key "nope"/u,
+    );
+  });
+
+  it("refuses the flat spelling an older version wrote, and names the move to make", () => {
+    expect(() =>
+      parseSettingsObject({ tasksShortcut: "ctrl+shift+b" }, "/work/.pi/pretty-task.json", "linux"),
+    ).toThrow(
+      /\/work\/\.pi\/pretty-task\.json: settings\.tasksShortcut was renamed to settings\.shortcuts\.tasks; move the value there/u,
+    );
   });
 
   it("refuses two keys that resolve to the same press", async () => {
     // pi's own conflict check compares lower-case strings, so it would read these as
     // two keys. The parsed forms are one key, and the plugin compares those.
     const projectDir = await projectWith({
-      tasksShortcut: "alt+shift+b",
-      releaseShortcut: "shift+alt+b",
+      shortcuts: { tasks: "alt+shift+b", release: "shift+alt+b" },
     });
     expect(() =>
       readSettings({
@@ -160,13 +173,13 @@ describe("a shortcut written into pretty-task.json", () => {
         probe: () => true,
       }),
     ).toThrow(
-      /settings\.tasksShortcut \(from project\) and settings\.releaseShortcut \(from project\) are the same key "shift\+alt\+b"/u,
+      /settings\.shortcuts\.tasks \(from project\) and settings\.shortcuts\.release \(from project\) are the same key "shift\+alt\+b"/u,
     );
   });
 
   it("takes effect on the next reload, because a registration cannot be undone", () => {
-    expect(isReloadRequiredSetting("tasksShortcut")).toBe(true);
-    expect(isReloadRequiredSetting("releaseShortcut")).toBe(true);
+    expect(isReloadRequiredSetting("shortcuts.tasks")).toBe(true);
+    expect(isReloadRequiredSetting("shortcuts.release")).toBe(true);
   });
 });
 
@@ -180,7 +193,7 @@ describe("no environment variable", () => {
       platform: "linux",
       probe: () => true,
     });
-    expect(Object.keys(settings.sources)).toContain("releaseShortcut");
+    expect(Object.keys(settings.sources)).toContain("shortcuts.release");
     expect(() =>
       readSettings({
         env: { PI_PRETTY_TASK_RELEASE_SHORTCUT: "alt+shift+b" },

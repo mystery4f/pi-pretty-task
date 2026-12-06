@@ -114,6 +114,14 @@ export interface TemplatePatch {
   readonly template?: CommandTemplate;
 }
 
+/** The two shortcut leaves, nested so the file says `shortcuts.tasks` (ADR-0039). */
+export interface ShortcutsLayer {
+  /** KeyId that opens the panel, held as the file wrote it; `Settings.shortcuts` holds the parsed form. */
+  readonly tasks?: string;
+  /** KeyId that lets exactly one waiting command go; the same raw/parsed split. */
+  readonly release?: string;
+}
+
 /**
  * Normalized shape of the `"settings"` object inside `pretty-task.json`
  * (or the equivalent values parsed from one layer).
@@ -133,15 +141,21 @@ export interface SettingsFileLayer {
    * KeyId that opens the panel. Held as the file wrote it; the parsed form lives in
    * `Settings.shortcuts`, so a save does not rewrite the user's spelling (ADR-0037).
    */
-  readonly tasksShortcut?: string;
-  /** KeyId that lets exactly one waiting command go; the same raw/parsed split. */
-  readonly releaseShortcut?: string;
+  /**
+   * The two shortcut keys, nested so the file writes `shortcuts.tasks` and
+   * `shortcuts.release` (ADR-0039). Each leaf keeps the file's own spelling; the parsed
+   * form lives in `Settings.shortcuts`, so a save does not rewrite it.
+   */
+  readonly shortcuts?: ShortcutsLayer;
 }
 
-/** The eleven canonical setting keys in `"settings"` inside `pretty-task.json`. */
-export type SettingKey = keyof SettingsFileLayer;
+/** The leaves of `"settings"` a file may name, addressed by the dotted path it writes. */
+export type SettingKey =
+  | Exclude<keyof SettingsFileLayer, "shortcuts">
+  | "shortcuts.tasks"
+  | "shortcuts.release";
 
-/** All eleven setting keys accepted inside `"settings"` in `pretty-task.json`. */
+/** Every setting key accepted inside `"settings"` in `pretty-task.json`. */
 export const KNOWN_SETTING_KEYS: readonly SettingKey[] = [
   "outputCapBytes",
   "maxRunningTasks",
@@ -153,9 +167,25 @@ export const KNOWN_SETTING_KEYS: readonly SettingKey[] = [
   "shellPath",
   "posixShell",
   "posixShellPath",
-  "tasksShortcut",
-  "releaseShortcut",
+  "shortcuts.tasks",
+  "shortcuts.release",
 ];
+
+/** One file edit: a key and its new value, or `undefined` to remove that key. */
+export type SettingsPatch = Partial<Record<SettingKey, unknown>>;
+
+/** Any value a single setting leaf holds in a file. */
+export type SettingsValue = string | number;
+
+/**
+ * The flat spellings a previous version wrote, mapped to where each lives now. A file
+ * that carries one is refused with the move to make, not read as an alias: a second
+ * accepted spelling would have to be kept in step with the first forever (ADR-0039).
+ */
+const RENAMED_SETTING_KEYS: Readonly<Record<string, SettingKey>> = {
+  tasksShortcut: "shortcuts.tasks",
+  releaseShortcut: "shortcuts.release",
+};
 
 /**
  * Map from each `"settings"` JSON key to its frozen `PI_PRETTY_TASK_*` environment
@@ -182,8 +212,8 @@ export const SETTING_ENV_BY_KEY: Readonly<Partial<Record<SettingKey, string>>> =
 export const RELOAD_REQUIRED_SETTING_KEYS: readonly SettingKey[] = [
   "adoptForeground",
   "retentionDays",
-  "tasksShortcut",
-  "releaseShortcut",
+  "shortcuts.tasks",
+  "shortcuts.release",
   // Both keys are registered with pi at load, and a registration cannot be undone:
   // a changed value takes effect on the next `/reload` (ADR-0037).
 ];
@@ -193,33 +223,70 @@ export function isReloadRequiredSetting(key: SettingKey): boolean {
   return RELOAD_REQUIRED_SETTING_KEYS.includes(key);
 }
 
+/** One group of the settings page: a heading and the keys printed under it (ADR-0039). */
+export interface SettingGroup {
+  readonly title: string;
+  readonly keys: readonly SettingKey[];
+}
+
+/**
+ * The settings page as groups: process limits, notifications and cleanup, the shell
+ * commands run in, and the two shortcut keys. This list is also the cursor order,
+ * because `settingKeysForPlatform` is it flattened — a group heading is drawn, never
+ * landed on.
+ */
+export function settingGroups(platform: NodeJS.Platform): readonly SettingGroup[] {
+  return [
+    {
+      title: "PROCESS",
+      keys: ["outputCapBytes", "maxRunningTasks", "adoptForeground", "foregroundTimeoutSeconds"],
+    },
+    { title: "NOTIFICATIONS & RETENTION", keys: ["notify", "retentionDays"] },
+    {
+      title: "SHELL",
+      keys: platform === "win32" ? ["shell", "shellPath"] : ["posixShell", "posixShellPath"],
+    },
+    { title: "SHORTCUTS", keys: ["shortcuts.tasks", "shortcuts.release"] },
+  ];
+}
+
 /** Setting keys applicable to the given platform (hiding the other platform's shell pair). */
 export function settingKeysForPlatform(platform: NodeJS.Platform): readonly SettingKey[] {
-  return platform === "win32"
-    ? [
-        "outputCapBytes",
-        "maxRunningTasks",
-        "notify",
-        "retentionDays",
-        "adoptForeground",
-        "foregroundTimeoutSeconds",
-        "shell",
-        "shellPath",
-        "tasksShortcut",
-        "releaseShortcut",
-      ]
-    : [
-        "outputCapBytes",
-        "maxRunningTasks",
-        "notify",
-        "retentionDays",
-        "adoptForeground",
-        "foregroundTimeoutSeconds",
-        "posixShell",
-        "posixShellPath",
-        "tasksShortcut",
-        "releaseShortcut",
-      ];
+  return settingGroups(platform).flatMap((group) => group.keys);
+}
+
+/** Whether `key` is one of the two leaves nested under `"shortcuts"` in the file. */
+export function isShortcutSettingKey(key: SettingKey): boolean {
+  return key.startsWith("shortcuts.");
+}
+
+/** The value `layer` holds for `key`; a dotted key reads its leaf out of `"shortcuts"`. */
+export function layerValue(layer: SettingsFileLayer, key: SettingKey): SettingsValue | undefined {
+  if (key === "shortcuts.tasks") return layer.shortcuts?.tasks;
+  if (key === "shortcuts.release") return layer.shortcuts?.release;
+  return layer[key];
+}
+
+/**
+ * Write `key` into a raw `"settings"` object: a shortcut nests under `"shortcuts"` and
+ * keeps its sibling, and `undefined` removes the leaf rather than storing it.
+ */
+export function assignSettingValue(
+  target: Record<string, unknown>,
+  key: SettingKey,
+  value: unknown,
+): void {
+  if (!isShortcutSettingKey(key)) {
+    if (value === undefined) delete target[key];
+    else target[key] = value;
+    return;
+  }
+  const leaf = key.slice("shortcuts.".length);
+  const group = isPlainObject(target.shortcuts) ? { ...target.shortcuts } : {};
+  if (value === undefined) delete group[leaf];
+  else group[leaf] = value;
+  if (Object.keys(group).length > 0) target.shortcuts = group;
+  else delete target.shortcuts;
 }
 
 /**
@@ -312,8 +379,8 @@ const SCALAR_KEYS = [
   "foregroundTimeoutSeconds",
   // Both merge as plain scalars: the highest layer that names one owns it, and the
   // default layer carries the platform's own value (ADR-0037).
-  "tasksShortcut",
-  "releaseShortcut",
+  "shortcuts.tasks",
+  "shortcuts.release",
 ] as const;
 
 const TOP_LEVEL_CONFIG_KEYS: ReadonlySet<string> = new Set(["settings", "templates"]);
@@ -354,19 +421,19 @@ export function readSettings(options: SettingsOptions = {}): Settings {
     shellPath: "default",
     posixShell: "default",
     posixShellPath: "default",
-    tasksShortcut: "default",
-    releaseShortcut: "default",
+    "shortcuts.tasks": "default",
+    "shortcuts.release": "default",
   };
   const effective: Record<string, unknown> = {};
 
   for (const key of SCALAR_KEYS) {
-    const hit = orderedLayers.find(([, layer]) => layer[key] !== undefined);
+    const hit = orderedLayers.find(([, layer]) => layerValue(layer, key) !== undefined);
     if (hit !== undefined) {
       sources[key] = hit[0];
-      effective[key] = hit[1][key];
+      assignSettingValue(effective, key, layerValue(hit[1], key));
     } else {
       sources[key] = "default";
-      effective[key] = defaultLayer[key];
+      assignSettingValue(effective, key, layerValue(defaultLayer, key));
     }
   }
 
@@ -472,8 +539,10 @@ function defaultSettingsLayer(platform: NodeJS.Platform): SettingsFileLayer {
     adoptForeground: "off",
     foregroundTimeoutSeconds: DEFAULT_FOREGROUND_TIMEOUT_SECONDS,
     ...(platform === "win32" ? { shell: "bash" as const } : { posixShell: "bash" as const }),
-    tasksShortcut: defaultShortcutKeyIds(platform).tasks,
-    releaseShortcut: defaultShortcutKeyIds(platform).release,
+    shortcuts: {
+      tasks: defaultShortcutKeyIds(platform).tasks,
+      release: defaultShortcutKeyIds(platform).release,
+    },
   };
 }
 
@@ -494,18 +563,18 @@ function resolveShortcuts(
 ): Shortcuts {
   const defaults = defaultShortcutKeyIds(platform);
   const tasks = shortcutKey(
-    effective.tasksShortcut ?? defaults.tasks,
+    effective.shortcuts?.tasks ?? defaults.tasks,
     platform,
-    "settings.tasksShortcut",
+    "settings.shortcuts.tasks",
   );
   const release = shortcutKey(
-    effective.releaseShortcut ?? defaults.release,
+    effective.shortcuts?.release ?? defaults.release,
     platform,
-    "settings.releaseShortcut",
+    "settings.shortcuts.release",
   );
   if (tasks.keyId === release.keyId) {
     throw new Error(
-      `settings.tasksShortcut (from ${sources.tasksShortcut}) and settings.releaseShortcut (from ${sources.releaseShortcut}) are the same key ${JSON.stringify(tasks.keyId)}; one press cannot open the panel and let a waiting command go, so one of them would never fire`,
+      `settings.shortcuts.tasks (from ${sources["shortcuts.tasks"]}) and settings.shortcuts.release (from ${sources["shortcuts.release"]}) are the same key ${JSON.stringify(tasks.keyId)}; one press cannot open the panel and let a waiting command go, so one of them would never fire`,
     );
   }
   return { tasks, release };
@@ -651,11 +720,17 @@ export function parseSettingsObject(
     throw new Error(`${file}: settings must be an object; received ${describeValue(raw)}`);
   }
   for (const key of Object.keys(raw)) {
-    if (!KNOWN_SETTING_KEYS.includes(key as SettingKey)) {
+    if (key === "shortcuts") continue;
+    if (KNOWN_SETTING_KEYS.includes(key as SettingKey)) continue;
+    const renamedTo = RENAMED_SETTING_KEYS[key];
+    if (renamedTo !== undefined) {
       throw new Error(
-        `${file}: settings.${key} is not a key this version reads; known keys: ${KNOWN_SETTING_KEYS.join(", ")}`,
+        `${file}: settings.${key} was renamed to settings.${renamedTo}; move the value there`,
       );
     }
+    throw new Error(
+      `${file}: settings.${key} is not a key this version reads; known keys: ${KNOWN_SETTING_KEYS.join(", ")}`,
+    );
   }
 
   const layer: Record<string, unknown> = {};
@@ -725,14 +800,30 @@ export function parseSettingsObject(
     layer.foregroundTimeoutSeconds = value;
   }
 
-  // One rule for both keys: a value that is not a key pi can press fails here, with
-  // the file, the key and what was received. The raw spelling is kept as written, so
+  // One rule for both leaves: a value that is not a key pi can press fails here, with
+  // the file, the path and what was received. The raw spelling is kept as written, so
   // the panel shows the file's own text and saving does not rewrite it.
-  for (const key of ["tasksShortcut", "releaseShortcut"] as const) {
-    const value = raw[key];
-    if (value === undefined) continue;
-    parseShortcutKey(value, `${file}: settings.${key}`);
-    layer[key] = value;
+  if (raw.shortcuts !== undefined) {
+    if (!isPlainObject(raw.shortcuts)) {
+      throw new Error(
+        `${file}: settings.shortcuts must be an object; received ${describeValue(raw.shortcuts)}`,
+      );
+    }
+    for (const name of Object.keys(raw.shortcuts)) {
+      if (name !== "tasks" && name !== "release") {
+        throw new Error(
+          `${file}: settings.shortcuts.${name} is not a key this version reads; known keys: shortcuts.tasks, shortcuts.release`,
+        );
+      }
+    }
+    const shortcuts: Record<string, string> = {};
+    for (const name of ["tasks", "release"] as const) {
+      const value = raw.shortcuts[name];
+      if (value === undefined) continue;
+      parseShortcutKey(value, `${file}: settings.shortcuts.${name}`);
+      shortcuts[name] = value as string;
+    }
+    if (Object.keys(shortcuts).length > 0) layer.shortcuts = shortcuts;
   }
 
   if (platform === "win32") {
@@ -825,7 +916,7 @@ export function parseSettingsObject(
  */
 export async function writeSettingsFile(
   filePath: string,
-  patch: Partial<Record<SettingKey, SettingsFileLayer[SettingKey] | undefined>>,
+  patch: SettingsPatch,
   options: { readonly platform?: NodeJS.Platform; readonly probe?: ExecutableProbe } = {},
 ): Promise<SettingsFileLayer> {
   const platform = options.platform ?? process.platform;
@@ -835,6 +926,10 @@ export async function writeSettingsFile(
 
   for (const key of Object.keys(patch) as SettingKey[]) {
     const value = patch[key];
+    if (isShortcutSettingKey(key)) {
+      assignSettingValue(currentSettings, key, value);
+      continue;
+    }
     if (value === undefined) {
       delete currentSettings[key];
       if (key === "shell") delete currentSettings.shellPath;

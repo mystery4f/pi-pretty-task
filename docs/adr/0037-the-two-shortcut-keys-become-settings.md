@@ -36,7 +36,7 @@ pi 侧也没有现成的旋钮：`~/.pi/agent/keybindings.json` 只按动作名�
 
 ### 一、两个键是 `"settings"` 的字段，不是环境变量
 
-`pretty-task.json` 的 `"settings"` 增加 `tasksShortcut` 与 `releaseShortcut`，走 ADR-0029 的四层读取（`env` > `project` > `agent` > `default`）。**不加环境变量**：ADR-0029 已经把那十个 `PI_PRETTY_TASK_*` 冻结，为了类型整齐去造第十一个等于把冻结解冻。
+`pretty-task.json` 的 `"settings"` 增加两个键，走 ADR-0029 的四层读取（`env` > `project` > `agent` > `default`）；它们的路径与页面分组由 [ADR-0039](0039-settings-are-dotted-paths-grouped-and-recorded-by-press.md) 定为 `shortcuts.tasks` 与 `shortcuts.release`。**不加环境变量**：ADR-0029 已经把那十个 `PI_PRETTY_TASK_*` 冻结，为了类型整齐去造第十一个等于把冻结解冻。
 
 因此 `SETTING_ENV_BY_KEY` 的类型从 `Record<SettingKey, string>` 改成 `Partial<Record<SettingKey, string>>`，两个新键没有条目；设置页对没有环境变量的键显示「JSON only, no PI_PRETTY_TASK_* variable」，而不是打印一个空的变量名。
 
@@ -54,7 +54,7 @@ pi 侧也没有现成的旋钮：`~/.pi/agent/keybindings.json` 只按动作名�
 
 `defaultShortcutKeyIds(platform)` 是唯一决定默认值的地方，`linux` / `win32` / `darwin` 各有一行：
 
-| 平台 | `tasksShortcut` | `releaseShortcut` | 为什么 |
+| 平台 | `shortcuts.tasks` | `shortcuts.release` | 为什么 |
 |---|---|---|---|
 | linux | `shift+down` | `ctrl+shift+b` | 沿用这两个键出现之前的写法，谁都不用改 |
 | win32（含 WSL） | `shift+down` | `ctrl+shift+b` | 同上；herdr-app 在 Windows 上也跟随 Kitty 模式，`ctrl+shift` 分得开 |
@@ -75,7 +75,7 @@ pi 侧也没有现成的旋钮：`~/.pi/agent/keybindings.json` 只按动作名�
 pi 的冲突检查是字面小写比对（`buildBuiltinKeybindings` 的 `key.toLowerCase()`），`alt+shift+b` 与 `shift+alt+b` 在它眼里是两个键，而终端送上来的是一次按键。所以 `readSettings` 解析完两个键之后按**规范形式**比一次，相等就抛错，消息里带两个键的来源层：
 
 ```
-settings.tasksShortcut (from project) and settings.releaseShortcut (from agent) are the same key "ctrl+shift+b"; one press cannot open the panel and let a waiting command go, so one of them would never fire
+settings.shortcuts.tasks (from project) and settings.shortcuts.release (from agent) are the same key "ctrl+shift+b"; one press cannot open the panel and let a waiting command go, so one of them would never fire
 ```
 
 ### 六、一个值，五处表面
@@ -115,9 +115,13 @@ settings.tasksShortcut (from project) and settings.releaseShortcut (from agent) 
 ```json
 {
   "settings": {
-    "releaseShortcut": "alt+shift+b"
+    "shortcuts": { "release": "alt+shift+b" }
   }
 }
 ```
 
 `alt+shift+b` 解析成 `shift+alt+b`，`/hotkeys` 里显示 `Shift+Alt+B`。
+
+## 修订 2026-12-06
+
+两个键的路径、页面分组与录入方式改了，本 ADR 只保留当时的取值决定：[ADR-0039](0039-settings-are-dotted-paths-grouped-and-recorded-by-press.md) 把它们从 `"settings".tasksShortcut` / `releaseShortcut` 改为 `shortcuts.tasks` / `shortcuts.release`，旧名不再兼容（加载报错指出改哪一行），面板里改键改为「按一下就录」。KeyId 语法、别名表、按平台取默认值、解析后自比冲突这四条不变。

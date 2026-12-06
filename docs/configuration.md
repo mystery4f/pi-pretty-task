@@ -248,9 +248,9 @@ Unknown template "tset". Known templates: "lint", "test". The task was not start
 
 ## 快捷键
 
-两个键都在 `pretty-task.json` 的 `"settings"` 里，没有环境变量——十个 `PI_PRETTY_TASK_*` 已冻结，新项只进 JSON（[ADR-0037](adr/0037-the-two-shortcut-keys-become-settings.md)）：
+两个键都在 `pretty-task.json` 的 `"settings"` 里，按点分路径写在 `"shortcuts"` 下面，没有环境变量——十个 `PI_PRETTY_TASK_*` 已冻结，新项只进 JSON（[ADR-0037](adr/0037-the-two-shortcut-keys-become-settings.md)、[ADR-0039](adr/0039-settings-are-dotted-paths-grouped-and-recorded-by-press.md)）。旧的扁平写法 `tasksShortcut` / `releaseShortcut` 不再接受，加载会失败并指出要改的那一行。
 
-| 项 | `tasksShortcut` | `releaseShortcut` |
+| 项 | `settings.shortcuts.tasks` | `settings.shortcuts.release` |
 |---|---|---|
 | 作用 | 打开 `/tasks` 面板（状态行广告的那个键） | 放走唯一一条在等的命令：前台命令或 `wait: true` 的阻塞调用 |
 | 默认值 | `shift+down` | `ctrl+shift+b` |
@@ -262,9 +262,9 @@ Unknown template "tset". Known templates: "lint", "test". The task was not start
 下面三种值一律拒绝，并且是在**加载时**抛出，pi 会打印成 “Failed to load extension: …”：
 
 ```
-settings.tasksShortcut does not accept the modifier "hyper"; a modifier is one of ctrl, shift, alt, super, optionally spelled option (alt), cmd or command or win (super); received "hyper+b"
-settings.releaseShortcut does not accept the key "nope"; a key is a letter or digit, or a name pi knows: escape, tab, …; received "ctrl+nope"
-settings.tasksShortcut (from project) and settings.releaseShortcut (from agent) are the same key "ctrl+shift+b"; one press cannot open the panel and let a waiting command go, so one of them would never fire
+settings.shortcuts.tasks does not accept the modifier "hyper"; a modifier is one of ctrl, shift, alt, super, optionally spelled option (alt), cmd or command or win (super); received "hyper+b"
+settings.shortcuts.release does not accept the key "nope"; a key is a letter or digit, or a name pi knows: escape, tab, …; received "ctrl+nope"
+settings.shortcuts.tasks (from project) and settings.shortcuts.release (from agent) are the same key "ctrl+shift+b"; one press cannot open the panel and let a waiting command go, so one of them would never fire
 ```
 
 两个键撞不撞按**解析后的形态**比，不是按字面：pi 自己的冲突检查只比小写字符串，`alt+shift+b` 与 `shift+alt+b` 在它眼里是两个键，而终端送上来的是同一次按键。
@@ -273,9 +273,11 @@ settings.tasksShortcut (from project) and settings.releaseShortcut (from agent) 
 
 换键只要写一处，所有表面一起跟着走：`/hotkeys` 里的注册、状态行与面板底部的提示、`pretty_task_bg_run` 两段参数描述、改道卡片与工具返回里的原因从句。
 
+在 `/tasks` 设置页里改键不需要手打：光标停在 `shortcuts.tasks` 或 `shortcuts.release` 上按 Enter 进入录制，接着按下的那一次键就是新值（`Shift+Alt+B` 直接显示成它规范后的样子），Enter 保存、Esc 放弃。`escape` 与 `alt+q` 本身就是取消键，不能在面板里录，要绑它们得手写进文件。终端没有协商 Kitty 键盘协议时字母带 Shift 会退化成 `alt+b`，这时页面会提示一句「`/reload` 后用 `/hotkeys` 复核」。
+
 ## 四层配置、面板编辑与为什么只从一个地方读
 
-十一项运行期配置全部在 `src/tasks/base/settings.ts` 里统一读取并合成一个 `Settings` 值交给需要它的模块（[ADR-0029](adr/0029-settings-in-config-files-and-panel.md)），按四层优先级从高到低决出当前生效值：
+`"settings"` 一共十二个合法键：十个扁平项（含两个平台的 shell 对）加两个点分快捷键；页面按平台显示十行（另一平台的 shell 对不列），并按 `PROCESS`、`NOTIFICATIONS & RETENTION`、`SHELL`、`SHORTCUTS` 四组排版。它们全部在 `src/tasks/base/settings.ts` 里统一读取并合成一个 `Settings` 值交给需要它的模块（[ADR-0029](adr/0029-settings-in-config-files-and-panel.md)），按四层优先级从高到低决出当前生效值：
 
 - `env`：`process.env` 中的十个 `PI_PRETTY_TASK_*` 环境变量（已冻结为最高优先级覆盖层，未来新增配置项只进 `pretty-task.json`，不再新增环境变量）；
 - `project`：项目级 `<项目根>/.pi/pretty-task.json` 的 `"settings"` 对象；
@@ -293,8 +295,10 @@ settings.tasksShortcut (from project) and settings.releaseShortcut (from agent) 
     "retentionDays": 7,
     "adoptForeground": "off",
     "foregroundTimeoutSeconds": 0,
-    "tasksShortcut": "shift+down",
-    "releaseShortcut": "ctrl+shift+b",
+    "shortcuts": {
+      "tasks": "shift+down",
+      "release": "ctrl+shift+b"
+    },
     "shell": "bash"
   },
   "templates": {

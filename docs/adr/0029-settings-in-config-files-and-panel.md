@@ -107,3 +107,7 @@
 - `src/tasks/base/settings.ts` 仍是全仓库唯一读取 `process.env` 键的模块；
 - 十个既有 `PI_PRETTY_TASK_*` 环境变量的名字、取值格式与最高优先级不变，未来不再新增任何环境变量；
 - 面板的 `1/2/3` 标签页与 Task 根记录模型（ADR-0012）不变。
+
+## 修订 2026-12-06
+
+`"settings"` 不再只有十个扁平字段：ADR-0037 加了两个快捷键，ADR-0039 把这两个键改成点分路径 `shortcuts.tasks` / `shortcuts.release`，并把设置页从一张平表改成四组（`PROCESS`、`NOTIFICATIONS & RETENTION`、`SHELL`、`SHORTCUTS`），快捷键行改为按键录制。四层优先级、未知键即拒绝、原子写入、只从一个地方读这四条不变；「含未知键即拒绝」现在也覆盖旧的扁平拼写，报错会指出改哪一行。
