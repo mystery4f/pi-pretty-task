@@ -56,7 +56,12 @@ describe("the shortcut defaults", () => {
   });
 
   it("resolves them without a file, so a fresh install binds something", () => {
-    const settings = readSettings({ env: {}, agentDir: "/nowhere/agent", platform: "linux" });
+    const settings = readSettings({
+      env: {},
+      agentDir: "/nowhere/agent",
+      platform: "linux",
+      probe: () => true,
+    });
     expect(settings.shortcuts.tasks.keyId).toBe("shift+down");
     expect(settings.shortcuts.release.keyId).toBe("ctrl+shift+b");
     expect(settings.sources.tasksShortcut).toBe("default");
@@ -126,6 +131,7 @@ describe("a shortcut written into pretty-task.json", () => {
       projectDir,
       agentDir: "/nowhere/agent",
       platform: "linux",
+      probe: () => true,
     });
     expect(settings.layers.project.releaseShortcut).toBe("option+shift+b");
     expect(settings.shortcuts.release.keyId).toBe("shift+alt+b");
@@ -146,7 +152,13 @@ describe("a shortcut written into pretty-task.json", () => {
       releaseShortcut: "shift+alt+b",
     });
     expect(() =>
-      readSettings({ env: {}, projectDir, agentDir: "/nowhere/agent", platform: "linux" }),
+      readSettings({
+        env: {},
+        projectDir,
+        agentDir: "/nowhere/agent",
+        platform: "linux",
+        probe: () => true,
+      }),
     ).toThrow(
       /settings\.tasksShortcut \(from project\) and settings\.releaseShortcut \(from project\) are the same key "shift\+alt\+b"/u,
     );
@@ -162,7 +174,12 @@ describe("no environment variable", () => {
   it("offers no PI_PRETTY_TASK_* key for either shortcut", () => {
     // The ten frozen variables are the whole env surface; a shortcut has none, so the
     // map that names them has no entry here (ADR-0037).
-    const settings = readSettings({ env: {}, agentDir: "/nowhere/agent", platform: "linux" });
+    const settings = readSettings({
+      env: {},
+      agentDir: "/nowhere/agent",
+      platform: "linux",
+      probe: () => true,
+    });
     expect(Object.keys(settings.sources)).toContain("releaseShortcut");
     expect(() =>
       readSettings({
