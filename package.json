@@ -1,6 +1,6 @@
 {
   "name": "pi-pretty-task",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Background processes, log tails and scheduled agent wake-ups for pi, behind one panel.",
   "keywords": [
     "pi-package",
@@ -67,6 +67,7 @@
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "npm run clean && tsc -p tsconfig.json",
     "prepack": "npm run build",
+    "prepare": "git config core.hooksPath .githooks",
     "check": "tsc -p tsconfig.dev.json",
     "lint": "biome check .",
     "lint:fix": "biome check --fix .",

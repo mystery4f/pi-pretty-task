@@ -1,0 +1,26 @@
+#!/bin/sh
+# Runs the repo's linter before a commit lands.
+#
+# The reason this exists: a commit reached `main` carrying an unformatted
+# `scripts/tool-text.mjs`, and the first thing that noticed was CI five minutes
+# later — after a release had already been cut from it. `npm run lint` takes
+# about 200 ms, so the check costs nothing at commit time.
+#
+# Installed by `git config core.hooksPath .githooks` (package.json `prepare`).
+
+set -e
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+if [ ! -x "node_modules/.bin/biome" ]; then
+  echo "pre-commit: node_modules is missing; run npm ci first. Skipping the lint gate." >&2
+  exit 0
+fi
+
+if ! npm run lint --silent; then
+  echo "" >&2
+  echo "pre-commit: lint failed, so the commit was not created." >&2
+  echo "Run \`npm run lint:fix\` for the safe fixes, or fix the rest by hand." >&2
+  exit 1
+fi
