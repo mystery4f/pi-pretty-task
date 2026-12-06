@@ -14,6 +14,7 @@ import type { EntryRenderer, MessageRenderer } from "@earendil-works/pi-coding-a
 import { Box, Text } from "@earendil-works/pi-tui";
 import { formatDuration } from "../tasks/base/format.js";
 import { readOutputFrom, readOutputTail } from "../tasks/base/output.js";
+import type { ShortcutKey } from "../tasks/base/shortcut.js";
 import type { TaskKind, TaskStatus } from "../tasks/base/task.js";
 import { type DetachTrigger, detachReason } from "../tasks/process/foreground.js";
 import type { ProcessTaskView } from "../tasks/process/process-tasks.js";
@@ -185,32 +186,36 @@ export interface DetachedTaskDetails {
 /**
  * Draws one detach card. Every fact comes from the entry's data and the colour
  * from the shared table, so the card and the tool result cannot disagree, and the
- * trigger's own words come from the one function that writes them.
+ * trigger's own words come from the one function that writes them, with the key
+ * this load bound passed in (ADR-0037).
  */
-export const renderTaskDetached: EntryRenderer<DetachedTaskDetails> = (entry, _options, theme) => {
-  const details = entry.data;
-  if (details === undefined) return undefined;
-  const title = [
-    theme.fg(STATUS_COLOUR.running, "↪ moved to the background"),
-    theme.bold(details.id),
-    theme.fg("muted", `· held ${formatDuration(details.afterSeconds * 1000)}`),
-  ].join(" ");
-  const body = [
-    // The same clause the tool result carried, so the two surfaces name one trigger.
-    theme.fg("muted", detachReason(details)),
-    // Two lines, not one: at 80 columns the pair on one line wraps mid-command, and a
-    // card whose hint breaks awkwardly is harder to copy than two short lines.
-    theme.fg("dim", `follow: pretty_task_bg_logs id=${details.id}`),
-    theme.fg("dim", `stop: pretty_task_bg_kill id=${details.id}`),
-  ].join("\n");
-  // The host draws an entry as a Spacer plus whatever the renderer returns
-  // (CustomEntryComponent adds no frame of its own), so the panel is ours to build.
-  // `toolPendingBg` is the host's panel for work still in flight, which is what the
-  // card reports; `muted` and `dim` are checked readable against every tool panel.
-  const card = new Box(1, 1, (text) => theme.bg("toolPendingBg", text));
-  card.addChild(new Text(`${title}\n\n${body}`, 0, 0));
-  return card;
-};
+export function detachedCardRenderer(release: ShortcutKey): EntryRenderer<DetachedTaskDetails> {
+  return (entry, _options, theme) => {
+    const details = entry.data;
+    if (details === undefined) return undefined;
+    const title = [
+      theme.fg(STATUS_COLOUR.running, "↪ moved to the background"),
+      theme.bold(details.id),
+      theme.fg("muted", `· held ${formatDuration(details.afterSeconds * 1000)}`),
+    ].join(" ");
+    const body = [
+      // The same clause the tool result carried, so the two surfaces name one trigger,
+      // and the key in it is the one this load bound (ADR-0037).
+      theme.fg("muted", detachReason(details, release)),
+      // Two lines, not one: at 80 columns the pair on one line wraps mid-command, and a
+      // card whose hint breaks awkwardly is harder to copy than two short lines.
+      theme.fg("dim", `follow: pretty_task_bg_logs id=${details.id}`),
+      theme.fg("dim", `stop: pretty_task_bg_kill id=${details.id}`),
+    ].join("\n");
+    // The host draws an entry as a Spacer plus whatever the renderer returns
+    // (CustomEntryComponent adds no frame of its own), so the panel is ours to build.
+    // `toolPendingBg` is the host's panel for work still in flight, which is what the
+    // card reports; `muted` and `dim` are checked readable against every tool panel.
+    const card = new Box(1, 1, (text) => theme.bg("toolPendingBg", text));
+    card.addChild(new Text(`${title}\n\n${body}`, 0, 0));
+    return card;
+  };
+}
 
 /** Custom message type a signalled fire's notice is registered under. */
 export const LOOP_SIGNAL_CUSTOM_TYPE = "loop-signal";

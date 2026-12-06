@@ -16,6 +16,7 @@
 import type { BashOperations } from "@earendil-works/pi-coding-agent";
 import { readOutputFrom } from "../base/output.js";
 import type { TaskScope } from "../base/runtime-state.js";
+import type { ShortcutKey } from "../base/shortcut.js";
 import type { ProcessTasks } from "./process-tasks.js";
 import type { RunningProcess } from "./supervisor.js";
 
@@ -86,6 +87,11 @@ export interface ForegroundRunnerOptions {
   /** Overrides the output poll interval, mostly for tests. */
   readonly pollMs?: number;
   /**
+   * The key this load bound for "let one go". The runner needs it because the
+   * receipt a detach leaves names the press that caused it (ADR-0037).
+   */
+  readonly release: ShortcutKey;
+  /**
    * Called once per successful detach, before the caller hears the result. The
    * runner owns no UI: a key press and a deadline meet again here, so both can be
    * announced to the user instead of only the key press being visible.
@@ -101,9 +107,9 @@ export interface ForegroundRunnerOptions {
  * next long command it considers meets the rule before the refusal has to state it
  * again (ADR-0026).
  */
-export function detachedNotice(detached: DetachedResult): string {
+export function detachedNotice(detached: DetachedResult, release: ShortcutKey): string {
   return (
-    `↪ moved to ${detached.taskId} — ${detachReason(detached)}. ` +
+    `↪ moved to ${detached.taskId} — ${detachReason(detached, release)}. ` +
     `Still running in the background. ` +
     `Follow: pretty_task_bg_logs ${detached.taskId} · Stop: pretty_task_bg_kill ${detached.taskId}. ` +
     `A long command belongs in pretty_task_bg_run from here: another one in the front would only be moved the same way.`
@@ -115,11 +121,16 @@ export function detachedNotice(detached: DetachedResult): string {
  * and the user's notice. The shortcut and the deadline are one seam, so the clause
  * is the only place either reader can learn which of them fired.
  */
-export function detachReason(detached: Pick<DetachedResult, "trigger" | "afterSeconds">): string {
+export function detachReason(
+  detached: Pick<DetachedResult, "trigger" | "afterSeconds">,
+  release: ShortcutKey,
+): string {
   // pi-lens-ignore: switch-without-default -- exhaustive over the closed trigger union; a default would hide a new trigger from the compiler
   switch (detached.trigger) {
     case "shortcut":
-      return "the user moved it off the front with ctrl+shift+b";
+      // The key this load bound, not a package constant: the sentence is how a model
+      // learns which press did it, and a wrong key sends it looking for the wrong one.
+      return `the user moved it off the front with ${release.keyId}`;
     case "timeout":
       return `it had held the front for ${String(detached.afterSeconds)}s, so the foreground timeout moved it`;
     case "shutdown":
@@ -155,13 +166,29 @@ export interface DetachMark {
  * starts a new context, and a stale window from before it would refuse work nobody
  * was warned about (ADR-0026).
  */
-export class DetachWindow {
-  private mark: DetachMark | undefined;
+/** What a `DetachWindow` needs: a clock, a length, and the key its refusal quotes. */
+export interface DetachWindowOptions {
+  readonly now?: () => number;
+  readonly quietMs?: number;
+  /** The release key this load bound: the refusal names it, so it cannot be a constant. */
+  readonly release: ShortcutKey;
+}
 
-  constructor(
-    private readonly now: () => number = Date.now,
-    private readonly quietMs: number = DETACH_QUIET_MS,
-  ) {}
+export class DetachWindow {
+  private readonly now: () => number;
+  private readonly quietMs: number;
+  private mark: DetachMark | undefined;
+  /**
+   * The key a press is credited to. Held here because the refusal quotes it: the
+   * model reads that sentence and must be told the key this load really bound.
+   */
+  private readonly release: ShortcutKey;
+
+  constructor(options: DetachWindowOptions) {
+    this.now = options.now ?? Date.now;
+    this.quietMs = options.quietMs ?? DETACH_QUIET_MS;
+    this.release = options.release;
+  }
 
   /** Note a detach that just happened; the newest one wins. */
   note(detached: Pick<DetachedResult, "taskId" | "trigger" | "afterSeconds">): void {
@@ -189,7 +216,7 @@ export class DetachWindow {
     if (mark === undefined) return undefined;
     const left = Math.max(1, Math.ceil((this.quietMs - (this.now() - mark.at)) / 1000));
     return (
-      `${mark.taskId} was just moved to the background (${detachReason(mark)}), ` +
+      `${mark.taskId} was just moved to the background (${detachReason(mark, this.release)}), ` +
       `so a command in the front would land exactly where the last one did. ` +
       `Use pretty_task_bg_run for anything that may run long; a foreground command or \`wait: true\` is refused for ${String(left)}s more.`
     );
@@ -350,6 +377,8 @@ export class ForegroundRunner {
   private readonly platform: NodeJS.Platform;
   private readonly pollMs: number;
   private readonly runs = new Map<string, ForegroundRun>();
+  /** The release key this load bound, quoted wherever a press is credited (ADR-0037). */
+  private readonly release: ShortcutKey;
   private readonly onDetached: ((detached: DetachedResult) => void) | undefined;
   /** The minute a detach closes the front for, shared with the run tool (ADR-0026). */
   readonly window: DetachWindow;
@@ -362,7 +391,8 @@ export class ForegroundRunner {
     this.platform = options.platform ?? process.platform;
     this.pollMs = options.pollMs ?? FOREGROUND_POLL_MS;
     this.onDetached = options.onDetached;
-    this.window = new DetachWindow(this.now);
+    this.release = options.release;
+    this.window = new DetachWindow({ now: this.now, release: options.release });
   }
 
   /**
@@ -603,7 +633,7 @@ export class ForegroundRunner {
           // The one line a model gets about this ending, so it names the trigger:
           // the shortcut and the deadline share this seam. Zero, because pi turns a
           // null exit code into a failure message (ADR-0020 keeps the output intact).
-          onData(Buffer.from(`\n${detachedNotice(outcome)}\n`, "utf8"));
+          onData(Buffer.from(`\n${detachedNotice(outcome, this.release)}\n`, "utf8"));
           return { exitCode: 0 };
         case "exited":
           return { exitCode: outcome.exitCode };

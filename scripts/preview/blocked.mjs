@@ -12,6 +12,7 @@
  * both, so the wording cannot drift without the image following.
  */
 
+import { defaultShortcuts } from "../../dist/tasks/base/shortcut.js";
 import { detachedNotice } from "../../dist/tasks/process/foreground.js";
 import { describeTask } from "../../dist/tasks/process/tools.js";
 import * as story from "./record.mjs";
@@ -110,7 +111,10 @@ export async function renderBlockedResult() {
     "",
     // The shortcut wording never prints the seconds, so the field travels unused.
     ...wrap(
-      detachedNotice({ kind: "detached", taskId: id, trigger: "shortcut", afterSeconds: 0 }),
+      detachedNotice(
+        { kind: "detached", taskId: id, trigger: "shortcut", afterSeconds: 0 },
+        defaultShortcuts(process.platform).release,
+      ),
       WIDTH,
     ).map((line) => THEME.fg("accent", line)),
     "",

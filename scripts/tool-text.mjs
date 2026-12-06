@@ -46,13 +46,17 @@ const { processTaskTools } = await load("tasks/process/tools.js");
 const { LoopTasks } = await load("tasks/loop/loop-tasks.js");
 const { loopTaskTools } = await load("tasks/loop/tools.js");
 const { USAGE_SPEC } = await load("prompt/usage-spec.js");
+const { defaultShortcuts } = await load("tasks/base/shortcut.js");
 
 // Nothing is spawned and no file is read: the stores are only constructed so the
 // tool factories have something to close over, exactly as pi does at load.
 const sessions = new TaskSessions();
 const processes = new ProcessTasks({ sessions });
 const tools = [
-  ...processTaskTools(processes, new ChainTasks({ sessions, processes: () => processes })),
+  ...processTaskTools(processes, new ChainTasks({ sessions, processes: () => processes }), undefined, {
+    // What a default install costs: the two keys the tool text names (ADR-0037).
+    shortcuts: defaultShortcuts(process.platform),
+  }),
   ...loopTaskTools(new LoopTasks({ sessions })),
 ];
 

@@ -3,13 +3,14 @@
  * the output it wrote, the key that let it go, and the card it left behind.
  *
  * Every string comes from the captured store (`record.mjs`) or a shipped renderer
- * (`detachedNotice`, `renderTaskDetached`) — nothing here types a sentence a
+ * (`detachedNotice`, `detachedCardRenderer`) — nothing here types a sentence a
  * reader could not check.
  */
 
 import { visibleWidth } from "@earendil-works/pi-tui";
+import { defaultShortcuts } from "../../dist/tasks/base/shortcut.js";
 import { detachedNotice } from "../../dist/tasks/process/foreground.js";
-import { renderTaskDetached, TASK_DETACHED_ENTRY_TYPE } from "../../dist/ui/notification.js";
+import { detachedCardRenderer, TASK_DETACHED_ENTRY_TYPE } from "../../dist/ui/notification.js";
 import * as story from "./record.mjs";
 import { makeTheme } from "./theme.mjs";
 
@@ -50,7 +51,7 @@ function output(slice) {
 /** The card a takeover leaves, drawn by the shipped renderer with the store's id. */
 function detachCard() {
   const theme = makeTheme();
-  const component = renderTaskDetached(
+  const component = detachedCardRenderer(defaultShortcuts(process.platform).release)(
     {
       type: "custom",
       customType: TASK_DETACHED_ENTRY_TYPE,
@@ -84,12 +85,10 @@ function detachCard() {
 export function renderSession() {
   const first = story.logLines(story.STORY_ID).slice(0, 3);
   const receipt = wrapText(
-    detachedNotice({
-      kind: "detached",
-      taskId: story.STORY.id,
-      trigger: "shortcut",
-      afterSeconds: 0,
-    }),
+    detachedNotice(
+      { kind: "detached", taskId: story.STORY.id, trigger: "shortcut", afterSeconds: 0 },
+      defaultShortcuts(process.platform).release,
+    ),
     100,
   );
   const frames = [

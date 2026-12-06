@@ -424,7 +424,7 @@ export async function renderStory() {
     "story",
     undefined,
     // The door as a key press, spelled the way the status line prints it.
-    "Shift↓",
+    "Shift+↓",
     story.SOURCE,
   );
 }

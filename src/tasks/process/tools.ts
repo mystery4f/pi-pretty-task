@@ -24,6 +24,7 @@ import {
   MAX_SEARCH_MATCHES,
   searchOutputFile,
 } from "../base/search.js";
+import type { ShortcutKey, Shortcuts } from "../base/shortcut.js";
 import type { ProcessTask } from "../base/task.js";
 import type {
   ChainTasks,
@@ -64,72 +65,77 @@ export const WAIT_AFTER_RUN_NUDGE =
  */
 const TEMPLATE_BASE =
   "Name of a command template: the project's `.pi/pretty-task.json` wins over the agent's; it fills `command`, `cwd` and `timeoutSeconds` unless this call names them. An unknown name is rejected with the names that do exist.";
-const RunParameters = Type.Object({
-  command: Type.Optional(
-    Type.String({
-      description:
-        "Shell command to run in the background. Omit it to use the command from `template`; a `command` here wins. It runs in the configured shell unless `shell` names another, so write it in that dialect. Output is stored as raw bytes.",
-    }),
-  ),
-  template: Type.Optional(
-    Type.String({
-      description: TEMPLATE_BASE,
-    }),
-  ),
-  name: Type.Optional(
-    Type.String({
-      description:
-        "Short purpose of the task, not its command: why it runs, in a few words the panel can show. Example: `为 CI 生成 changelog`. Without it the task falls back to a label derived from the command.",
-    }),
-  ),
-  timeoutSeconds: Type.Optional(
-    Type.Number({
-      description:
-        "Runtime cap in seconds. When it passes the task is stopped with kill reason `timeout`; without it the task runs until it ends.",
-    }),
-  ),
-  shell: Type.Optional(
-    Type.Union(
-      [Type.Literal("default"), Type.Literal("cmd"), Type.Literal("bash"), Type.Literal("sh")],
-      {
-        default: "default",
+/**
+ * The `pretty_task_bg_run` parameters. Two descriptions name the key that lets a
+ * waiting command go, so the shape is built per load: a constant would keep saying
+ * `ctrl+shift+b` after a user bound something else (ADR-0037).
+ */
+function runParameterShape(release: ShortcutKey) {
+  return Type.Object({
+    command: Type.Optional(
+      Type.String({
         description:
-          "Shell for this call: `default` follows the configured shell, the others name one. Windows has `cmd` and `bash`, POSIX has `bash` and `sh`; anything else is rejected. Syntax is not translated: in cmd `&` runs the next command in turn, in bash it backgrounds the left side.",
-      },
+          "Shell command to run in the background. Omit it to use the command from `template`; a `command` here wins. It runs in the configured shell unless `shell` names another, so write it in that dialect. Output is stored as raw bytes.",
+      }),
     ),
-  ),
-  cwd: Type.Optional(
-    Type.String({
-      description:
-        "Directory the command runs in. A relative path resolves against the session's working directory; the resolved absolute path is kept in the task record. The directory must already exist.",
-    }),
-  ),
-  env: Type.Optional(
-    Type.Record(Type.String(), Type.String(), {
-      description:
-        "Environment variables for this command only, merged over the extension's environment for the child. An empty string blanks a variable. Neither names nor values reach the task record or any tool's output.",
-    }),
-  ),
-  after: Type.Optional(
-    Type.String({
-      description:
-        "Queue this command behind a task instead of starting it now. Pass a task id to put it behind that task, or a chain id (`ch-…`) to add it to that queue, even while it runs. The step is recorded as `waiting` and starts only after the step ahead ended with exit 0; a step that fails leaves the ones behind it `skipped`. Only process tasks and chains can be queued behind.",
-    }),
-  ),
-  wait: Type.Optional(
-    Type.Boolean({
-      default: false,
-      description:
-        "Keep this call open until the command ends, then answer with its output tail, exit code and kill reason instead of a task id. One answer at the end; nothing streams, and the panel shows the same output. Esc ends the wait and leaves the task running; `ctrl+shift+b` moves it to the background, with no exit code. Cannot be combined with `after`. Refused for a minute after a detach.",
-    }),
-  ),
-  waitSeconds: Type.Optional(
-    Type.Number({
-      description:
-        "How long this call may wait, in seconds (1–600), with `wait: true`. Absent means no limit: the call waits for the command, Esc or `ctrl+shift+b`. Reaching the deadline ends only the wait; the task keeps running, unlike `timeoutSeconds`, which stops it. Refused without `wait: true`.",
-    }),
-  ),
-});
+    template: Type.Optional(
+      Type.String({
+        description: TEMPLATE_BASE,
+      }),
+    ),
+    name: Type.Optional(
+      Type.String({
+        description:
+          "Short purpose of the task, not its command: why it runs, in a few words the panel can show. Example: `为 CI 生成 changelog`. Without it the task falls back to a label derived from the command.",
+      }),
+    ),
+    timeoutSeconds: Type.Optional(
+      Type.Number({
+        description:
+          "Runtime cap in seconds. When it passes the task is stopped with kill reason `timeout`; without it the task runs until it ends.",
+      }),
+    ),
+    shell: Type.Optional(
+      Type.Union(
+        [Type.Literal("default"), Type.Literal("cmd"), Type.Literal("bash"), Type.Literal("sh")],
+        {
+          default: "default",
+          description:
+            "Shell for this call: `default` follows the configured shell, the others name one. Windows has `cmd` and `bash`, POSIX has `bash` and `sh`; anything else is rejected. Syntax is not translated: in cmd `&` runs the next command in turn, in bash it backgrounds the left side.",
+        },
+      ),
+    ),
+    cwd: Type.Optional(
+      Type.String({
+        description:
+          "Directory the command runs in. A relative path resolves against the session's working directory; the resolved absolute path is kept in the task record. The directory must already exist.",
+      }),
+    ),
+    env: Type.Optional(
+      Type.Record(Type.String(), Type.String(), {
+        description:
+          "Environment variables for this command only, merged over the extension's environment for the child. An empty string blanks a variable. Neither names nor values reach the task record or any tool's output.",
+      }),
+    ),
+    after: Type.Optional(
+      Type.String({
+        description:
+          "Queue this command behind a task instead of starting it now. Pass a task id to put it behind that task, or a chain id (`ch-…`) to add it to that queue, even while it runs. The step is recorded as `waiting` and starts only after the step ahead ended with exit 0; a step that fails leaves the ones behind it `skipped`. Only process tasks and chains can be queued behind.",
+      }),
+    ),
+    wait: Type.Optional(
+      Type.Boolean({
+        default: false,
+        description: `Keep this call open until the command ends, then answer with its output tail, exit code and kill reason instead of a task id. One answer at the end; nothing streams, and the panel shows the same output. Esc ends the wait and leaves the task running; \`${release.keyId}\` moves it to the background, with no exit code. Cannot be combined with \`after\`. Refused for a minute after a detach.`,
+      }),
+    ),
+    waitSeconds: Type.Optional(
+      Type.Number({
+        description: `How long this call may wait, in seconds (1–600), with \`wait: true\`. Absent means no limit: the call waits for the command, Esc or \`${release.keyId}\`. Reaching the deadline ends only the wait; the task keeps running, unlike \`timeoutSeconds\`, which stops it. Refused without \`wait: true\`.`,
+      }),
+    ),
+  });
+}
 
 const StatusParameters = Type.Object({
   id: Type.Optional(
@@ -464,12 +470,16 @@ function templateDescription(templates: ReadonlyMap<string, CommandTemplate>): s
   return `${TEMPLATE_BASE} Command templates available here: ${list}. ${RELOAD_NOTE}`;
 }
 
-/** `RunParameters`, with `template` carrying the names resolved for this load. */
-function runParameters(templates: ReadonlyMap<string, CommandTemplate>): typeof RunParameters {
+/** The run parameters, with `template` carrying the names resolved for this load. */
+function runParameters(
+  templates: ReadonlyMap<string, CommandTemplate>,
+  release: ShortcutKey,
+): ReturnType<typeof runParameterShape> {
+  const base = runParameterShape(release);
   return {
-    ...RunParameters,
+    ...base,
     properties: {
-      ...RunParameters.properties,
+      ...base.properties,
       template: Type.Optional(Type.String({ description: templateDescription(templates) })),
     },
   };
@@ -619,13 +629,19 @@ export type TemplateResolver = (cwd?: string) => ReadonlyMap<string, CommandTemp
 
 export interface ProcessToolOptions {
   readonly blockingRefusal?: () => string | undefined;
+  /**
+   * The keys this load bound. Two `pretty_task_bg_run` descriptions and the receipt
+   * a released call ends with name the release key, so the tool texts follow the
+   * configuration instead of quoting the package default (ADR-0037).
+   */
+  readonly shortcuts: Shortcuts;
 }
 
 export function processTaskTools(
   tasks: ProcessTasks,
   chains: ChainTasks,
   templates: ReadonlyMap<string, CommandTemplate> | TemplateResolver = new Map(),
-  options: ProcessToolOptions = {},
+  options: ProcessToolOptions,
 ): ToolDefinition[] {
   const resolveTemplates: TemplateResolver =
     typeof templates === "function" ? templates : () => templates;
@@ -672,11 +688,11 @@ export function processTaskTools(
   // second load or the prefix cache is re-paid for nothing.
   const registeredTemplates = resolveTemplates();
 
-  const run: ToolDefinition<typeof RunParameters> = {
+  const run: ToolDefinition<ReturnType<typeof runParameterShape>> = {
     name: "pretty_task_bg_run",
     label: "Run in background",
     description: RUN_DESCRIPTION,
-    parameters: runParameters(registeredTemplates),
+    parameters: runParameters(registeredTemplates, options.shortcuts.release),
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       // Resolve the template before any store call: an unknown name must not
       // leave a task behind, and an explicit field on the call wins over the
@@ -868,12 +884,15 @@ export function processTaskTools(
           // call merely stopped waiting, so each says its own thing and claims no trigger.
           const receipt =
             blocked.stop === "released"
-              ? detachedNotice({
-                  kind: "detached",
-                  taskId: task.id,
-                  trigger: "shortcut",
-                  afterSeconds: blocked.afterSeconds,
-                })
+              ? detachedNotice(
+                  {
+                    kind: "detached",
+                    taskId: task.id,
+                    trigger: "shortcut",
+                    afterSeconds: blocked.afterSeconds,
+                  },
+                  options.shortcuts.release,
+                )
               : `Follow: pretty_task_bg_logs ${task.id} · Stop: pretty_task_bg_kill ${task.id}`;
           const why =
             blocked.stop === "released"

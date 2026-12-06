@@ -17,6 +17,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { USAGE_SPEC } from "../../src/prompt/usage-spec.js";
+import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import { TaskSessions } from "../../src/tasks/base/task-sessions.js";
 import { ChainTasks } from "../../src/tasks/chain/chain-tasks.js";
 import { LoopTasks } from "../../src/tasks/loop/loop-tasks.js";
@@ -34,12 +35,22 @@ const PROMPT_TEXT_LIMIT = 15_700;
 /** A sentence this long is a rule, not a label; shorter ones are names and units. */
 const SENTENCE_MIN = 40;
 
+/** The keys a default load binds: what a fixture with no configuration shows (ADR-0037). */
+const SHORTCUTS = defaultShortcuts(process.platform);
+
 /** The tools as pi registers them, without a turn ever reaching a store. */
 function registered() {
   const sessions = new TaskSessions();
   const processes = new ProcessTasks({ sessions });
   return [
-    ...processTaskTools(processes, new ChainTasks({ sessions, processes: () => processes })),
+    ...processTaskTools(
+      processes,
+      new ChainTasks({ sessions, processes: () => processes }),
+      undefined,
+      {
+        shortcuts: SHORTCUTS,
+      },
+    ),
     ...loopTaskTools(new LoopTasks({ sessions })),
   ];
 }

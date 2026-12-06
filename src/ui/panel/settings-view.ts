@@ -1,6 +1,6 @@
 /**
  * The `/tasks` settings view (`mode = "settings"`, ADR-0029): inspect and edit the
- * ten runtime settings across the four layers (`env` > `project` > `agent` > `default`),
+ * eleven runtime settings across the four layers (`env` > `project` > `agent` > `default`),
  * see which layer owns each effective value, and write changes atomically to either
  * `<project>/.pi/pretty-task.json` or `$PI_CODING_AGENT_DIR/pretty-task.json`
  * without disturbing `"templates"` in the same file.
@@ -48,6 +48,9 @@ const SETTING_SUMMARY: Readonly<Record<SettingKey, string>> = {
   posixShell: "Default POSIX shell for process tasks (bash | sh | inherit).",
   posixShellPath:
     "Explicit POSIX executable path for the configured posixShell (paired with posixShell).",
+  tasksShortcut: "Key that opens this panel: a pi KeyId such as shift+down (needs /reload).",
+  releaseShortcut:
+    "Key that lets one waiting command go: a pi KeyId such as ctrl+shift+b (/reload).",
 };
 
 /** Keys visible on the settings page for the given snapshot's platform. */
@@ -280,7 +283,9 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
   // The block below describes a setting; the template list has none.
   const selectedKey = onTemplates ? undefined : keys[selectedIndex];
   if (selectedKey !== undefined) {
-    const envName = SETTING_ENV_BY_KEY[selectedKey];
+    // A key with no environment variable says so: the two shortcuts are JSON only,
+    // because the ten `PI_PRETTY_TASK_*` variables are frozen (ADR-0037).
+    const envName = SETTING_ENV_BY_KEY[selectedKey] ?? "JSON only, no PI_PRETTY_TASK_* variable";
     const shadowedBy = shadowingEnvVar(selectedKey, settings);
     body.push("");
     body.push(

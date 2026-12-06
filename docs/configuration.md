@@ -240,15 +240,42 @@ Unknown template "tset". Known templates: "lint", "test". The task was not start
 |---|---|---|---|---|
 | `PI_PRETTY_TASK_ADOPT_FOREGROUND` | `adoptForeground` | `on`、`off` | `off` | 覆盖内置 shell 工具并接管 `!` 命令 |
 | `PI_PRETTY_TASK_FOREGROUND_TIMEOUT` | `foregroundTimeoutSeconds` | 正整数秒（上限 2147483），或 `0` | `0` | 前台命令跑到该秒数自动改道；`0` 为关 |
-快捷键 `ctrl+shift+b` 只对唯一一条「在等」的命令生效，前台命令与阻塞调用（`pretty_task_bg_run` 带 `wait: true`，见 [ADR-0025](adr/0025-blocking-run-waits-inside-the-call.md)）合起来数：恰好一条才动手，两条以上只给一条提示。按键与改道开关无关——关闭覆盖的项目里它也注册，只是那时它只放走阻塞调用。改道的命令不重跑、不换 PID，输出继续写到 `.pi/tasks/` 下的任务文件；它计入同时运行的任务上限，撞上限时改道失败、命令留在前台继续跑。`PI_PRETTY_TASK_FOREGROUND_TIMEOUT` 与内置 `timeout` 参数是两件事：前者「放它走」，后者「到点就杀」，Esc 仍是杀。
+快捷键（默认 `ctrl+shift+b`，可改，见下面的「快捷键」一节）只对唯一一条「在等」的命令生效，前台命令与阻塞调用（`pretty_task_bg_run` 带 `wait: true`，见 [ADR-0025](adr/0025-blocking-run-waits-inside-the-call.md)）合起来数：恰好一条才动手，两条以上只给一条提示。按键与改道开关无关——关闭覆盖的项目里它也注册，只是那时它只放走阻塞调用。改道的命令不重跑、不换 PID，输出继续写到 `.pi/tasks/` 下的任务文件；它计入同时运行的任务上限，撞上限时改道失败、命令留在前台继续跑。`PI_PRETTY_TASK_FOREGROUND_TIMEOUT` 与内置 `timeout` 参数是两件事：前者「放它走」，后者「到点就杀」，Esc 仍是杀。
 
 改道发生时，两个读者各得一句话，两句话都写明**是谁**结束了这次等待——按键、到点，还是会话在退出。模型唯一的渠道是那次工具调用的返回，形状是 `↪ moved to <id> — <原因>。Still running in the background. Follow: … · Stop: …`，拿到它说明命令还在跑、不是失败；用户那边得到一张会话卡片（`pi.appendEntry` + `registerEntryRenderer`），带底色的标题行（记录 id 与 `held 40.0s`）、一个空行、同一条原因从句，以及 `follow` / `stop` 两行命令，内边距和底色由渲染器自己建的 `Box` 给。卡片随会话落盘，重载后照样画出来，而且**不进模型上下文**——工具返回已经说过同样的事实，再发一条消息就是重复一遍。随后状态行立刻重画。反过来，没有前台命令、并行不止一条、撞上任务上限这三种情况只提示用户，模型那边看到的是命令照旧在前台跑完——没有人请求改道，也就没有什么要对模型说。被 `wait: true` 放走的那一条拿到的是同一张卡：它没有 runner，卡由快捷键处理器自己落，原因从句同样是按键，工具返回同样以那句 `↪ moved to …` 收尾。
 
 阻塞调用自己的边界在 [ADR-0027](adr/0027-waitseconds-bounds-the-blocking-call.md)：`pretty_task_bg_run` 的可选 `waitSeconds`（1–600 秒）到点只结束这次等待，任务不动、不画卡，回执写 `this call's waitSeconds deadline passed and the task was not touched`。四条出口 `stop` 依次取 `ended` / `aborted` / `deadline` / `released`，四句话互不借用；上限与 `pretty_task_bg_wait` 共用 `MAX_WAIT_SECONDS`，所以环境变量表里没有新键。
 
+## 快捷键
+
+两个键都在 `pretty-task.json` 的 `"settings"` 里，没有环境变量——十个 `PI_PRETTY_TASK_*` 已冻结，新项只进 JSON（[ADR-0037](adr/0037-the-two-shortcut-keys-become-settings.md)）：
+
+| 项 | `tasksShortcut` | `releaseShortcut` |
+|---|---|---|
+| 作用 | 打开 `/tasks` 面板（状态行广告的那个键） | 放走唯一一条在等的命令：前台命令或 `wait: true` 的阻塞调用 |
+| 默认值 | `shift+down` | `ctrl+shift+b` |
+| 合法值 | pi 的 KeyId：`shift+down`、`alt+shift+b`、`f5`…… | 同左 |
+| 生效 | 需要 `/reload` | 需要 `/reload` |
+
+默认值按平台取，三个平台的答案今天相同（linux、win32、darwin 各有一行，改一处的理由要写进 ADR）。取值走 pi 自己的语法：修饰键是 `ctrl`、`shift`、`alt`、`super`，另外接受三个键盘上的叫法——`option`（macOS 的 `alt`）、`cmd` 与 `command` 与 `win`（都是 `super`）。顺序不限，写 `alt+shift+b` 和 `shift+alt+b` 是同一个键；规范化后按 `ctrl`、`shift`、`alt`、`super` 排列，所以 `/hotkeys` 里显示的是 `Shift+Alt+B`。
+
+下面三种值一律拒绝，并且是在**加载时**抛出，pi 会打印成 “Failed to load extension: …”：
+
+```
+settings.tasksShortcut does not accept the modifier "hyper"; a modifier is one of ctrl, shift, alt, super, optionally spelled option (alt), cmd or command or win (super); received "hyper+b"
+settings.releaseShortcut does not accept the key "nope"; a key is a letter or digit, or a name pi knows: escape, tab, …; received "ctrl+nope"
+settings.tasksShortcut (from project) and settings.releaseShortcut (from agent) are the same key "ctrl+shift+b"; one press cannot open the panel and let a waiting command go, so one of them would never fire
+```
+
+两个键撞不撞按**解析后的形态**比，不是按字面：pi 自己的冲突检查只比小写字符串，`alt+shift+b` 与 `shift+alt+b` 在它眼里是两个键，而终端送上来的是同一次按键。
+
+为什么默认值仍是 `ctrl+shift+b`：它是这两个键出现之前的键，改默认等于替所有人换键。代价写在明处——把键绑在程序之前吃掉的终端不多，但确实有（本机 herdr-app 的 `keys.json` 里 `ctrl-shift-b` 在 `global` 段是切侧栏，程序收不到）；不在 Kitty 键盘协议里的终端还会把 `ctrl+shift+b` 与 `ctrl+b` 送成同一个字节。改用 `alt+shift+b` 也有代价：字母带 Shift 只有 CSI u 那条路分得开（pi 会协商，herdr-app 会跟随），macOS 上 herdr-app 的 `option_as_alt` 默认 `auto`，只在 US / US International / ABC / ABC-India 布局把 Option 当 Alt。
+
+换键只要写一处，所有表面一起跟着走：`/hotkeys` 里的注册、状态行与面板底部的提示、`pretty_task_bg_run` 两段参数描述、改道卡片与工具返回里的原因从句。
+
 ## 四层配置、面板编辑与为什么只从一个地方读
 
-十项运行期配置全部在 `src/tasks/base/settings.ts` 里统一读取并合成一个 `Settings` 值交给需要它的模块（[ADR-0029](adr/0029-settings-in-config-files-and-panel.md)），按四层优先级从高到低决出当前生效值：
+十一项运行期配置全部在 `src/tasks/base/settings.ts` 里统一读取并合成一个 `Settings` 值交给需要它的模块（[ADR-0029](adr/0029-settings-in-config-files-and-panel.md)），按四层优先级从高到低决出当前生效值：
 
 - `env`：`process.env` 中的十个 `PI_PRETTY_TASK_*` 环境变量（已冻结为最高优先级覆盖层，未来新增配置项只进 `pretty-task.json`，不再新增环境变量）；
 - `project`：项目级 `<项目根>/.pi/pretty-task.json` 的 `"settings"` 对象；
@@ -266,6 +293,8 @@ Unknown template "tset". Known templates: "lint", "test". The task was not start
     "retentionDays": 7,
     "adoptForeground": "off",
     "foregroundTimeoutSeconds": 0,
+    "tasksShortcut": "shift+down",
+    "releaseShortcut": "ctrl+shift+b",
     "shell": "bash"
   },
   "templates": {
@@ -274,7 +303,7 @@ Unknown template "tset". Known templates: "lint", "test". The task was not start
 }
 ```
 
-前六个标量项按字段独立取最高已定义层。当前平台的 `(*Shell, *ShellPath)`（Windows 为 `shell` + `shellPath`，POSIX 为 `posixShell` + `posixShellPath`）作为**单层内成对、跨层整组覆盖**的原子对：
+前八个标量项按字段独立取最高已定义层（两个快捷键也是标量：写在哪一层就由哪一层拥有）。当前平台的 `(*Shell, *ShellPath)`（Windows 为 `shell` + `shellPath`，POSIX 为 `posixShell` + `posixShellPath`）作为**单层内成对、跨层整组覆盖**的原子对：
 - 任一层只要给出了 `*ShellPath`，同一层必须同时给出对应的 `*Shell`，禁止跨层凑对；
 - 按 `env` > `project` > `agent` > `default` 找到第一个定义了 `*Shell` 的层后，整组采用该层的 `(*Shell, *ShellPath)`；该决胜层未写 `*ShellPath` 时即对该 shell 执行自动搜寻，绝不继承更低层的 `*ShellPath`。
 
@@ -290,7 +319,7 @@ PI_PRETTY_TASK_NOTIFY_TIMEOUT is not a key this version reads; known keys: PI_PR
 - 标题栏显示当前写回的目标文件作用域，默认 `project`，按 `t`（或 `Tab`）切换为 `agent`；
 - 每行展示配置项名、当前生效值、来源标记（`env` / `project` / `agent` / `default`）及当前目标文件中的值；若某项正被 `env` 覆盖，界面显式提示文件修改被环境变量遮蔽；
 - 按 `Enter` 切换枚举/开关项或编辑数值/路径项，按 `d` 清除当前目标文件中该项的设定（清除 `shell` / `posixShell` 时同层的 `*ShellPath` 一并清除），所有写回均通过 `writeAtomic` 原子更新 `"settings"` 并完整保留同文件内的 `"templates"`；
-- `outputCapBytes`、`maxRunningTasks`、`notify`、`foregroundTimeoutSeconds` 与当前平台的 shell/路径在保存后对当前会话立即生效（作用于后续新启动的任务与通知）；`adoptForeground` 与 `retentionDays` 固定标注 `requires /reload`，需重载后生效。
+- `outputCapBytes`、`maxRunningTasks`、`notify`、`foregroundTimeoutSeconds` 与当前平台的 shell/路径在保存后对当前会话立即生效（作用于后续新启动的任务与通知）；`adoptForeground`、`retentionDays` 与两个快捷键固定标注 `requires /reload`：快捷键在加载时注册给 pi，注册无法撤销，所以面板里改了值要重载才生效。
 ## 上限如何落到进程上
 
 上限与 shell 策略都来自同一个 `Settings`：扩展入口 `src/index.ts` 在注册任何工具之前调用 `readSettings()`，把环境读成 `Settings`，再按 `settings.templatePaths` 读模板文件；`settings.outputCapBytes`、`settings.maxRunningTasks` 与 `settings.shellPolicy` 交给 `ProcessTasks`，输出上限与 shell 进入 supervisor 的输出写入点与 `spawn` 调用，任务上限在 `start` 与 `launch` 之前数一次记录。`pretty_task_bg_run` 的 `shell` 在 `spawn` 之前解析完，不支持的取值不会留下一条跑不起来的记录。超限与超时都不引入第二套终止机制：它们只是带着原因调用 `ProcessTasks.stop()`，与 `pretty_task_bg_kill` 走同一条路。读输出时 `src/tasks/base/decode.ts` 是唯一解码点，`src/tasks/base/output.ts` 的尾巴读取与 `pretty_task_bg_logs` 的整段读取共用它。

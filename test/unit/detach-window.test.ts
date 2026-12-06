@@ -7,12 +7,16 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import { DETACH_QUIET_MS, DetachWindow } from "../../src/tasks/process/foreground.js";
+
+/** The keys a default load binds: what a fixture with no configuration shows (ADR-0037). */
+const SHORTCUTS = defaultShortcuts(process.platform);
 
 /** A window on a clock the test owns. */
 function setup(): { window: DetachWindow; advance: (ms: number) => void } {
   let now = 1_000_000;
-  const window = new DetachWindow(() => now);
+  const window = new DetachWindow({ now: () => now, release: SHORTCUTS.release });
   return { window, advance: (ms) => (now += ms) };
 }
 

@@ -27,6 +27,7 @@ import type {
   SettingsFileLayer,
   TemplatePatch,
 } from "../tasks/base/settings.js";
+import { defaultShortcuts, type Shortcuts } from "../tasks/base/shortcut.js";
 import type { Task } from "../tasks/base/task.js";
 import type { ChainTasks, ChainTaskView } from "../tasks/chain/chain-tasks.js";
 import type { LoopTasks, LoopTaskView } from "../tasks/loop/loop-tasks.js";
@@ -58,20 +59,32 @@ import {
 /** Command name the user types, without the leading slash: the door's typing form. */
 export const TASKS_COMMAND = "tasks";
 
-/** The door's pressable form, in pi's keybinding syntax — what a shortcut is bound to. */
-export const TASKS_SHORTCUT = "shift+down";
+/** The pair a load with no configuration binds: the platform's own defaults (ADR-0037). */
+const DEFAULT_SHORTCUTS = defaultShortcuts(process.platform);
 
-/** The pressable form as a person writes it. A key you press, never text you type. */
-export const TASKS_SHORTCUT_LABEL = "Shift↓";
+/**
+ * The door's default pressable form, in pi's KeyId syntax. What a session binds is
+ * `settings.shortcuts.tasks`; this is the value a default load starts from.
+ */
+export const TASKS_SHORTCUT = DEFAULT_SHORTCUTS.tasks.keyId;
+
+/** The same key as a person writes it — generated from the KeyId, never hand-written. */
+export const TASKS_SHORTCUT_LABEL = DEFAULT_SHORTCUTS.tasks.label;
 
 /** The typing form as a person writes it: a command, not a key. */
 export const TASKS_COMMAND_LABEL = `/${TASKS_COMMAND}`;
 
 /**
- * How the status line names the way back in. A terminal that never delivers the
- * shortcut still prints the command, so the hint is never the only door.
+ * How the status line names the way back in, for the default door. A load that
+ * configured another key names its own through `tasksHint`; a terminal that never
+ * delivers the shortcut still prints the command, so the hint is never the only door.
  */
-export const TASKS_HINT = `${TASKS_COMMAND_LABEL} or ${TASKS_SHORTCUT_LABEL}`;
+export const TASKS_HINT = tasksHint(DEFAULT_SHORTCUTS);
+
+/** The same hint for one load's door: `/tasks or Alt+Shift+B`. */
+export function tasksHint(shortcuts: Shortcuts): string {
+  return `${TASKS_COMMAND_LABEL} or ${shortcuts.tasks.label}`;
+}
 
 /** Widget slot this package owns; one line above the editor, replaced in place. */
 export const SUMMARY_KEY = "pi-pretty-task";
@@ -85,7 +98,7 @@ export const STATUS_LINE_KEY = SUMMARY_KEY;
  * above the editor — the footer row is shared with every other extension and the
  * count gets lost there.
  */
-export function statusLineText(tasks: readonly Task[]): string {
+export function statusLineText(tasks: readonly Task[], hint: string = TASKS_HINT): string {
   const running = tasks.filter((task) => task.status === "running").length;
   // A signal is counted beside the running count, not instead of it: the loop is
   // still live and its condition is still raised (ADR-0018).
@@ -97,7 +110,7 @@ export function statusLineText(tasks: readonly Task[]): string {
   if (running > 0) parts.push(`${String(running)} running`);
   if (signalled > 0) parts.push(`${String(signalled)} signal`);
   if (finished > 0) parts.push(`${String(finished)} finished`);
-  return `${parts.join(" · ")} · ${TASKS_HINT}`;
+  return `${parts.join(" · ")} · ${hint}`;
 }
 
 /**
@@ -130,6 +143,7 @@ export function panelSourceFor(
   foreground?: () => number,
   blocked?: () => number,
   settingsBindings?: PanelSettingsBindings,
+  shortcuts: Shortcuts = defaultShortcuts(process.platform),
 ): PanelSource {
   // One projection builds every row; these three only say which field of their own
   // a view adds to it, so a new row field cannot reach one kind and miss another.
@@ -142,6 +156,9 @@ export function panelSourceFor(
 
   return {
     sessionId: scope.sessionId,
+    // The load-time pair: the hint above the panel's keys names the key pi is really
+    // listening for, not whatever a settings file says since (ADR-0037).
+    shortcuts,
     // A foreground run belongs to this session's runner, not to the store, so the
     // panel learns about it through this one call and nothing else (ADR-0020). A
     // blocked call is the store's own count, and the second waiting kind (ADR-0025).
@@ -268,19 +285,40 @@ export function registerTasksCommand(
   foreground?: () => number,
   blocked?: () => number,
   settingsBindings?: PanelSettingsBindings,
+  shortcuts: Shortcuts = defaultShortcuts(process.platform),
 ): void {
   pi.registerCommand(TASKS_COMMAND, {
     description: "Open the task panel: background processes, loops and chains",
     handler: async (_args, ctx) => {
-      await openPanel(ctx, processes, loops, chains, foreground, blocked, settingsBindings);
+      await openPanel(
+        ctx,
+        processes,
+        loops,
+        chains,
+        foreground,
+        blocked,
+        settingsBindings,
+        shortcuts,
+      );
     },
   });
   // The status line advertises this key, so it has to work: the panel is the only
   // way to a running task's output without a tool call.
-  pi.registerShortcut(TASKS_SHORTCUT, {
+  // The key this load binds, not the package's default: a configured door has to be
+  // the key pi answers to, or the status line advertises a key nobody listens for.
+  pi.registerShortcut(shortcuts.tasks.keyId, {
     description: "Open the task panel",
     handler: async (ctx) => {
-      await openPanel(ctx, processes, loops, chains, foreground, blocked, settingsBindings);
+      await openPanel(
+        ctx,
+        processes,
+        loops,
+        chains,
+        foreground,
+        blocked,
+        settingsBindings,
+        shortcuts,
+      );
     },
   });
 }
@@ -299,6 +337,7 @@ async function openPanel(
   foreground?: () => number,
   blocked?: () => number,
   settingsBindings?: PanelSettingsBindings,
+  shortcuts: Shortcuts = defaultShortcuts(process.platform),
 ): Promise<void> {
   if (ctx.mode !== "tui" || !ctx.hasUI) {
     ctx.ui.notify(
@@ -317,6 +356,7 @@ async function openPanel(
     foreground,
     blocked,
     settingsBindings,
+    shortcuts,
   );
 
   await ctx.ui.custom<void>(
@@ -336,7 +376,7 @@ async function openPanel(
     },
   );
 
-  await publishStatus(ctx.ui, processes, loops, chains, scope);
+  await publishStatus(ctx.ui, processes, loops, chains, scope, shortcuts);
 }
 
 /**
@@ -349,6 +389,7 @@ export async function publishStatus(
   loops: LoopTasks,
   chains: ChainTasks,
   scope: TaskScope,
+  shortcuts: Shortcuts = defaultShortcuts(process.platform),
 ): Promise<void> {
   try {
     // Every record is counted, children included (ADR-0014): a fire that fails every
@@ -363,9 +404,10 @@ export async function publishStatus(
       ...scheduled.map((view) => view.task),
       ...queues.map((view) => view.task),
     ];
-    ui.setWidget(SUMMARY_KEY, tasks.length === 0 ? undefined : [statusLineText(tasks)]);
+    const hint = tasksHint(shortcuts);
+    ui.setWidget(SUMMARY_KEY, tasks.length === 0 ? undefined : [statusLineText(tasks, hint)]);
   } catch {
     // The count is a courtesy: a store that cannot list still gets the way back in.
-    ui.setWidget(SUMMARY_KEY, [TASKS_HINT]);
+    ui.setWidget(SUMMARY_KEY, [tasksHint(shortcuts)]);
   }
 }

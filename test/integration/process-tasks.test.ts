@@ -12,12 +12,16 @@ import { validateToolArguments } from "@earendil-works/pi-ai";
 import { Value } from "typebox/value";
 import { afterEach, describe, expect, it } from "vitest";
 import { sessionTaskDirectory, taskRecordPath } from "../../src/tasks/base/runtime-state.js";
+import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import { TaskSessions } from "../../src/tasks/base/task-sessions.js";
 import { ChainTasks } from "../../src/tasks/chain/chain-tasks.js";
 import { ProcessTasks } from "../../src/tasks/process/process-tasks.js";
 import { processTaskTools } from "../../src/tasks/process/tools.js";
 import { createHarness, type Harness, resultText } from "../support/extension-harness.js";
 import { isAlive, killTree, makeTempDir, waitFor, writeScript } from "../support/processes.js";
+
+/** The keys a default load binds: what a fixture with no configuration shows (ADR-0037). */
+const SHORTCUTS = defaultShortcuts(process.platform);
 
 interface TaskDetails {
   id: string;
@@ -287,6 +291,8 @@ describe("pretty_task_bg_run's directory and environment", () => {
     const run = processTaskTools(
       processes,
       new ChainTasks({ sessions, processes: () => processes }),
+      undefined,
+      { shortcuts: SHORTCUTS },
     ).find((tool) => tool.name === "pretty_task_bg_run");
     if (run === undefined) throw new Error("pretty_task_bg_run is not registered");
     const accepts = (env: unknown): boolean =>
@@ -825,7 +831,7 @@ describe("pretty_task_bg_wait", () => {
     const sessions = new TaskSessions();
     const store = new ProcessTasks({ sessions });
     const chains = new ChainTasks({ sessions, processes: () => store });
-    const tools = processTaskTools(store, chains, new Map());
+    const tools = processTaskTools(store, chains, new Map(), { shortcuts: SHORTCUTS });
     const runTool = tools.find((tool) => tool.name === "pretty_task_bg_run");
     const waitTool = tools.find((tool) => tool.name === "pretty_task_bg_wait");
     const killTool = tools.find((tool) => tool.name === "pretty_task_bg_kill");

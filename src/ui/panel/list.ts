@@ -211,10 +211,13 @@ export function foregroundHint(panel: PanelView): string | undefined {
   const front = inFront === 1 ? "1 command in front" : `${String(inFront)} commands in front`;
   // A foreground run is not a task yet and a blocked call is: the wording keeps
   // that difference visible while the key count stays one number (ADR-0025).
-  if (blocked <= 0) return `↪ ${front} · ctrl+shift+b moves it to the background`;
+  // The key is the one this load bound, spelled for a person: a hint that named the
+  // package default would send a reader pressing a key nothing listens for (ADR-0037).
+  const release = panel.source.shortcuts.release.label;
+  if (blocked <= 0) return `↪ ${front} · ${release} moves it to the background`;
   const held = blocked === 1 ? "1 blocked call" : `${String(blocked)} blocked calls`;
-  if (inFront <= 0) return `↪ ${held} · ctrl+shift+b lets it go`;
-  return `↪ ${front}, ${held} · ctrl+shift+b lets one go`;
+  if (inFront <= 0) return `↪ ${held} · ${release} lets it go`;
+  return `↪ ${front}, ${held} · ${release} lets one go`;
 }
 
 /** The box around the rows: the header sits above it, the keys inside the bottom. */

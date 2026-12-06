@@ -17,6 +17,7 @@ import {
   type TaskScope,
   taskRecordPath,
 } from "../../src/tasks/base/runtime-state.js";
+import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import type { ProcessTask } from "../../src/tasks/base/task.js";
 import { TaskSessions } from "../../src/tasks/base/task-sessions.js";
 import { type DetachedResult, ForegroundRunner } from "../../src/tasks/process/foreground.js";
@@ -31,13 +32,21 @@ afterEach(async () => {
 });
 
 /** A runner over one session in its own directory, with the processes faked. */
+/** The keys a default load binds: what a fixture with no configuration shows (ADR-0037). */
+const SHORTCUTS = defaultShortcuts(process.platform);
+
 async function makeRunner(onDetached?: (detached: DetachedResult) => void) {
   const dir = await makeTempDir();
   cleanup.push(dir.dispose);
   const sessions = new TaskSessions();
   const supervisor = fakeSupervisor();
   const tasks = new ProcessTasks({ sessions, supervise: supervisor.supervise });
-  const runner = new ForegroundRunner({ tasks, detachAfterMs: 0, onDetached });
+  const runner = new ForegroundRunner({
+    tasks,
+    detachAfterMs: 0,
+    onDetached,
+    release: SHORTCUTS.release,
+  });
   const scope: TaskScope = { cwd: dir.path, sessionId: "session-runner" };
   runner.setScope(scope);
   return { dir, runner, supervisor, scope };

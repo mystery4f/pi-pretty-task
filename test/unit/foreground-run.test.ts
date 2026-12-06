@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import {
   describeDetach,
   detachedNotice,
@@ -166,14 +167,15 @@ describe("foreground run", () => {
   });
 });
 
+/** The keys a default load binds: what a fixture with no configuration shows (ADR-0037). */
+const SHORTCUTS = defaultShortcuts(process.platform);
+
 describe("detach wording", () => {
   it("names the task and both ways to follow it", () => {
-    const notice = detachedNotice({
-      kind: "detached",
-      taskId: "bg-12",
-      trigger: "shortcut",
-      afterSeconds: 40,
-    });
+    const notice = detachedNotice(
+      { kind: "detached", taskId: "bg-12", trigger: "shortcut", afterSeconds: 40 },
+      SHORTCUTS.release,
+    );
     expect(notice).toContain("↪ moved to bg-12");
     expect(notice).toContain("pretty_task_bg_logs bg-12");
     expect(notice).toContain("pretty_task_bg_kill bg-12");
@@ -184,9 +186,9 @@ describe("detach wording", () => {
 
   it("says which trigger ended the wait, so the two paths are not one text", () => {
     const base = { kind: "detached", taskId: "bg-9", afterSeconds: 91 } as const;
-    const shortcut = detachedNotice({ ...base, trigger: "shortcut" });
-    const timeout = detachedNotice({ ...base, trigger: "timeout" });
-    const shutdown = detachedNotice({ ...base, trigger: "shutdown" });
+    const shortcut = detachedNotice({ ...base, trigger: "shortcut" }, SHORTCUTS.release);
+    const timeout = detachedNotice({ ...base, trigger: "timeout" }, SHORTCUTS.release);
+    const shutdown = detachedNotice({ ...base, trigger: "shutdown" }, SHORTCUTS.release);
     expect(shortcut).toContain("ctrl+shift+b");
     expect(timeout).toContain("held the front for 91s");
     expect(timeout).not.toContain("ctrl+shift+b");

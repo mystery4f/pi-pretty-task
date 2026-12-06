@@ -7,19 +7,23 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import { detachReason } from "../../src/tasks/process/foreground.js";
 import {
   type DetachedTaskDetails,
-  renderTaskDetached,
+  detachedCardRenderer,
   TASK_DETACHED_ENTRY_TYPE,
 } from "../../src/ui/notification.js";
 import { createHarness, plainTheme } from "../support/extension-harness.js";
 
 const TURN = { cwd: process.cwd(), sessionId: "session-detached-card" };
 
+/** The keys a default load binds: the card names the release key, so tests name it too. */
+const SHORTCUTS = defaultShortcuts(process.platform);
+
 /** Draw one card exactly as pi draws an entry, with a theme that draws text as given. */
 function drawLines(data: DetachedTaskDetails | undefined, width = 80): string[] {
-  const component = renderTaskDetached(
+  const component = detachedCardRenderer(SHORTCUTS.release)(
     { type: "custom", customType: TASK_DETACHED_ENTRY_TYPE, data } as never,
     { expanded: false, keyText: () => "", keyHint: () => "" } as never,
     plainTheme(),
@@ -64,7 +68,9 @@ describe("the detach card", () => {
     expect(title).toContain("bg-nkrja");
     expect(title).toContain("held 40.0s");
     // The clause is the one the tool result carried: one trigger, one wording.
-    expect(lineAt(lines, 3).trim()).toBe(detachReason({ trigger: "shortcut", afterSeconds: 40 }));
+    expect(lineAt(lines, 3).trim()).toBe(
+      detachReason({ trigger: "shortcut", afterSeconds: 40 }, SHORTCUTS.release),
+    );
     expect(lineAt(lines, 3)).toContain("ctrl+shift+b");
     expect(lineAt(lines, 4)).toContain("pretty_task_bg_logs id=bg-nkrja");
     expect(lineAt(lines, 5)).toContain("pretty_task_bg_kill id=bg-nkrja");

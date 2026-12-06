@@ -63,7 +63,7 @@ export const TOUR = [
     label: "story:start",
     ms: 2_000,
     // The key, not the command: a press, and the same spelling the status line prints.
-    key: "Shift↓",
+    key: "Shift+↓",
     surface: "panel:list",
     topic: "the panel opens on every status and the same task is in the list",
     mark: "the panel opens on every status",
@@ -189,7 +189,7 @@ export const LEGEND = [
   "ctrl+shift+b moves one waiting command to the background — a foreground command, or a wait: true call",
   "Esc on that blocked call ends the wait; the command keeps running",
   // The door is a key here; `/tasks` is the typing form the status line also prints.
-  "Shift↓ opens this panel at any time; /tasks does the same when typing is easier",
+  "Shift+↓ opens this panel at any time; /tasks does the same when typing is easier",
 ];
 
 /**

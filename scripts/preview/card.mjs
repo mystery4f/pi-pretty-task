@@ -8,7 +8,8 @@
  */
 
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { renderTaskDetached, TASK_DETACHED_ENTRY_TYPE } from "../../dist/ui/notification.js";
+import { defaultShortcuts } from "../../dist/tasks/base/shortcut.js";
+import { detachedCardRenderer, TASK_DETACHED_ENTRY_TYPE } from "../../dist/ui/notification.js";
 import { makeTheme } from "./theme.mjs";
 
 const WIDTH = 96;
@@ -23,7 +24,7 @@ export function renderDetachCards() {
   const theme = makeTheme();
   const lines = [];
   for (const data of CARDS) {
-    const component = renderTaskDetached(
+    const component = detachedCardRenderer(defaultShortcuts(process.platform).release)(
       { type: "custom", customType: TASK_DETACHED_ENTRY_TYPE, data },
       { expanded: false, keyText: () => "", keyHint: () => "" },
       theme,

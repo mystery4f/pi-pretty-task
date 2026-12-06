@@ -43,6 +43,12 @@ import {
   templateConfigPaths,
 } from "../process/templates.js";
 import { writeAtomic } from "./atomic.js";
+import {
+  defaultShortcutKeyIds,
+  parseShortcutKey,
+  type Shortcuts,
+  shortcutKey,
+} from "./shortcut.js";
 
 /** Bytes of output one process task keeps before the cap stops it. */
 export const DEFAULT_OUTPUT_CAP_BYTES = 20 * 1024 * 1024;
@@ -123,12 +129,19 @@ export interface SettingsFileLayer {
   readonly shellPath?: string;
   readonly posixShell?: PosixShellName;
   readonly posixShellPath?: string;
+  /**
+   * KeyId that opens the panel. Held as the file wrote it; the parsed form lives in
+   * `Settings.shortcuts`, so a save does not rewrite the user's spelling (ADR-0037).
+   */
+  readonly tasksShortcut?: string;
+  /** KeyId that lets exactly one waiting command go; the same raw/parsed split. */
+  readonly releaseShortcut?: string;
 }
 
-/** The ten canonical setting keys in `"settings"` inside `pretty-task.json`. */
+/** The eleven canonical setting keys in `"settings"` inside `pretty-task.json`. */
 export type SettingKey = keyof SettingsFileLayer;
 
-/** All ten setting keys accepted inside `"settings"` in `pretty-task.json`. */
+/** All eleven setting keys accepted inside `"settings"` in `pretty-task.json`. */
 export const KNOWN_SETTING_KEYS: readonly SettingKey[] = [
   "outputCapBytes",
   "maxRunningTasks",
@@ -140,10 +153,19 @@ export const KNOWN_SETTING_KEYS: readonly SettingKey[] = [
   "shellPath",
   "posixShell",
   "posixShellPath",
+  "tasksShortcut",
+  "releaseShortcut",
 ];
 
-/** Map from each `"settings"` JSON key to its frozen `PI_PRETTY_TASK_*` environment variable. */
-export const SETTING_ENV_BY_KEY: Readonly<Record<SettingKey, string>> = {
+/**
+ * Map from each `"settings"` JSON key to its frozen `PI_PRETTY_TASK_*` environment
+ * variable, where one exists.
+ *
+ * The ten `PI_PRETTY_TASK_*` variables are frozen, so the two shortcut keys have no
+ * variable and no entry: a JSON key without an env counterpart is the honest shape,
+ * and inventing a variable to keep the type tidy would thaw that list (ADR-0037).
+ */
+export const SETTING_ENV_BY_KEY: Readonly<Partial<Record<SettingKey, string>>> = {
   outputCapBytes: OUTPUT_CAP_ENV,
   maxRunningTasks: MAX_RUNNING_TASKS_ENV,
   notify: NOTIFY_ENV,
@@ -160,6 +182,10 @@ export const SETTING_ENV_BY_KEY: Readonly<Record<SettingKey, string>> = {
 export const RELOAD_REQUIRED_SETTING_KEYS: readonly SettingKey[] = [
   "adoptForeground",
   "retentionDays",
+  "tasksShortcut",
+  "releaseShortcut",
+  // Both keys are registered with pi at load, and a registration cannot be undone:
+  // a changed value takes effect on the next `/reload` (ADR-0037).
 ];
 
 /** Whether changing this setting in `pretty-task.json` requires `/reload` to take effect. */
@@ -179,6 +205,8 @@ export function settingKeysForPlatform(platform: NodeJS.Platform): readonly Sett
         "foregroundTimeoutSeconds",
         "shell",
         "shellPath",
+        "tasksShortcut",
+        "releaseShortcut",
       ]
     : [
         "outputCapBytes",
@@ -189,6 +217,8 @@ export function settingKeysForPlatform(platform: NodeJS.Platform): readonly Sett
         "foregroundTimeoutSeconds",
         "posixShell",
         "posixShellPath",
+        "tasksShortcut",
+        "releaseShortcut",
       ];
 }
 
@@ -240,6 +270,12 @@ export interface Settings {
   readonly templatePaths: TemplateConfigPaths;
   /** Target platform these settings were resolved for. */
   readonly platform: NodeJS.Platform;
+  /**
+   * The two keys this load binds, parsed and spelled the way pi takes them. Read
+   * once at load and never re-read: `registerShortcut` cannot be undone, so a
+   * changed value waits for `/reload` (ADR-0037).
+   */
+  readonly shortcuts: Shortcuts;
   /** Which of the four layers (`env` > `project` > `agent` > `default`) supplied each setting. */
   readonly sources: Readonly<Record<SettingKey, SettingSource>>;
   /** Raw normalized values from each of the four layers before merging. */
@@ -274,6 +310,10 @@ const SCALAR_KEYS = [
   "retentionDays",
   "adoptForeground",
   "foregroundTimeoutSeconds",
+  // Both merge as plain scalars: the highest layer that names one owns it, and the
+  // default layer carries the platform's own value (ADR-0037).
+  "tasksShortcut",
+  "releaseShortcut",
 ] as const;
 
 const TOP_LEVEL_CONFIG_KEYS: ReadonlySet<string> = new Set(["settings", "templates"]);
@@ -314,6 +354,8 @@ export function readSettings(options: SettingsOptions = {}): Settings {
     shellPath: "default",
     posixShell: "default",
     posixShellPath: "default",
+    tasksShortcut: "default",
+    releaseShortcut: "default",
   };
   const effective: Record<string, unknown> = {};
 
@@ -392,6 +434,12 @@ export function readSettings(options: SettingsOptions = {}): Settings {
   const foregroundTimeoutSeconds =
     typedEffective.foregroundTimeoutSeconds ?? DEFAULT_FOREGROUND_TIMEOUT_SECONDS;
 
+  // Both keys are parsed here, once, so a value that cannot be a key fails the load
+  // with a message naming it, and two keys that resolve to the same press fail too:
+  // pi's own conflict check compares literal strings, so `alt+shift+b` and
+  // `shift+alt+b` would reach it as two different keys (ADR-0037).
+  const shortcuts = resolveShortcuts(typedEffective, platform, sources);
+
   return {
     outputCapBytes,
     shellPolicy,
@@ -403,6 +451,7 @@ export function readSettings(options: SettingsOptions = {}): Settings {
     foregroundTimeoutSeconds,
     templatePaths,
     platform,
+    shortcuts,
     sources,
     layers: {
       env: envLayer,
@@ -423,7 +472,43 @@ function defaultSettingsLayer(platform: NodeJS.Platform): SettingsFileLayer {
     adoptForeground: "off",
     foregroundTimeoutSeconds: DEFAULT_FOREGROUND_TIMEOUT_SECONDS,
     ...(platform === "win32" ? { shell: "bash" as const } : { posixShell: "bash" as const }),
+    tasksShortcut: defaultShortcutKeyIds(platform).tasks,
+    releaseShortcut: defaultShortcutKeyIds(platform).release,
   };
+}
+
+/**
+ * Both keys of this load, parsed and compared.
+ *
+ * The parse is what makes a value that cannot be a key a failure at load instead of
+ * a key nothing answers: `matchesKey` returns false for a KeyId it cannot read, and
+ * `registerShortcut` stores whatever string it was handed, so a typo would install a
+ * dead shortcut in silence. The comparison is by the parsed form, because pi's own
+ * conflict check compares lower-case strings and would read `alt+shift+b` and
+ * `shift+alt+b` as two keys when the terminal sends one press (ADR-0037).
+ */
+function resolveShortcuts(
+  effective: SettingsFileLayer,
+  platform: NodeJS.Platform,
+  sources: Readonly<Record<SettingKey, SettingSource>>,
+): Shortcuts {
+  const defaults = defaultShortcutKeyIds(platform);
+  const tasks = shortcutKey(
+    effective.tasksShortcut ?? defaults.tasks,
+    platform,
+    "settings.tasksShortcut",
+  );
+  const release = shortcutKey(
+    effective.releaseShortcut ?? defaults.release,
+    platform,
+    "settings.releaseShortcut",
+  );
+  if (tasks.keyId === release.keyId) {
+    throw new Error(
+      `settings.tasksShortcut (from ${sources.tasksShortcut}) and settings.releaseShortcut (from ${sources.releaseShortcut}) are the same key ${JSON.stringify(tasks.keyId)}; one press cannot open the panel and let a waiting command go, so one of them would never fire`,
+    );
+  }
+  return { tasks, release };
 }
 
 function parseEnvSettingsLayer(
@@ -638,6 +723,16 @@ export function parseSettingsObject(
       );
     }
     layer.foregroundTimeoutSeconds = value;
+  }
+
+  // One rule for both keys: a value that is not a key pi can press fails here, with
+  // the file, the key and what was received. The raw spelling is kept as written, so
+  // the panel shows the file's own text and saving does not rewrite it.
+  for (const key of ["tasksShortcut", "releaseShortcut"] as const) {
+    const value = raw[key];
+    if (value === undefined) continue;
+    parseShortcutKey(value, `${file}: settings.${key}`);
+    layer[key] = value;
   }
 
   if (platform === "win32") {

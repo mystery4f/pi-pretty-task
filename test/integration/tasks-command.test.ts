@@ -325,7 +325,7 @@ describe("/tasks command", () => {
     // The line was repainted as the turn ran; what matters is where it lands.
     const last = harness.widgets.at(-1);
     expect(last?.lines.join(" | ")).toContain("1 running");
-    expect(last?.lines.join(" | ")).toContain("Shift↓");
+    expect(last?.lines.join(" | ")).toContain("Shift+↓");
   });
 
   it("prints the provider retry a fire is on, and drops it once the turn settles", async () => {

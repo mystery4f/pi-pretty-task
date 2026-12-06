@@ -18,6 +18,7 @@ import type {
   SettingsFileLayer,
   TemplatePatch,
 } from "../../tasks/base/settings.js";
+import type { Shortcuts } from "../../tasks/base/shortcut.js";
 import type { Task } from "../../tasks/base/task.js";
 import type { PromptPreview } from "../../tasks/loop/prompt-file.js";
 import type { TemplateCatalog } from "../../tasks/process/templates.js";
@@ -217,6 +218,11 @@ export interface PanelSource {
    * same key serves both (ADR-0025).
    */
   blocked?(): number;
+  /**
+   * The keys this load binds. The hint above the keys names the release key, and it
+   * has to be the one pi is listening for, not a package constant (ADR-0037).
+   */
+  readonly shortcuts: Shortcuts;
   /** Current four-layer settings snapshot for the settings view (ADR-0029). */
   settings?(): Settings;
   /**

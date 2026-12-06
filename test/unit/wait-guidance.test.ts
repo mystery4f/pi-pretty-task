@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-
+import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import { TaskSessions } from "../../src/tasks/base/task-sessions.js";
 import { ChainTasks } from "../../src/tasks/chain/chain-tasks.js";
 import { ProcessTasks } from "../../src/tasks/process/process-tasks.js";
@@ -21,6 +21,9 @@ import { processTaskTools, WAIT_AFTER_RUN_NUDGE } from "../../src/tasks/process/
 /** The `template` description's ceiling, list of templates included. */
 const TEMPLATE_DESCRIPTION_LIMIT = 900;
 
+/** The keys a default load binds: what a fixture with no configuration shows (ADR-0037). */
+const SHORTCUTS = defaultShortcuts(process.platform);
+
 /** The tools as pi registers them, without a turn ever reaching a store. */
 function registered(templates: ReadonlyMap<string, CommandTemplate> = new Map()) {
   const sessions = new TaskSessions();
@@ -29,6 +32,7 @@ function registered(templates: ReadonlyMap<string, CommandTemplate> = new Map())
     processes,
     new ChainTasks({ sessions, processes: () => processes }),
     templates,
+    { shortcuts: SHORTCUTS },
   );
 }
 

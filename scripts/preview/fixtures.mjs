@@ -6,6 +6,7 @@
  * `PanelSource`, and this is one.
  */
 
+import { defaultShortcuts } from "../../dist/tasks/base/shortcut.js";
 import { deriveTaskName } from "../../dist/tasks/process/process-tasks.js";
 
 /** Every timestamp is an offset from this instant, so a rebuild is byte-stable. */
@@ -371,6 +372,8 @@ export function detachFront() {
 /** A `PanelSource` over the fixtures: no files, no processes, nothing to stop. */
 export const source = {
   sessionId: "9b31d0c5",
+  /** The keys a default load binds; the hint above the panel's keys names the release one. */
+  shortcuts: defaultShortcuts(process.platform),
   list: async () => [...PROCS, ...LOOPS, ...CHILDREN].map(viewOf),
   tail: async (id) => {
     const text = tails.get(id);

@@ -11,6 +11,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { formatClockTime, formatDuration } from "../../src/tasks/base/format.js";
 import type { OutputTail } from "../../src/tasks/base/output.js";
+import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import type {
   ChainTask,
   CmdLoopTask,
@@ -200,11 +201,16 @@ function iterationOf(
     ...overrides,
   };
 }
+/** The keys a default load binds, so an expectation cannot drift from a constant. */
+const SHORTCUTS = defaultShortcuts(process.platform);
+
 /** A source stand-in: rows to list, tails to read, stops to record. */
 /** A source stand-in: rows to list, tails to read, stops to record. */
 class FakeSource implements PanelSource {
   /** The session the panel belongs to; a row tagged otherwise came from elsewhere. */
   readonly sessionId = "mine0000-0000-4000-8000-000000000000";
+  /** The keys the hint above the keys names; a test may swap in a configured pair. */
+  shortcuts = defaultShortcuts(process.platform);
   rows: PanelTaskView[] = [];
   /** Roots of the other sessions in the same checkout, tagged with their session. */
   otherRows: PanelTaskView[] = [];
@@ -449,7 +455,7 @@ describe("the command in front", () => {
 
     // Not a row: a foreground run has no record yet, so the hint is all it gets.
     expect(drawn()).toContain("1 command in front");
-    expect(drawn()).toContain("ctrl+shift+b");
+    expect(drawn()).toContain(SHORTCUTS.release.label);
 
     panel.dispose();
   });
@@ -474,7 +480,7 @@ describe("the command in front", () => {
     const { panel, drawn } = openPanel(new FakeSource(), () => 13_000);
     await panel.settle();
 
-    expect(drawn()).not.toContain("ctrl+shift+b");
+    expect(drawn()).not.toContain(SHORTCUTS.release.label);
 
     panel.dispose();
   });
@@ -486,14 +492,14 @@ describe("the command in front", () => {
     const blockedOnly = openPanel(source, () => 13_000);
     await blockedOnly.panel.settle();
     expect(blockedOnly.drawn()).toContain("1 blocked call");
-    expect(blockedOnly.drawn()).toContain("ctrl+shift+b lets it go");
+    expect(blockedOnly.drawn()).toContain(`${SHORTCUTS.release.label} lets it go`);
     blockedOnly.panel.dispose();
 
     const both = Object.assign(new FakeSource(), { foreground: () => 1, blocked: () => 2 });
     const mixed = openPanel(both, () => 13_000);
     await mixed.panel.settle();
     expect(mixed.drawn()).toContain("1 command in front, 2 blocked calls");
-    expect(mixed.drawn()).toContain("ctrl+shift+b lets one go");
+    expect(mixed.drawn()).toContain(`${SHORTCUTS.release.label} lets one go`);
     mixed.panel.dispose();
   });
 });

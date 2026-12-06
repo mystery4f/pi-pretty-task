@@ -2,7 +2,7 @@
 type: synthesis
 title: pi-pretty-task 文档索引
 created: 2026-11-13
-updated: 2026-12-03
+updated: 2026-12-06
 ---
 
 # pi-pretty-task 文档索引
@@ -60,6 +60,7 @@ updated: 2026-12-03
 | [0034 子进程默认带 PYTHONUNBUFFERED=1](../../docs/adr/0034-child-processes-get-pythonunbuffered.md) | supervisor spawn 时注入 `PYTHONUNBUFFERED=1`，优先级「默认值 < 继承环境 < 调用者 `env`」（空串可清空），因为 Python 把非终端 stdout 块缓冲，运行中的任务日志恒为 0 B（实测 `python probe.py` 结束才写 261 B，`python -u` 第 9.9 秒已 171 B）；不做命令文本启发式（`python3.x`/venv/`uv run`/`poetry run` 永远漏），不新增配置开关 |
 | [0035 命令型闸：退出码决定这一发要不要唤醒](../../docs/adr/0035-a-guard-command-gates-a-prompt-loop-fire.md) | `guard` 扩成 `{path}` 或 `{command, notifyExitCodes, timeoutSeconds?}` 二选一，形状由出现的键判别、不存 `type`（沿用 ADR-0018），同给两键、空串、`notifyExitCodes` 缺省或含 0 一律创建即拒（exit 0 语义是「没事可做」，列进会每发都唤醒）；命令在该会话的任务目录（`.pi/tasks/<session>`）里跑，默认 10 秒、`timeoutSeconds` 可覆盖到 600，超时即拒绝并 `stop()` 整棵树；输出写 `<id>.guard.log`（`outputs` 之外的运行期文件，不建任务记录、上限 64 KiB），通过时只把尾巴（20 行 / 2000 字符）以 `\n\nWhat the guard command printed before this fire:\n` 拼进唤醒文本，被拒时不进模型；拒绝原因仍只进记录与面板；`pumpOnce` 改成「先并发求所有到期 loop 的闸、再逐条应用」，避免一条慢命令拖住别的 loop；`LoopTasks` 收 `supervise` 接缝，测试注入假 supervisor，默认 `startProcess` |
 | [0036 事件驱动的 loop 是第三个 Loop 子类：档期由信号写，监听按会话手动开，一台机器只有一个持有者](../../docs/adr/0036-a-trigger-source-is-armed-per-session.md) | `LoopBase.schedule` 必填且注释把「一个 pump、一套 pause/resume/complete、一个 fire 计数」定成不变量，事件 loop 硬塞进 `PromptLoopTask` 只能编假 cron 或放宽必填字段，故落成第三子类 `EventLoopTask extends Omit<LoopBase, "schedule">`（`kind: "event-loop"`、`trigger: {source, key?}`、`listening: boolean`、prompt/guard/refusals/iterations）；`PromptLedLoop` interface 抽两支共有的七项，各写一份早晚分叉；id 新开 `ev-`（ADR-0011），store 5 → 6（旧文件照读：缺 `lastSignalKey` 当从未收过事件，缺 `listening` 当没在听）；创建与监听各开独立工具 `pretty_task_loop_create_event` / `loop_listen` / `loop_unlisten`（`arm` 这个词不通，用户问过「arm 是什么」，已改名；不塞进 create 靠键判别、不挂 loop_update 的 `action`），工具数 11 → 14，三份草稿实测合计 17,976，故 `PROMPT_TEXT_LIMIT` 15,700 → 18,000；句柄与租约不进记录，记录里只留 `listening` 意图位，一张「会话 × source」watch 表按 source 分行、由同会话订阅者共享，`listen` 幂等、`unlisten` 引用计数，新 loop 订阅一个已有人听的 source 仍须自己 `listen`（由 `test/unit/loop-listen.test.ts` 的「keeps a second loop silent until it listens too」钉住）；租约 `$PI_CODING_AGENT_DIR/pretty-task/sources/<id>.lease` 存 `{sessionId, pid, heartbeatAt}`，pid 不在或心跳超 90 秒算陈旧可接管，续租挂已有 pump 定时器（`src/index.ts:675`）心跳 30 秒；同 sessionId 回来恢复监听但启动前积压一律跳过并报数；`fire` 对 event loop 开放（按当前 prompt 立刻唤醒一次，`lastSignalKey` 不动）；命中先落盘 `lastSignalKey` 再抬 `nextFireAt` 到 `max(now, lastFireAt + MIN_FIRE_GAP_MS)` 再 `pump()`，30 秒地板与 `maxFires` / `expiresAt` 照旧继承；另附「动作 × 子类」8 × 3 矩阵（含拒绝文案）、面板 25 处逐行判定、三份状态 × 三条路径恢复表、store 5 → 6 的读取兜法表 |
+| [0037 两个快捷键变成配置项](../../docs/adr/0037-the-two-shortcut-keys-become-settings.md) | 两个键从写死变成 `"settings".tasksShortcut` / `releaseShortcut`：pi 的 KeyId 语法 + 四个键盘叫法别名（`option`→`alt`，`cmd`/`command`/`win`→`super`），规范化按 `ctrl`、`shift`、`alt`、`super` 排列；默认值按平台取值（linux / win32 / darwin 三行，今天相同），`ctrl+shift+b` 被 herdr-app 的 `global` 段吞掉与「非 Kitty 终端分不出 Shift」写进配置文档；不加环境变量（十个已冻结，`SETTING_ENV_BY_KEY` 改 `Partial`），加载时解析并自比冲突（pi 只比字面小写），两个键进 `RELOAD_REQUIRED_SETTING_KEYS`；一个 `Shortcuts` 值喂到注册、状态行、面板提示、工具描述与改道卡片，`TASKS_SHORTCUT_LABEL` 由 KeyId 生成（`Shift+↓`） |
 
 ## 工具链与代码风格
 

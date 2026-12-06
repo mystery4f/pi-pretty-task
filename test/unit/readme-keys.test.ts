@@ -5,7 +5,7 @@
  * a key the README advertises must be one the panel accepts **on the page it is
  * documented under**: `←` goes back from a detail, it does nothing in the list, so a
  * single whitelist covering both pages would let exactly that mistake through. The
- * door (`/tasks` or `Shift↓`) is compared verbatim against the one string the status
+ * door (`/tasks` or `Shift+↓`) is compared verbatim against the one string the status
  * line prints, because a hint and a shortcut drift apart when each has its own copy.
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>

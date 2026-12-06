@@ -30,6 +30,7 @@ import {
   writeSettingsFile,
   writeTemplateFile,
 } from "../../src/tasks/base/settings.js";
+import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import { MAX_TIMEOUT_MS } from "../../src/tasks/process/limits.js";
 import {
   POSIX_SHELL_ENV,
@@ -847,6 +848,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
       done: () => undefined,
       refreshMs: 0,
       source: {
+        shortcuts: defaultShortcuts(process.platform),
         list: async () => [],
         tail: async () => undefined,
         stop: async () => undefined,
@@ -1030,6 +1032,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
       done: () => undefined,
       refreshMs: 0,
       source: {
+        shortcuts: defaultShortcuts(process.platform),
         list: async () => [],
         tail: async () => undefined,
         stop: async () => undefined,
@@ -1102,6 +1105,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
       done: () => undefined,
       refreshMs: 0,
       source: {
+        shortcuts: defaultShortcuts(process.platform),
         list: async () => [
           {
             task: {
@@ -1176,6 +1180,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
       done: () => undefined,
       refreshMs: 0,
       source: {
+        shortcuts: defaultShortcuts(process.platform),
         list: async () => [
           {
             task: {

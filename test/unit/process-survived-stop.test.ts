@@ -10,6 +10,7 @@
 import type { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TaskScope } from "../../src/tasks/base/runtime-state.js";
+import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import { TaskSessions } from "../../src/tasks/base/task-sessions.js";
 import { ChainTasks, type ChainTaskView } from "../../src/tasks/chain/chain-tasks.js";
 import {
@@ -47,15 +48,18 @@ function makeStores(options: Pick<ProcessTasksOptions, "survivedRetryMs">) {
   return { sessions, processes, chainTasks, supervisor };
 }
 
+/** The keys a default load binds: what a fixture with no configuration shows (ADR-0037). */
+const SHORTCUTS = defaultShortcuts(process.platform);
+
 /** Run `pretty_task_bg_kill` on one id the way the tool does, and return what it said. */
 async function kill(
   stores: ReturnType<typeof makeStores>,
   scope: TaskScope,
   id: string,
 ): Promise<string> {
-  const tool = processTaskTools(stores.processes, stores.chainTasks).find(
-    (candidate) => candidate.name === "pretty_task_bg_kill",
-  );
+  const tool = processTaskTools(stores.processes, stores.chainTasks, undefined, {
+    shortcuts: SHORTCUTS,
+  }).find((candidate) => candidate.name === "pretty_task_bg_kill");
   if (tool === undefined) throw new Error("pretty_task_bg_kill is not registered");
   const ctx = {
     cwd: scope.cwd,

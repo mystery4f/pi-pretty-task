@@ -35,7 +35,7 @@ Requires pi and Node >= 22.19. A local checkout works too: `pi install ./path/to
 | Find out what that wake-up actually did | `pretty_task_loop_list` with an id |
 | Wake it only when something actually happened | `pretty_task_loop_create_event`, then `pretty_task_loop_listen` |
 | Stop listening again without deleting the loop | `pretty_task_loop_unlisten` |
-| Just look at everything | `/tasks` or `Shift↓` — the same door the status line prints |
+| Just look at everything | `/tasks` or `Shift+↓` — the same door the status line prints |
 
 Event loops — `pretty_task_loop_create_event` with `pretty_task_loop_listen` — are designed in [ADR-0036](docs/adr/0036-a-trigger-source-is-armed-per-session.md) and are not in a release yet; the table above names them so the design can be reviewed against the page a user will read.
 
@@ -67,7 +67,7 @@ Deliberately not here: subagent/delegate/fusion tools, monitors-with-shell, work
 
 ## The panel
 
-Opens with `/tasks` or `Shift↓`, and has three tabs — processes, loops, chains — plus five filters (`all`, `running`, `failed`, `done`, `signal`). It opens on `all`, so a session whose work has all ended still shows its rows; `f` narrows. One summary line above the editor stays after it closes; the footer row is shared with every other extension, so the count lives where it can be read.
+Opens with `/tasks` or `Shift+↓`, and has three tabs — processes, loops, chains — plus five filters (`all`, `running`, `failed`, `done`, `signal`). It opens on `all`, so a session whose work has all ended still shows its rows; `f` narrows. One summary line above the editor stays after it closes; the footer row is shared with every other extension, so the count lives where it can be read.
 
 List keys: `↑/↓` select, `Enter` open, `k` stop, `a` stop all, `f` cycle filter (`all`/`running`/`failed`/`done`/`signal`), `o` toggle other sessions' records, `R` rerun, `c` show the output path, `/` search, `s` open settings, `x` close from the list, `1/2/3` pick a tab, `alt+q` close from anywhere (the first press leaves search mode).
 
@@ -205,10 +205,12 @@ Every setting resolves across four layers — `process.env` (`PI_PRETTY_TASK_*`)
 | `posixShell`, `posixShellPath` / `PI_PRETTY_TASK_POSIX_SHELL`, `_POSIX_SHELL_PATH` | `bash` | POSIX shell (`inherit`, `bash`, `sh`) and its path |
 | `adoptForeground` / `PI_PRETTY_TASK_ADOPT_FOREGROUND` | `off` | Run pi's `bash` tool and `!` commands through this extension, so the command in front can be moved to a task; the `powershell` tool it registers has no such move (requires `/reload`) |
 | `foregroundTimeoutSeconds` / `PI_PRETTY_TASK_FOREGROUND_TIMEOUT` | `0` | Seconds before the command in front is moved to the background by itself; `0` never moves; either trigger says which one it was, once, in the tool result and on a card |
+| `tasksShortcut` (no env variable) | `Shift+↓` | Key that opens this panel: any pi key id, written the way `/hotkeys` prints it (requires `/reload`) |
+| `releaseShortcut` (no env variable) | `Ctrl+Shift+B` | Key that lets exactly one waiting command go; the one to change when your terminal eats the default, e.g. to `alt+shift+b` (requires `/reload`) |
 
 The OSC 9 notification rings once per task and only on an ending: `completed`, `failed`, `killed` and `interrupted` write `\u001b]9;<name> <status>\u0007`, a running or paused task writes nothing, and `PI_PRETTY_TASK_NOTIFY=off` (or `"notify": "off"`) silences all of it. A terminal that ignores OSC 9 shows nothing at all, which is why the same ending is also a card.
 
-Command templates and `"settings"` share `<project>/.pi/pretty-task.json` and `~/.pi/agent/pretty-task.json`, project first. Editing settings from `/tasks` (`s`) writes atomically and preserves `"templates"` in the same file; a template edit applies to the next `pretty_task_bg_run` call, while the two startup-only settings (`adoptForeground`, `retentionDays`) need `/reload` and the remaining settings update the live session immediately. The settings page also lists every template of the merged catalog with its command (`↓` past the last setting) and `d` removes the one under the cursor from the target file; the detail view's `S` saves a process's or command loop's command as a new template. Adding or changing a template by hand is covered by the bundled `pretty-task-templates` skill.
+Command templates and `"settings"` share `<project>/.pi/pretty-task.json` and `~/.pi/agent/pretty-task.json`, project first. Editing settings from `/tasks` (`s`) writes atomically and preserves `"templates"` in the same file; a template edit applies to the next `pretty_task_bg_run` call, while the startup-only settings (`adoptForeground`, `retentionDays`, `tasksShortcut`, `releaseShortcut`) need `/reload` and the remaining settings update the live session immediately. The two keys accept pi’s own modifier names plus the three a keyboard prints — `option` for `alt`, and `cmd`, `command` or `win` for `super` — in any order; a value that is not a key, or two keys that resolve to the same press, fails the load instead of leaving a shortcut nothing answers to. The settings page also lists every template of the merged catalog with its command (`↓` past the last setting) and `d` removes the one under the cursor from the target file; the detail view's `S` saves a process's or command loop's command as a new template. Adding or changing a template by hand is covered by the bundled `pretty-task-templates` skill.
 
 Full detail, including the four-layer rules, shell pairing, decoding order and per-call `cwd`/`env`: [docs/configuration.md](docs/configuration.md).
 

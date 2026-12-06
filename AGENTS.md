@@ -50,6 +50,7 @@ Source references from the two upstream plugins are cloned under `.tmp/` (git-ig
 - `README.md` is the user-facing entry point, not a changelog: every user-visible capability change lands there in the same change (what it does, the call that uses it, and a regenerated screenshot when the panel changes). The key list and the preview images are test-guarded against panel drift, so edit the README when the panel moves rather than keeping a second copy somewhere else. Material a user never reads — ADRs, scope notes, handoff state — stays out of it.
 - The tools table in that README is part of the same surface: a new or changed parameter means the row of that tool moves too, not only the prose section that explains the feature. A README correction is released like any other user-visible change — land it with a version bump and a release, never leave it on `main` undescribed by any tag.
 - The ten existing `PI_PRETTY_TASK_*` environment variables are frozen: never add a new environment variable; every future setting lives only in `pretty-task.json`.
+- The two shortcut keys (`tasksShortcut`, `releaseShortcut`, ADR-0037) are settings with no environment variable. A value that is not a pi KeyId, or two keys that resolve to one press, fails the load: `matchesKey` answers `false` for anything it cannot parse, so a quietly ignored value would be a shortcut nobody can press.
 
 ### pi-lens hints
 

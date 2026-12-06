@@ -46,12 +46,12 @@ import { processTaskTools, type TemplateResolver } from "./tasks/process/tools.j
 import { LOOP_WAKE_CUSTOM_TYPE, renderLoopWake, sendLoopWake } from "./ui/loop-wake.js";
 import {
   type DetachedTaskDetails,
+  detachedCardRenderer,
   LOOP_SIGNAL_CUSTOM_TYPE,
   type NoticeSender,
   notifyLoopSignal,
   notifyTaskFinished,
   renderLoopSignal,
-  renderTaskDetached,
   renderTaskFinished,
   TASK_DETACHED_ENTRY_TYPE,
   TASK_FINISHED_CUSTOM_TYPE,
@@ -211,6 +211,10 @@ export function createExtension(
       agentDir: options.agentDir,
     });
   let settings = readCurrentSettings();
+  // The keys are captured once, not read from `settings` afterwards: a registration
+  // cannot be undone, so every surface of this load names the key this load bound,
+  // and a value saved in the panel takes effect on `/reload` (ADR-0037).
+  const shortcuts = settings.shortcuts;
   // Templates are configuration too, but a bad file only costs that file's
   // names: say what is wrong, keep the extension loaded, and let the other file
   // still supply templates.
@@ -438,6 +442,7 @@ export function createExtension(
   const foreground = new ForegroundRunner({
     tasks: processTasks,
     detachAfterMs: settings.foregroundTimeoutMs,
+    release: shortcuts.release,
     now,
     // One card per detach, whichever trigger caused it. A card rather than a notice:
     // the model already has these facts in the tool result, so the entry keeps them
@@ -517,13 +522,14 @@ export function createExtension(
     // The same minute the front is closed for: a `wait: true` call holds the turn
     // open exactly the way a foreground command does (ADR-0026).
     blockingRefusal: () => foreground.window.refusal(),
+    shortcuts,
   }))
     pi.registerTool(tool);
   for (const tool of loopTaskTools(loops)) pi.registerTool(tool);
   pi.registerMessageRenderer(TASK_FINISHED_CUSTOM_TYPE, renderTaskFinished);
   pi.registerMessageRenderer(LOOP_SIGNAL_CUSTOM_TYPE, renderLoopSignal);
   pi.registerMessageRenderer(LOOP_WAKE_CUSTOM_TYPE, renderLoopWake);
-  pi.registerEntryRenderer(TASK_DETACHED_ENTRY_TYPE, renderTaskDetached);
+  pi.registerEntryRenderer(TASK_DETACHED_ENTRY_TYPE, detachedCardRenderer(shortcuts.release));
   registerTasksCommand(
     pi,
     processTasks,
@@ -564,6 +570,7 @@ export function createExtension(
         return loadTemplates(readCurrentSettings(cwd).templatePaths);
       },
     },
+    shortcuts,
   );
 
   // The takeover is opt-in and covers only what this extension spawns: a tool it
@@ -588,7 +595,7 @@ export function createExtension(
   // key is registered whether adoption is on or off (ADR-0025). With several
   // candidates it acts on none and says so — the rule ADR-0020 set, now counting
   // both kinds together.
-  pi.registerShortcut("ctrl+shift+b", {
+  pi.registerShortcut(shortcuts.release.keyId, {
     description: "Let exactly one waiting command go: the foreground command or a blocked call",
     handler: async (ctx) => {
       const outcome = await letOneGo(foreground, processTasks);
@@ -627,7 +634,7 @@ export function createExtension(
     const ui = statusUi;
     const scope = statusScope;
     if (ui === undefined || scope === undefined) return;
-    void publishStatus(ui, processTasks, loops, chainTasks, scope);
+    void publishStatus(ui, processTasks, loops, chainTasks, scope, shortcuts);
   };
   /**
    * Adopt the UI of whatever event is running. `session_start` is the normal way
@@ -648,7 +655,7 @@ export function createExtension(
     // A run starts inside a tool call, which carries no session of its own.
     foreground.setScope(scope);
     uiAttached = ctx.hasUI === true;
-    if (fresh) await publishStatus(ctx.ui, processTasks, loops, chainTasks, scope);
+    if (fresh) await publishStatus(ctx.ui, processTasks, loops, chainTasks, scope, shortcuts);
   };
 
   const interval = options.pumpIntervalMs ?? DEFAULT_PUMP_INTERVAL_MS;
@@ -702,7 +709,7 @@ export function createExtension(
     uiAttached = ctx.hasUI;
     // The line exists before the panel is ever opened; `/tasks` only refreshes it,
     // so the first paint is awaited rather than left to race the session start.
-    await publishStatus(ctx.ui, processTasks, loops, chainTasks, scope);
+    await publishStatus(ctx.ui, processTasks, loops, chainTasks, scope, shortcuts);
     // Old sessions are reclaimed here, once per session start and never on a
     // timer: a sweep only runs where its cost can be waited out, and a process
     // that stays up for days never deletes history a user is still reading.

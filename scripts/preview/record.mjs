@@ -19,6 +19,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { defaultShortcuts } from "../../dist/tasks/base/shortcut.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -100,6 +101,8 @@ function storyView() {
 /** A `PanelSource` over the captured store: no files, no processes, nothing to stop. */
 export const SOURCE = {
   sessionId: RECORD.source.sessionId.slice(0, 8),
+  /** The keys a default load binds: the hint above the panel's keys names the release one. */
+  shortcuts: defaultShortcuts(process.platform),
   list: async () => (detached ? [...OTHERS, storyView().task] : OTHERS).map(viewOf),
   tail: async (id) => {
     const lines = logLines(id);
