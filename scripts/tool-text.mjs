@@ -53,10 +53,15 @@ const { defaultShortcuts } = await load("tasks/base/shortcut.js");
 const sessions = new TaskSessions();
 const processes = new ProcessTasks({ sessions });
 const tools = [
-  ...processTaskTools(processes, new ChainTasks({ sessions, processes: () => processes }), undefined, {
-    // What a default install costs: the two keys the tool text names (ADR-0037).
-    shortcuts: defaultShortcuts(process.platform),
-  }),
+  ...processTaskTools(
+    processes,
+    new ChainTasks({ sessions, processes: () => processes }),
+    undefined,
+    {
+      // What a default install costs: the two keys the tool text names (ADR-0037).
+      shortcuts: defaultShortcuts(process.platform),
+    },
+  ),
   ...loopTaskTools(new LoopTasks({ sessions })),
 ];
 
