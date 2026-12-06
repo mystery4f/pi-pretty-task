@@ -1095,6 +1095,7 @@
   "sources/empty-command-string-outranks-template": [],
   "sources/filtering-guards-silently-shrink-their-own-scope": [],
   "sources/git-cat-file-full-sha-flake-multipack": [],
+  "sources/git-push-tls-unexpected-eof-is-transient": [],
   "sources/lockfile-mirror-resolved-urls": [],
   "sources/loop-guard-cannot-replace-event-trigger": [],
   "sources/matt-implement-gate-needs-node-modules": [],
@@ -1149,6 +1150,7 @@
     "sources/lockfile-mirror-resolved-urls",
     "sources/unit-tests-read-machine-agent-config"
   ],
+  "sources/panel-input-branch-nested-passes-tests-live-dead": [],
   "sources/pi-extension-not-loaded-diagnosis-load-check": [],
   "sources/pi-extension-stale-instance-unhandled-rejection": [],
   "sources/pi-git-install-omits-dev-deps-so-ship-ts-entry": [
@@ -1175,6 +1177,7 @@
   "sources/preview-pipeline-title-undefined-spread": [],
   "sources/preview-rerun-shifts-untouched-images": [],
   "sources/preview-settings-frame-from-real-readsettings": [],
+  "sources/renaming-a-release-same-version-npm-burns-the-number": [],
   "sources/session-record-not-source-is-the-evidence": [],
   "sources/settings-view-env-warning-truncated-at-106": [],
   "sources/slow-suite-timings-not-workers": [

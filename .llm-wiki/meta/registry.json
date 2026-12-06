@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-03T16:23:41.497Z",
+  "last_updated": "2026-12-06T10:02:42.909Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -1988,6 +1988,15 @@
       "created": "2026-11-25",
       "updated": "2026-11-25"
     },
+    "sources/git-push-tls-unexpected-eof-is-transient": {
+      "type": "source",
+      "title": "git push 报 TLS unexpected eof 是瞬时故障，等 10 秒重试即可",
+      "category": "devops",
+      "status": "insight",
+      "slug": "git-push-tls-unexpected-eof-is-transient",
+      "created": "2026-12-06",
+      "updated": "2026-12-06"
+    },
     "sources/lockfile-mirror-resolved-urls": {
       "type": "source",
       "title": "lockfile 里写死镜像地址会让 npm ci 每次重写整份文件",
@@ -2638,6 +2647,15 @@
       "created": "2026-12-03",
       "updated": "2026-12-03"
     },
+    "sources/panel-input-branch-nested-passes-tests-live-dead": {
+      "type": "source",
+      "title": "按键分支放错位置：测试全绿、实际不生效",
+      "category": "bugfix",
+      "status": "insight",
+      "slug": "panel-input-branch-nested-passes-tests-live-dead",
+      "created": "2026-12-06",
+      "updated": "2026-12-06"
+    },
     "sources/pi-extension-not-loaded-diagnosis-load-check": {
       "type": "source",
       "title": "Diagnosing a pi extension that is installed but not loaded",
@@ -2750,6 +2768,15 @@
       "slug": "preview-settings-frame-from-real-readsettings",
       "created": "2026-11-28",
       "updated": "2026-11-28"
+    },
+    "sources/renaming-a-release-same-version-npm-burns-the-number": {
+      "type": "source",
+      "title": "撤销发布同号重发：GitHub 可以，npm 的版本号永不放开",
+      "category": "devops",
+      "status": "insight",
+      "slug": "renaming-a-release-same-version-npm-burns-the-number",
+      "created": "2026-12-06",
+      "updated": "2026-12-06"
     },
     "sources/session-record-not-source-is-the-evidence": {
       "type": "source",
@@ -2870,7 +2897,7 @@
       "type": "synthesis",
       "title": "pi-pretty-task 文档索引",
       "created": "2026-11-13",
-      "updated": "2026-12-03"
+      "updated": "2026-12-06"
     },
     "syntheses/release-1-0-0-publish-support": {
       "type": "synthesis",

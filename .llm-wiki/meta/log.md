@@ -299,3 +299,12 @@
 ## [2026-12-03T16:23:41.393Z] retro
 - slug: "unit-tests-read-machine-agent-config", title: "readSettings 不给 agentDir 时单测读的是本机配置", category: "testing"
 
+## [2026-12-06T10:02:35.899Z] retro
+- slug: "panel-input-branch-nested-passes-tests-live-dead", title: "按键分支放错位置：测试全绿、实际不生效", category: "bugfix"
+
+## [2026-12-06T10:02:35.905Z] retro
+- slug: "renaming-a-release-same-version-npm-burns-the-number", title: "撤销发布同号重发：GitHub 可以，npm 的版本号永不放开", category: "devops"
+
+## [2026-12-06T10:02:42.873Z] retro
+- slug: "git-push-tls-unexpected-eof-is-transient", title: "git push 报 TLS unexpected eof 是瞬时故障，等 10 秒重试即可", category: "devops"
+

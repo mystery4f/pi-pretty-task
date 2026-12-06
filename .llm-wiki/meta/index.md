@@ -276,6 +276,7 @@
 - [[sources/empty-command-string-outranks-template]] — 空字符串 command 会压过 template 跑出假成功 *(created: 2026-11-30)*
 - [[sources/filtering-guards-silently-shrink-their-own-scope]] — 靠正则筛项的守卫会悄悄缩小自己的检查范围 *(created: 2026-11-27)*
 - [[sources/git-cat-file-full-sha-flake-multipack]] — git cat-file -e rejects a valid full SHA in a multi-pack repo *(created: 2026-11-25)*
+- [[sources/git-push-tls-unexpected-eof-is-transient]] — git push 报 TLS unexpected eof 是瞬时故障，等 10 秒重试即可 *(created: 2026-12-06)*
 - [[sources/lockfile-mirror-resolved-urls]] — lockfile 里写死镜像地址会让 npm ci 每次重写整份文件 *(created: 2026-12-03)*
 - [[sources/loop-guard-cannot-replace-event-trigger]] — 命令闸不能取代外部事件触发 *(created: 2026-12-03)*
 - [[sources/matt-implement-gate-needs-node-modules]] — A typed workflow gate returns null when its worktree lacks node_modules *(created: 2026-11-25)*
@@ -314,6 +315,7 @@
 - [[sources/obs-2026-12-03-60-loop]] — Observation: #60 候选形状：信号文件加目录监视武装已有 loop *(created: 2026-12-03)*
 - [[sources/obs-2026-12-03-60-loop-eventlooptask]] — Observation: #60 设计定稿：事件 loop 是第三子类 EventLoopTask *(created: 2026-12-03)*
 - [[sources/obs-2026-12-03-ci-250-process-exit]] — Observation: CI 偶发红测根因：测试脚本写完 250 行后立刻 process.exit 丢字节 *(created: 2026-12-03)*
+- [[sources/panel-input-branch-nested-passes-tests-live-dead]] — 按键分支放错位置：测试全绿、实际不生效 *(created: 2026-12-06)*
 - [[sources/pi-extension-not-loaded-diagnosis-load-check]] — Diagnosing a pi extension that is installed but not loaded *(created: 2026-11-29)*
 - [[sources/pi-extension-stale-instance-unhandled-rejection]] — pi 扩展实例失效后的 sendMessage 抛出会杀死进程 *(created: 2026-11-24)*
 - [[sources/pi-git-install-omits-dev-deps-so-ship-ts-entry]] — pi 的 git 安装不带 devDeps，入口要写 .ts 而不是靠 prepare 构建 *(created: 2026-11-15)*
@@ -327,6 +329,7 @@
 - [[sources/preview-pipeline-title-undefined-spread]] — pi-preview writePage spread title:undefined over default *(created: 2026-11-28)*
 - [[sources/preview-rerun-shifts-untouched-images]] — A full preview re-render rewrites images nothing changed *(created: 2026-11-27)*
 - [[sources/preview-settings-frame-from-real-readsettings]] — pi-preview settings frame built from a real readSettings snapshot *(created: 2026-11-28)*
+- [[sources/renaming-a-release-same-version-npm-burns-the-number]] — 撤销发布同号重发：GitHub 可以，npm 的版本号永不放开 *(created: 2026-12-06)*
 - [[sources/session-record-not-source-is-the-evidence]] — What the model saw is in the session record, not the source *(created: 2026-11-27)*
 - [[sources/settings-view-env-warning-truncated-at-106]] — pi-pretty-task settings view env warning truncated at 106 columns *(created: 2026-11-28)*
 - [[sources/slow-suite-timings-not-workers]] — 慢测试先治写死的时长，再谈并行度 *(created: 2026-11-15)*
@@ -361,4 +364,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-03T16:23:41.497Z* | *Total pages: 346*
+*Last updated: 2026-12-06T10:02:42.909Z* | *Total pages: 349*

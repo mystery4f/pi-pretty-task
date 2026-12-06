@@ -1,5 +1,11 @@
 # Wiki Update Log
 
+## 2026-12-06
+
+- **retro**: {"category":"devops","slug":"git-push-tls-unexpected-eof-is-transient","title":"git push 报 TLS unexpected eof 是瞬时故障，等 10 秒重试即可"}
+- **retro**: {"category":"devops","slug":"renaming-a-release-same-version-npm-burns-the-number","title":"撤销发布同号重发：GitHub 可以，npm 的版本号永不放开"}
+- **retro**: {"category":"bugfix","slug":"panel-input-branch-nested-passes-tests-live-dead","title":"按键分支放错位置：测试全绿、实际不生效"}
+
 ## 2026-12-03
 
 - **retro**: {"category":"testing","slug":"unit-tests-read-machine-agent-config","title":"readSettings 不给 agentDir 时单测读的是本机配置"}
