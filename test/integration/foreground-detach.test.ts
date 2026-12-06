@@ -309,8 +309,12 @@ describe("foreground takeover", () => {
     expect(harness.messages).toEqual([]);
   });
 
-  it("leaves pi's shell tool alone when the takeover is off", () => {
-    const dir = { path: process.cwd(), dispose: async () => undefined };
+  it("leaves pi's shell tool alone when the takeover is off", async () => {
+    // A temp directory, never `process.cwd()`: a repo-local `.pi/pretty-task.json`
+    // would otherwise decide the keys this case asserts (and turn the suite red for
+    // whoever is working in this checkout).
+    const dir = await makeTempDir();
+    cleanups.push(dir.dispose.bind(dir));
     const off = createHarness(
       { cwd: dir.path, sessionId: SESSION },
       { env: { ...process.env, [ADOPT_FOREGROUND_ENV]: "off" } },

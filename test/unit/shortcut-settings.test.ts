@@ -58,6 +58,7 @@ describe("the shortcut defaults", () => {
   it("resolves them without a file, so a fresh install binds something", () => {
     const settings = readSettings({
       env: {},
+      projectDir: "/nowhere/project",
       agentDir: "/nowhere/agent",
       platform: "linux",
       probe: () => true,
