@@ -738,23 +738,36 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     const agentDir = join(dir.path, "agent");
     const paths = templateConfigPaths(projectDir, agentDir);
 
-    // Unknown top-level key
+    // An unknown top-level key is skipped with a warning, not taken as a broken file
+    // (ADR-0029, 修订 2026-12-07): a mistyped name must not cost every task tool.
     await writeJson(paths.projectFile, { unknownTop: {} });
-    expect(() =>
-      readSettings({ env: {}, projectDir, agentDir, platform: "linux", probe: () => true }),
-    ).toThrow(/unsupported field "unknownTop"/);
+    const warned = readSettings({
+      env: {},
+      projectDir,
+      agentDir,
+      platform: "linux",
+      probe: () => true,
+    });
+    expect(warned.warnings.join("\n")).toMatch(/unsupported field "unknownTop" was ignored/);
 
-    // Non-object settings
+    // A shape error still fails: the file itself is wrong, not one name in it.
     await writeJson(paths.projectFile, { settings: [] });
     expect(() =>
       readSettings({ env: {}, projectDir, agentDir, platform: "linux", probe: () => true }),
     ).toThrow(/settings must be an object/);
 
-    // Unknown key inside settings
-    await writeJson(paths.projectFile, { settings: { notifyy: "on" } });
-    expect(() =>
-      readSettings({ env: {}, projectDir, agentDir, platform: "linux", probe: () => true }),
-    ).toThrow(/settings\.notifyy is not a key this version reads/);
+    // An unknown key inside settings is skipped with a warning, and the rest of the
+    // file still applies.
+    await writeJson(paths.projectFile, { settings: { notifyy: "on", retentionDays: 3 } });
+    const warnedSettings = readSettings({
+      env: {},
+      projectDir,
+      agentDir,
+      platform: "linux",
+      probe: () => true,
+    });
+    expect(warnedSettings.warnings.join("\n")).toMatch(/settings\.notifyy was ignored/);
+    expect(warnedSettings.retentionDays).toBe(3);
 
     // Invalid scalar values
     const badCases: ReadonlyArray<readonly [Record<string, unknown>, RegExp]> = [

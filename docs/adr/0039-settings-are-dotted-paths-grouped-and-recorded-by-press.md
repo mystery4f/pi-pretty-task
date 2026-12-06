@@ -33,13 +33,13 @@ export type SettingKey =
 { "settings": { "shortcuts": { "tasks": "shift+down", "release": "alt+shift+b" } } }
 ```
 
-旧的两个扁平名**不做兼容**。ADR-0029 的规矩是「不认识就崩，绝不猜」，两套名字并存等于把这条规矩破一个口子，而且永久；加载时自动改写用户的文件更不该由加载路径做。取而代之的是一句能照着改的报错：
+旧的两个扁平名**不做兼容**：它们不被读取，两套名字并存等于给「一个键一个名字」破口子，而且永久；加载时自动改写用户的文件更不该由加载路径做。取而代之的是一句能照着改的警告（ADR-0029 修订 2026-12-07 之后未知键不再致命，这句走警告通道，显示在 `/tasks` 设置页顶部）：
 
 ```
-…/pretty-task.json: settings.tasksShortcut was renamed to settings.shortcuts.tasks; move the value there
+…/pretty-task.json: settings.tasksShortcut was ignored; it was renamed to settings.shortcuts.tasks, move the value there
 ```
 
-`RENAMED_SETTING_KEYS` 只用于这句报错文本，不参与读取。
+`RENAMED_SETTING_KEYS` 只用于这句文本，不参与读取。
 
 ### 二、分组是渲染，光标仍只走键
 

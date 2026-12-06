@@ -102,6 +102,17 @@ const KNOWN_KEYS: readonly string[] = [
 
 const KEY_PREFIX = "PI_PRETTY_TASK_";
 
+/**
+ * One ignored key, reported where a person will see it. An unknown key no longer fails
+ * the load: the file keeps loading with that key skipped, and the settings page prints
+ * the sentence (ADR-0029, 修订 2026-12-07). Values are still validated strictly — a bad
+ * value reaches execution, a mistyped name does not.
+ */
+export type SettingsWarning = (message: string) => void;
+
+/** The sink used when a caller only wants the layer and does not collect warnings. */
+const IGNORE_WARNING: SettingsWarning = () => undefined;
+
 /** The four configuration layers, ordered from highest to lowest precedence (ADR-0029). */
 export type SettingSource = "env" | "project" | "agent" | "default";
 
@@ -345,6 +356,11 @@ export interface Settings {
   readonly shortcuts: Shortcuts;
   /** Which of the four layers (`env` > `project` > `agent` > `default`) supplied each setting. */
   readonly sources: Readonly<Record<SettingKey, SettingSource>>;
+  /**
+   * Keys a config file spelled that this version does not read, already worded with the
+   * file path. They are skipped rather than fatal, and the settings page prints them.
+   */
+  readonly warnings: readonly string[];
   /** Raw normalized values from each of the four layers before merging. */
   readonly layers: {
     readonly env: SettingsFileLayer;
@@ -399,9 +415,11 @@ export function readSettings(options: SettingsOptions = {}): Settings {
   const agentDir = options.agentDir ?? parseAgentDir(env);
   const templatePaths = templateConfigPaths(options.projectDir ?? process.cwd(), agentDir);
 
+  const warnings: string[] = [];
+  const warn: SettingsWarning = (message) => warnings.push(message);
   const envLayer = parseEnvSettingsLayer(env, platform, probe);
-  const projectLayer = readSettingsFileLayer(templatePaths.projectFile, platform, probe);
-  const agentLayer = readSettingsFileLayer(templatePaths.agentFile, platform, probe);
+  const projectLayer = readSettingsFileLayer(templatePaths.projectFile, platform, probe, warn);
+  const agentLayer = readSettingsFileLayer(templatePaths.agentFile, platform, probe, warn);
   const defaultLayer = defaultSettingsLayer(platform);
 
   const orderedLayers: ReadonlyArray<readonly [SettingSource, SettingsFileLayer]> = [
@@ -520,6 +538,7 @@ export function readSettings(options: SettingsOptions = {}): Settings {
     platform,
     shortcuts,
     sources,
+    warnings,
     layers: {
       env: envLayer,
       project: projectLayer,
@@ -673,6 +692,7 @@ function readSettingsFileLayer(
   file: string,
   platform: NodeJS.Platform,
   probe: ExecutableProbe,
+  warn: SettingsWarning,
 ): SettingsFileLayer {
   let text: string;
   try {
@@ -698,13 +718,13 @@ function readSettingsFileLayer(
   }
   for (const key of Object.keys(raw)) {
     if (!TOP_LEVEL_CONFIG_KEYS.has(key)) {
-      throw new Error(
-        `${file}: unsupported field ${JSON.stringify(key)}; pretty-task.json only holds "settings" and "templates"`,
+      warn(
+        `${file}: unsupported field ${JSON.stringify(key)} was ignored; pretty-task.json only reads "settings" and "templates"`,
       );
     }
   }
   if (!("settings" in raw) || raw.settings === undefined) return {};
-  return parseSettingsObject(raw.settings, file, platform, probe);
+  return parseSettingsObject(raw.settings, file, platform, probe, warn);
 }
 
 /**
@@ -715,6 +735,7 @@ export function parseSettingsObject(
   file: string,
   platform: NodeJS.Platform = process.platform,
   probe: ExecutableProbe = defaultProbe(platform),
+  warn: SettingsWarning = IGNORE_WARNING,
 ): SettingsFileLayer {
   if (!isPlainObject(raw)) {
     throw new Error(`${file}: settings must be an object; received ${describeValue(raw)}`);
@@ -723,13 +744,10 @@ export function parseSettingsObject(
     if (key === "shortcuts") continue;
     if (KNOWN_SETTING_KEYS.includes(key as SettingKey)) continue;
     const renamedTo = RENAMED_SETTING_KEYS[key];
-    if (renamedTo !== undefined) {
-      throw new Error(
-        `${file}: settings.${key} was renamed to settings.${renamedTo}; move the value there`,
-      );
-    }
-    throw new Error(
-      `${file}: settings.${key} is not a key this version reads; known keys: ${KNOWN_SETTING_KEYS.join(", ")}`,
+    warn(
+      renamedTo !== undefined
+        ? `${file}: settings.${key} was ignored; it was renamed to settings.${renamedTo}, move the value there`
+        : `${file}: settings.${key} was ignored; it is not a key this version reads (known keys: ${KNOWN_SETTING_KEYS.join(", ")})`,
     );
   }
 
@@ -811,8 +829,8 @@ export function parseSettingsObject(
     }
     for (const name of Object.keys(raw.shortcuts)) {
       if (name !== "tasks" && name !== "release") {
-        throw new Error(
-          `${file}: settings.shortcuts.${name} is not a key this version reads; known keys: shortcuts.tasks, shortcuts.release`,
+        warn(
+          `${file}: settings.shortcuts.${name} was ignored; it is not a key this version reads (known keys: shortcuts.tasks, shortcuts.release)`,
         );
       }
     }

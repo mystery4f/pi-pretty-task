@@ -317,7 +317,9 @@ settings.shortcuts.tasks (from project) and settings.shortcuts.release (from age
 PI_PRETTY_TASK_NOTIFY_TIMEOUT is not a key this version reads; known keys: PI_PRETTY_TASK_OUTPUT_CAP_BYTES, PI_PRETTY_TASK_MAX_RUNNING_TASKS, PI_PRETTY_TASK_NOTIFY, PI_PRETTY_TASK_RETENTION_DAYS, PI_PRETTY_TASK_SHELL, PI_PRETTY_TASK_SHELL_PATH, PI_PRETTY_TASK_POSIX_SHELL, PI_PRETTY_TASK_POSIX_SHELL_PATH, PI_PRETTY_TASK_ADOPT_FOREGROUND, PI_PRETTY_TASK_FOREGROUND_TIMEOUT
 ```
 
-只要环境变量或任一存在的 `pretty-task.json` 出现 JSON 语法错误、顶层未知键、`"settings"` 未知键、非法类型、越界值、非当前平台的 shell 键或未同层配对的 `*ShellPath`，`readSettings()` 直接抛错阻断扩展加载；只有 JSON 与 `"settings"` 均合法而 `"templates"` 内有字段错误时，才由 `loadTemplates()` 报告 stderr 并按文件降级模板。
+只要环境变量或任一存在的 `pretty-task.json` 出现 JSON 语法错误、非法类型、越界值、非当前平台的 shell 键或未同层配对的 `*ShellPath`，`readSettings()` 直接抛错阻断扩展加载；`"templates"` 内有字段错误时由 `loadTemplates()` 报告 stderr 并按文件降级模板。
+
+**拼错的键不再是致命的**（ADR-0029，修订 2026-12-07）：顶层多写的段（如 `"plugins"`）、`"settings"` 里不认识的键（如 `"notifyy"`）、`"shortcuts"` 下不认识的叶子，都只跳过那一个键并记一条警告，扩展照常加载；警告只出现在 `/tasks` 设置页顶部的 `⚠` 行里，不在启动输出里。值仍然严格：类型不对、越界、`shortcuts` 里的值不是一个合法 KeyId，都在加载时抛错——值会进执行路径，坏值当场报错比跑到一半再炸好。旧的扁平名 `tasksShortcut` / `releaseShortcut` 同样只跳过并警告，警告里写明改成 `shortcuts.tasks` / `shortcuts.release`。
 
 在 `/tasks` 面板列表页按 `s` 可进入配置视图（`mode = "settings"`，`←` 返回列表）：
 - 标题栏显示当前写回的目标文件作用域，默认 `project`，按 `t`（或 `Tab`）切换为 `agent`；

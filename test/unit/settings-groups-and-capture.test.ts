@@ -102,6 +102,23 @@ describe("the settings page in groups", () => {
     expect((flatRow as string).slice(valueColumn).trimStart().startsWith("20971520")).toBe(true);
   });
 
+  it("prints an ignored key above the table, where the file's owner sees it", () => {
+    const settings: Settings = {
+      ...freshSettings(),
+      warnings: [
+        "/p/.pi/pretty-task.json: settings.notifyy was ignored; it is not a key this version reads",
+      ],
+    };
+    const panel = makePanel(settings, []);
+    panel.handleInput("s");
+    const lines = panel.render(120);
+    expect(lines.join("\n")).toContain("settings.notifyy was ignored");
+    // Above the table: a warning under ten rows is a warning nobody scrolls to.
+    expect(lines.findIndex((line) => line.includes("settings.notifyy"))).toBeLessThan(
+      lines.findIndex((line) => line.includes("EFFECTIVE")),
+    );
+  });
+
   it("never lands the cursor on a heading", async () => {
     const panel = makePanel(freshSettings(), []);
     panel.handleInput("s");

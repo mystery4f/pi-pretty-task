@@ -151,11 +151,19 @@ describe("a shortcut written into pretty-task.json", () => {
     );
   });
 
-  it("refuses the flat spelling an older version wrote, and names the move to make", () => {
-    expect(() =>
-      parseSettingsObject({ tasksShortcut: "ctrl+shift+b" }, "/work/.pi/pretty-task.json", "linux"),
-    ).toThrow(
-      /\/work\/\.pi\/pretty-task\.json: settings\.tasksShortcut was renamed to settings\.shortcuts\.tasks; move the value there/u,
+  it("ignores the flat spelling an older version wrote, and names the move to make", () => {
+    const warnings: string[] = [];
+    const layer = parseSettingsObject(
+      { tasksShortcut: "ctrl+shift+b" },
+      "/work/.pi/pretty-task.json",
+      "linux",
+      undefined,
+      (message) => warnings.push(message),
+    );
+    // Not read, and not fatal: the value is skipped and the page says where it belongs.
+    expect(layer.shortcuts).toBeUndefined();
+    expect(warnings.join("\n")).toMatch(
+      /\/work\/\.pi\/pretty-task\.json: settings\.tasksShortcut was ignored; it was renamed to settings\.shortcuts\.tasks, move the value there/u,
     );
   });
 

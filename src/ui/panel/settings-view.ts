@@ -228,10 +228,20 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
   const subtitle =
     "precedence: env > project (.pi/pretty-task.json) > agent (pretty-task.json) > default";
 
-  const body: string[] = [
-    ` Target file (t): ${projectChip}  │  ${agentChip}`,
+  const body: string[] = [` Target file (t): ${projectChip}  │  ${agentChip}`];
+
+  // A key this version does not read is skipped, not fatal (ADR-0029, 修订 2026-12-07):
+  // the page is where the person who owns the file finds out, so the line sits above the
+  // table where a settings edit is about to happen.
+  for (const warning of settings.warnings) {
+    body.push(
+      ` ${theme.fg("warning", truncateToWidth(`⚠ ${warning}`, Math.max(1, width - 3), "…", false))}`,
+    );
+  }
+
+  body.push(
     ` ${theme.fg("dim", `${pad("KEY", KEY_COL_WIDTH + 2)}${pad("EFFECTIVE", VALUE_COL_WIDTH)}${pad("SOURCE", SOURCE_COL_WIDTH)}${pad(`${scope.toUpperCase()} FILE`, FILE_COL_WIDTH)}APPLY`)}`,
-  ];
+  );
 
   const onTemplates = panel.onTemplateList();
   const selectedIndex = Math.min(keys.length - 1, Math.max(0, panel.settingsIndex));
