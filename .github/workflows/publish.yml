@@ -80,6 +80,22 @@ jobs:
             exit 1
           fi
 
+      # A version can be re-released: a bug found minutes after publishing is
+      # fixed and the same number goes out again, so this job reaches npm while
+      # npm already holds that version. The registry refuses the publish, and no
+      # unpublish frees the number afterwards, so the second release event is a
+      # no-op with a notice instead of a red run.
+      - name: Skip a version npm already holds
+        id: held
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if npm view "pi-pretty-task@$version" version > /dev/null 2>&1; then
+            echo "::notice::npm already has $version; publishing is a no-op"
+            echo "already=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "already=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # npm's OIDC exchange never throws: a missing permission, a failed
       # exchange or an unconfigured trusted publisher all just leave it without
       # credentials, and the publish dies with a bare ENEEDAUTH. The explainer
@@ -88,6 +104,7 @@ jobs:
       # No NODE_AUTH_TOKEN: the CLI finds the OIDC environment and exchanges
       # it for a short-lived registry token, adding provenance itself.
       - name: Publish
+        if: steps.held.outputs.already != 'true'
         run: |
           if [ "${{ github.event.release.prerelease }}" = "true" ]; then
             npm publish --tag next
