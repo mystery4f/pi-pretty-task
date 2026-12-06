@@ -125,7 +125,8 @@ describe("recording a shortcut key by pressing it", () => {
     panel.activateSelectedSetting();
     expect(panel.settingsCapturing).toBe(true);
 
-    panel.captureShortcutKey("\u001b[98;4u");
+    // The press goes through the panel's own input routing, not straight to the handler.
+    panel.handleInput("\u001b[98;4u");
     expect(panel.settingsDraft).toBe("shift+alt+b");
     expect(panel.notice === undefined || !panel.notice.includes("Esc")).toBe(true);
 
@@ -140,7 +141,7 @@ describe("recording a shortcut key by pressing it", () => {
     panel.handleInput("s");
     panel.settingsIndex = visibleSettingKeys(freshSettings()).indexOf("shortcuts.release");
     panel.activateSelectedSetting();
-    panel.captureShortcutKey("not-a-key-sequence");
+    panel.handleInput("not-a-key-sequence");
     expect(panel.settingsDraft).toBe("");
     expect(panel.notice).toContain("not a key pi can read");
     expect(panel.settingsCapturing).toBe(true);
@@ -153,7 +154,7 @@ describe("recording a shortcut key by pressing it", () => {
     panel.activateSelectedSetting();
     // `shift+down` is the panel key on a fresh install; recording it on the release row
     // would leave one of the two dead.
-    panel.captureShortcutKey("\u001b[1;2B");
+    panel.handleInput("\u001b[1;2B");
     expect(panel.settingsDraft).toBe("");
     expect(panel.notice).toContain("is the other shortcut's key");
   });
@@ -165,7 +166,7 @@ describe("recording a shortcut key by pressing it", () => {
     panel.handleInput("s");
     panel.settingsIndex = visibleSettingKeys(settings).indexOf("shortcuts.release");
     panel.activateSelectedSetting();
-    panel.captureShortcutKey("\u001b[98;4u");
+    panel.handleInput("\u001b[98;4u");
     panel.handleInput("\u001b");
     await panel.settle();
     expect(panel.settingsEditing).toBe(false);

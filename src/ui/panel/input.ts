@@ -71,10 +71,11 @@ function handleSettingsInput(panel: TasksPanel, data: string): void {
     }
     if (matchesKey(data, "enter")) {
       panel.commitSettingEdit();
-      if (panel.settingsCapturing) {
-        panel.captureShortcutKey(data);
-        return;
-      }
+      return;
+    }
+    if (panel.settingsCapturing) {
+      // A capture takes the very next press as the value, whatever character it is.
+      panel.captureShortcutKey(data);
       return;
     }
     if (data === "\x7f" || data === "\b") {
