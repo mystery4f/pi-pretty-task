@@ -308,3 +308,12 @@
 ## [2026-12-06T10:02:42.873Z] retro
 - slug: "git-push-tls-unexpected-eof-is-transient", title: "git push 报 TLS unexpected eof 是瞬时故障，等 10 秒重试即可", category: "devops"
 
+## [2026-12-06T10:18:13.258Z] observe
+- slug: "obs-2026-12-06-rtk-npm-run-lint-eslint-biome", title: "rtk 把 npm run lint 改写为 ESLint 包装器，biome 仓库里输出变假报错", relevance: "high"
+
+## [2026-12-06T10:18:13.258Z] observe
+- slug: "obs-2026-12-06-pi-pretty-task-githooks-lint", title: "pi-pretty-task 用 .githooks 在提交前跑 lint", relevance: "medium"
+
+## [2026-12-06T10:18:13.259Z] observe
+- slug: "obs-2026-12-06-pi-pretty-task-v1-10-0", title: "pi-pretty-task v1.10.0 发布：点分快捷键与按键录制", relevance: "high"
+

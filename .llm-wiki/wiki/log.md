@@ -2,6 +2,9 @@
 
 ## 2026-12-06
 
+- **observe**: {"relevance":"high","slug":"obs-2026-12-06-pi-pretty-task-v1-10-0","title":"pi-pretty-task v1.10.0 发布：点分快捷键与按键录制"}
+- **observe**: {"relevance":"medium","slug":"obs-2026-12-06-pi-pretty-task-githooks-lint","title":"pi-pretty-task 用 .githooks 在提交前跑 lint"}
+- **observe**: {"relevance":"high","slug":"obs-2026-12-06-rtk-npm-run-lint-eslint-biome","title":"rtk 把 npm run lint 改写为 ESLint 包装器，biome 仓库里输出变假报错"}
 - **retro**: {"category":"devops","slug":"git-push-tls-unexpected-eof-is-transient","title":"git push 报 TLS unexpected eof 是瞬时故障，等 10 秒重试即可"}
 - **retro**: {"category":"devops","slug":"renaming-a-release-same-version-npm-burns-the-number","title":"撤销发布同号重发：GitHub 可以，npm 的版本号永不放开"}
 - **retro**: {"category":"bugfix","slug":"panel-input-branch-nested-passes-tests-live-dead","title":"按键分支放错位置：测试全绿、实际不生效"}

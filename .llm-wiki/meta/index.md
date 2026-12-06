@@ -315,6 +315,9 @@
 - [[sources/obs-2026-12-03-60-loop]] — Observation: #60 候选形状：信号文件加目录监视武装已有 loop *(created: 2026-12-03)*
 - [[sources/obs-2026-12-03-60-loop-eventlooptask]] — Observation: #60 设计定稿：事件 loop 是第三子类 EventLoopTask *(created: 2026-12-03)*
 - [[sources/obs-2026-12-03-ci-250-process-exit]] — Observation: CI 偶发红测根因：测试脚本写完 250 行后立刻 process.exit 丢字节 *(created: 2026-12-03)*
+- [[sources/obs-2026-12-06-pi-pretty-task-githooks-lint]] — Observation: pi-pretty-task 用 .githooks 在提交前跑 lint *(created: 2026-12-06)*
+- [[sources/obs-2026-12-06-pi-pretty-task-v1-10-0]] — Observation: pi-pretty-task v1.10.0 发布：点分快捷键与按键录制 *(created: 2026-12-06)*
+- [[sources/obs-2026-12-06-rtk-npm-run-lint-eslint-biome]] — Observation: rtk 把 npm run lint 改写为 ESLint 包装器，biome 仓库里输出变假报错 *(created: 2026-12-06)*
 - [[sources/panel-input-branch-nested-passes-tests-live-dead]] — 按键分支放错位置：测试全绿、实际不生效 *(created: 2026-12-06)*
 - [[sources/pi-extension-not-loaded-diagnosis-load-check]] — Diagnosing a pi extension that is installed but not loaded *(created: 2026-11-29)*
 - [[sources/pi-extension-stale-instance-unhandled-rejection]] — pi 扩展实例失效后的 sendMessage 抛出会杀死进程 *(created: 2026-11-24)*
@@ -364,4 +367,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-06T10:02:42.909Z* | *Total pages: 349*
+*Last updated: 2026-12-06T10:18:13.294Z* | *Total pages: 352*

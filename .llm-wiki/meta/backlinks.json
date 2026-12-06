@@ -1150,6 +1150,9 @@
     "sources/lockfile-mirror-resolved-urls",
     "sources/unit-tests-read-machine-agent-config"
   ],
+  "sources/obs-2026-12-06-pi-pretty-task-githooks-lint": [],
+  "sources/obs-2026-12-06-pi-pretty-task-v1-10-0": [],
+  "sources/obs-2026-12-06-rtk-npm-run-lint-eslint-biome": [],
   "sources/panel-input-branch-nested-passes-tests-live-dead": [],
   "sources/pi-extension-not-loaded-diagnosis-load-check": [],
   "sources/pi-extension-stale-instance-unhandled-rejection": [],

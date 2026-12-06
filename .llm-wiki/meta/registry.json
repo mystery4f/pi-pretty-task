@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-06T10:02:42.909Z",
+  "last_updated": "2026-12-06T10:18:13.294Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -2646,6 +2646,60 @@
       "source_context": "修复 pi-pretty-task 在 ubuntu-latest 上的偶发 integration 失败",
       "created": "2026-12-03",
       "updated": "2026-12-03"
+    },
+    "sources/obs-2026-12-06-pi-pretty-task-githooks-lint": {
+      "type": "source",
+      "title": "Observation: pi-pretty-task 用 .githooks 在提交前跑 lint",
+      "tags": [
+        "pi-pretty-task",
+        "hooks",
+        "lint",
+        "ci",
+        "guardrail"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-12-06-pi-pretty-task-githooks-lint",
+      "relevance": "medium",
+      "observed_at": "2026-12-06T10:18:13.258Z",
+      "source_context": "处理复盘建议：增加 pre-commit 钩子",
+      "created": "2026-12-06",
+      "updated": "2026-12-06"
+    },
+    "sources/obs-2026-12-06-pi-pretty-task-v1-10-0": {
+      "type": "source",
+      "title": "Observation: pi-pretty-task v1.10.0 发布：点分快捷键与按键录制",
+      "tags": [
+        "release",
+        "pi-pretty-task",
+        "npm",
+        "1.10.0",
+        "adr-0039"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-12-06-pi-pretty-task-v1-10-0",
+      "relevance": "high",
+      "observed_at": "2026-12-06T10:18:13.258Z",
+      "source_context": "发布 v1.10.0",
+      "created": "2026-12-06",
+      "updated": "2026-12-06"
+    },
+    "sources/obs-2026-12-06-rtk-npm-run-lint-eslint-biome": {
+      "type": "source",
+      "title": "Observation: rtk 把 npm run lint 改写为 ESLint 包装器，biome 仓库里输出变假报错",
+      "tags": [
+        "rtk",
+        "biome",
+        "lint",
+        "tooling",
+        "device"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-12-06-rtk-npm-run-lint-eslint-biome",
+      "relevance": "high",
+      "observed_at": "2026-12-06T10:18:13.257Z",
+      "source_context": "处理复盘建议：定位 npm run lint 输出被替换的问题",
+      "created": "2026-12-06",
+      "updated": "2026-12-06"
     },
     "sources/panel-input-branch-nested-passes-tests-live-dead": {
       "type": "source",
