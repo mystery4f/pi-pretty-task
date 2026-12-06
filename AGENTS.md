@@ -145,6 +145,10 @@ Personal/GitHub repository: Conventional Commits in English, author `mystery4f <
 
 Version follows the change, not the mood: a capability a user has to learn about bumps the minor (`1.3.0` → `1.4.0`); everything else — a small feature included — bumps the patch (`1.3.0` → `1.3.1`). One bump per release, in `package.json` and `package-lock.json`, before the Release is created — the publish workflow refuses a tag that disagrees with the manifest.
 
+A bug found right after a release is fixed and released again under the same version number, not as a patch. Delete the release and its tag (`gh release delete v<version> --yes`, `gh api -X DELETE repos/mystery4f/pi-pretty-task/git/refs/tags/v<version>`), land the fix, move the tag onto the fixed commit (`git tag -f -a v<version> -m v<version>`), push that tag, and re-create the release with the notes it had.
+
+The npm side is the one place that cannot follow: a published version number is burned the moment it lands — publishing it a second time is refused, and unpublishing does not free it. So the same number comes back only while the shipped files are unchanged, which is what a test or CI fix leaves them; a fix inside `src/`, `skills/` or `docs/preview*` takes the next patch version instead. `publish.yml` treats an already-published version as a no-op with a notice, so the re-release is green, and its last step still confirms the number is on the registry.
+
 Prose is not a release. A change that touches only `docs/`, `.llm-wiki/` or `AGENTS.md` — an ADR rewritten, an index row corrected — merges without a version bump and without a Release; the next real release carries it, because the manifest records what a user installed, not how much prose moved. `README.md` stays the one exception: it describes a capability a user runs, so it is released with the capability it names rather than left on `main` undescribed by any tag.
 
 ## Agent skills
