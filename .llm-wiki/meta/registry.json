@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-07T10:11:24.907Z",
+  "last_updated": "2026-12-07T10:45:12.725Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -2833,6 +2833,15 @@
       "slug": "pi-tool-args-validation-and-session-record-visibility",
       "created": "2026-11-29",
       "updated": "2026-11-29"
+    },
+    "sources/preview-golden-pins-the-environment-not-just-keys": {
+      "type": "source",
+      "title": "面板预览金样要钉环境，不只是键名",
+      "category": "devops",
+      "status": "insight",
+      "slug": "preview-golden-pins-the-environment-not-just-keys",
+      "created": "2026-12-07",
+      "updated": "2026-12-07"
     },
     "sources/preview-images-drift-judged-by-text-not-pixels": {
       "type": "source",

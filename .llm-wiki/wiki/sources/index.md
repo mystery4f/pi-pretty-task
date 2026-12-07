@@ -76,6 +76,7 @@
 - [会话 hub 必须由入口注入，默认值会分裂写入权](pi-pretty-task-session-hub-required.md)
 - [并行索引应当塌回记录上的一个字段](pi-pretty-task-side-index-to-field.md)
 - [pi tool args: stray params reach execute; nested codemode calls miss the session record](pi-tool-args-validation-and-session-record-visibility.md)
+- [面板预览金样要钉环境，不只是键名](preview-golden-pins-the-environment-not-just-keys.md)
 - [预览图漂移要用文字层判，像素宽度会被字体度量骗](preview-images-drift-judged-by-text-not-pixels.md)
 - [pi-preview writePage spread title:undefined over default](preview-pipeline-title-undefined-spread.md)
 - [A full preview re-render rewrites images nothing changed](preview-rerun-shifts-untouched-images.md)

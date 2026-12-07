@@ -332,3 +332,6 @@
 ## [2026-12-07T10:11:24.808Z] retro
 - slug: "ci-red-on-rounded-wall-clock-in-message", title: "CI 红在取整后的墙钟数字被写进断言", category: "testing"
 
+## [2026-12-07T10:45:12.547Z] retro
+- slug: "preview-golden-pins-the-environment-not-just-keys", title: "面板预览金样要钉环境，不只是键名", category: "devops"
+

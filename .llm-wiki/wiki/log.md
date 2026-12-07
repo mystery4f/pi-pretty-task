@@ -2,6 +2,7 @@
 
 ## 2026-12-07
 
+- **retro**: {"category":"devops","slug":"preview-golden-pins-the-environment-not-just-keys","title":"面板预览金样要钉环境，不只是键名"}
 - **retro**: {"category":"testing","slug":"ci-red-on-rounded-wall-clock-in-message","title":"CI 红在取整后的墙钟数字被写进断言"}
 - **retro**: {"category":"testing","slug":"preview-images-drift-judged-by-text-not-pixels","title":"预览图漂移要用文字层判，像素宽度会被字体度量骗"}
 - **retro**: {"category":"architecture","slug":"shortcut-release-bg-wait-is-wait-only","title":"快捷键放走 bg_wait 只中止等待，不搬任务"}

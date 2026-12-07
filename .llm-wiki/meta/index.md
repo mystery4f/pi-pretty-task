@@ -332,6 +332,7 @@
 - [[sources/pi-pretty-task-session-hub-required]] — 会话 hub 必须由入口注入，默认值会分裂写入权 *(created: 2026-11-16)*
 - [[sources/pi-pretty-task-side-index-to-field]] — 并行索引应当塌回记录上的一个字段 *(created: 2026-11-16)*
 - [[sources/pi-tool-args-validation-and-session-record-visibility]] — pi tool args: stray params reach execute; nested codemode calls miss the session record *(created: 2026-11-29)*
+- [[sources/preview-golden-pins-the-environment-not-just-keys]] — 面板预览金样要钉环境，不只是键名 *(created: 2026-12-07)*
 - [[sources/preview-images-drift-judged-by-text-not-pixels]] — 预览图漂移要用文字层判，像素宽度会被字体度量骗 *(created: 2026-12-07)*
 - [[sources/preview-pipeline-title-undefined-spread]] — pi-preview writePage spread title:undefined over default *(created: 2026-11-28)*
 - [[sources/preview-rerun-shifts-untouched-images]] — A full preview re-render rewrites images nothing changed *(created: 2026-11-27)*
@@ -372,4 +373,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-07T10:11:24.907Z* | *Total pages: 357*
+*Last updated: 2026-12-07T10:45:12.725Z* | *Total pages: 358*
