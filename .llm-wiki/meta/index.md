@@ -271,6 +271,7 @@
 
 - [[sources/adr-dated-status-and-index-guard]] — An undated ADR cannot be checked for staleness *(created: 2026-11-27)*
 - [[sources/await-state-not-bytes-in-process-tests]] — 进程类测试要等状态，不要等字节 *(created: 2026-11-15)*
+- [[sources/ci-red-on-rounded-wall-clock-in-message]] — CI 红在取整后的墙钟数字被写进断言 *(created: 2026-12-07)*
 - [[sources/css-inside-a-js-template-literal-has-no-syntax-check]] — 模板字面量里的 CSS 没有语法检查，坏了只出一个丑图 *(created: 2026-11-27)*
 - [[sources/delete-remote-branch-via-gh-api]] — 删远端分支走 gh API，git push --delete 会被拦 *(created: 2026-11-15)*
 - [[sources/empty-command-string-outranks-template]] — 空字符串 command 会压过 template 跑出假成功 *(created: 2026-11-30)*
@@ -331,6 +332,7 @@
 - [[sources/pi-pretty-task-session-hub-required]] — 会话 hub 必须由入口注入，默认值会分裂写入权 *(created: 2026-11-16)*
 - [[sources/pi-pretty-task-side-index-to-field]] — 并行索引应当塌回记录上的一个字段 *(created: 2026-11-16)*
 - [[sources/pi-tool-args-validation-and-session-record-visibility]] — pi tool args: stray params reach execute; nested codemode calls miss the session record *(created: 2026-11-29)*
+- [[sources/preview-images-drift-judged-by-text-not-pixels]] — 预览图漂移要用文字层判，像素宽度会被字体度量骗 *(created: 2026-12-07)*
 - [[sources/preview-pipeline-title-undefined-spread]] — pi-preview writePage spread title:undefined over default *(created: 2026-11-28)*
 - [[sources/preview-rerun-shifts-untouched-images]] — A full preview re-render rewrites images nothing changed *(created: 2026-11-27)*
 - [[sources/preview-settings-frame-from-real-readsettings]] — pi-preview settings frame built from a real readSettings snapshot *(created: 2026-11-28)*
@@ -370,4 +372,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-07T06:59:53.798Z* | *Total pages: 355*
+*Last updated: 2026-12-07T10:11:24.907Z* | *Total pages: 357*

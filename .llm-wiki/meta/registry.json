@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-07T06:59:53.798Z",
+  "last_updated": "2026-12-07T10:11:24.907Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -1943,6 +1943,15 @@
       "created": "2026-11-15",
       "updated": "2026-11-15"
     },
+    "sources/ci-red-on-rounded-wall-clock-in-message": {
+      "type": "source",
+      "title": "CI 红在取整后的墙钟数字被写进断言",
+      "category": "testing",
+      "status": "insight",
+      "slug": "ci-red-on-rounded-wall-clock-in-message",
+      "created": "2026-12-07",
+      "updated": "2026-12-07"
+    },
     "sources/css-inside-a-js-template-literal-has-no-syntax-check": {
       "type": "source",
       "title": "模板字面量里的 CSS 没有语法检查，坏了只出一个丑图",
@@ -2824,6 +2833,15 @@
       "slug": "pi-tool-args-validation-and-session-record-visibility",
       "created": "2026-11-29",
       "updated": "2026-11-29"
+    },
+    "sources/preview-images-drift-judged-by-text-not-pixels": {
+      "type": "source",
+      "title": "预览图漂移要用文字层判，像素宽度会被字体度量骗",
+      "category": "testing",
+      "status": "insight",
+      "slug": "preview-images-drift-judged-by-text-not-pixels",
+      "created": "2026-12-07",
+      "updated": "2026-12-07"
     },
     "sources/preview-pipeline-title-undefined-spread": {
       "type": "source",

@@ -326,3 +326,9 @@
 ## [2026-12-07T06:59:53.644Z] retro
 - slug: "shortcut-release-bg-wait-is-wait-only", title: "快捷键放走 bg_wait 只中止等待，不搬任务", category: "architecture"
 
+## [2026-12-07T10:11:17.673Z] retro
+- slug: "preview-images-drift-judged-by-text-not-pixels", title: "预览图漂移要用文字层判，像素宽度会被字体度量骗", category: "testing"
+
+## [2026-12-07T10:11:24.808Z] retro
+- slug: "ci-red-on-rounded-wall-clock-in-message", title: "CI 红在取整后的墙钟数字被写进断言", category: "testing"
+

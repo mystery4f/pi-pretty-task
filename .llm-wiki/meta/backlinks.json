@@ -297,7 +297,8 @@
     "sources/SRC-2026-12-03-003"
   ],
   "concepts/推送优先的传输面": [
-    "sources/SRC-2026-12-03-004"
+    "sources/SRC-2026-12-03-004",
+    "sources/preview-images-drift-judged-by-text-not-pixels"
   ],
   "concepts/提示缓存预热": [
     "sources/SRC-2026-12-03-009"
@@ -1090,6 +1091,7 @@
   "sources/await-state-not-bytes-in-process-tests": [
     "syntheses/verify-red-tests-handoff"
   ],
+  "sources/ci-red-on-rounded-wall-clock-in-message": [],
   "sources/css-inside-a-js-template-literal-has-no-syntax-check": [],
   "sources/delete-remote-branch-via-gh-api": [],
   "sources/empty-command-string-outranks-template": [],
@@ -1180,6 +1182,9 @@
     "sources/pi-pretty-task-one-projection-and-formula"
   ],
   "sources/pi-tool-args-validation-and-session-record-visibility": [],
+  "sources/preview-images-drift-judged-by-text-not-pixels": [
+    "sources/ci-red-on-rounded-wall-clock-in-message"
+  ],
   "sources/preview-pipeline-title-undefined-spread": [],
   "sources/preview-rerun-shifts-untouched-images": [],
   "sources/preview-settings-frame-from-real-readsettings": [],
@@ -1222,6 +1227,7 @@
     "sources/delete-remote-branch-via-gh-api",
     "sources/empty-command-string-outranks-template",
     "sources/pi-git-install-omits-dev-deps-so-ship-ts-entry",
+    "sources/preview-images-drift-judged-by-text-not-pixels",
     "sources/preview-pipeline-title-undefined-spread",
     "sources/preview-rerun-shifts-untouched-images",
     "sources/preview-settings-frame-from-real-readsettings",
