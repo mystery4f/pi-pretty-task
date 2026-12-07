@@ -80,7 +80,8 @@
     "load-check": "node scripts/load-check.mjs",
     "sync-usage-spec": "node scripts/sync-usage-spec.mjs",
     "preview": "npm run build && node scripts/preview/preview.mjs",
-    "preview:dump": "node scripts/preview/dump.mjs"
+    "preview:dump": "node scripts/preview/dump.mjs",
+    "preview:check": "npm run build && node scripts/preview/check-frames.mjs"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "^1.5.0",

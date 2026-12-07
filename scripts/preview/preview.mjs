@@ -14,6 +14,7 @@
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { isMain } from "../main-guard.mjs";
 import { renderDetachCards } from "./card.mjs";
 import { terminalPage } from "./page.mjs";
 import {
@@ -58,9 +59,10 @@ const kb = (path) => Math.round(statSync(path).size / 102.4) / 10;
 function writePage(name, page) {
   const path = `${SCRATCH}${name}.html`;
   // `title: undefined` must not override the default: a still passes `title: shot.title`,
-  // which is `undefined` for every panel shot, and `escapeHtml(undefined)` throws.
-  // biome-ignore lint/suspicious/noDuplicateObjectKeys: the spread may carry title: undefined, so the explicit key must come last
-  writeFileSync(path, terminalPage({ title: TITLE, ...page, title: page.title ?? TITLE }));
+  // which is `undefined` for every panel shot, and `escapeHtml(undefined)` throws. Taken
+  // apart rather than spread over a second `title` key, which reads as a duplicate.
+  const { title, ...rest } = page;
+  writeFileSync(path, terminalPage({ title: title ?? TITLE, ...rest }));
   return path;
 }
 
@@ -202,4 +204,6 @@ async function main() {
   }
 }
 
-await main();
+// Rendering is what this file does when it is run, not when it is imported: one stray
+// `import()` of this module rewrote twelve committed images.
+if (isMain(import.meta.url)) await main();

@@ -23,7 +23,8 @@ No subagent/delegate/fusion tools, no `Monitor*`, no `Workflow*`/`Orchestration*
 ## Layout
 
 ```
-src/index.ts            entry: registers tools, commands, events, status line
+src/index.ts            composition root: builds the stores and wires tools, commands, events
+src/entry/             the release key's policy (which wait lets go, the steering message)
 src/config/            settings.ts — pretty-task.json 的四层解析与 "settings" 半区
 src/tasks/base/         Task supertype: kind-tagged record, store, atomic writes, snapshots
 src/tasks/process/      spawn, process-tree kill, output files, exit codes
@@ -37,7 +38,7 @@ scripts/preview/        renders docs/preview* from the built panel (`npm run pre
 .llm-wiki/              project wiki; its synthesis page "pi-pretty-task 文档索引" is the docs index
 ```
 
-Shortcut release path: `src/index.ts` `letOneGo` → `ProcessTasks.releaseBlocked` / `releaseWait` → `src/tasks/process/tools.ts` (`bg_run wait:true`, `bg_wait`) → `ctx.sendUserMessage`; decisions live in ADR-0020, ADR-0026 and ADR-0040.
+Shortcut release path: `src/entry/release.ts` `letOneGo` → `ProcessTasks.releaseBlocked` / `releaseWait` → `src/tasks/process/tools.ts` (`bg_run wait:true`, `bg_wait`) → `ctx.sendUserMessage`; decisions live in ADR-0020, ADR-0026 and ADR-0040.
 
 Source references from the two upstream plugins are cloned under `.tmp/` (git-ignored). `.tmp/` is scratch: never import from it, never commit it, and treat a missing clone as "clone again", not "restore from memory".
 
@@ -137,6 +138,7 @@ Across the two families: one task carries one wake channel. A task a turn starte
 - `npm run lint` — Biome check; `npm run lint:fix` applies safe fixes.
 - `npm run test` — vitest over both projects (`unit`, `integration`); `npm run test:unit` runs the pure half in seconds.
 - A test that waits is a cost paid on every run: when a case spends seconds asleep, shrink the wait it asks for (a grace, a poll interval, a fixture's sleep) instead of raising its timeout, and treat a timeout bump as the last resort after the wait itself is gone. `npx vitest run --project integration --reporter=verbose` names the slow ones; the suite is expected to stay in minutes, not tens of minutes.
+- `npm run preview:check` — the panel's text against the committed `docs/preview-frames.txt` (the dump `npm run preview` rendered from). A wording change without a regenerated dump fails here, which is the only thing tying the README's screenshots to the code; `node scripts/preview/check-frames.mjs --write` after an intended change, then `npm run preview`. CI runs it too.
 - `npm run verify` — check, lint and test in one run; CI (`.github/workflows/verify.yml`) runs the same three. Run the gates one by one and read each exit code: a chained `a && b` has already hidden a broken typecheck.
 - Acceptance for v0.1 is the five lines at the bottom of `docs/scope-v1.md`. A change that breaks any of them is not done.
 - `npm run lint` output is piped through a plugin in this environment and occasionally comes back as `ESLint output (JSON parse failed…)` instead of Biome's report; when that happens run `./node_modules/.bin/biome check src test scripts` and read its exit code, do not call the gate green on the mangled run.

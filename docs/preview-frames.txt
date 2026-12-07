@@ -1,0 +1,486 @@
+
+===== list (16 rows) =====
+── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
+ ● Running 9  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 4 │ 2 Loops 3 │ 3 Chains 1 · filter: all
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ › ● web          bg-7h3q2 · proc running                        4m 12s 62.5 KiB · 2.0s ago +4.1 KiB ↑  │
+│   ● api          bg-c41my · proc running                                   1m 05s 12.1 KiB · 5.0s ago  │
+│   ● lint         bg-3kt9v · proc running                                     22.0s 1.4 KiB · 9.0s ago  │
+│   ● storybook    bg-8q0fe · proc running                                   3m 00s 9.6 KiB · 14.0s ago  │
+│   ● test         bg-9vw3b · proc failed      exit 1                        1m 04s 8.2 KiB · 32.0s ago  │
+│   ● db:migrate   bg-2mzp8 · proc completed   exit 0                      1m 00s 2.1 KiB · 14m 00s ago  │
+│   ● e2e          bg-6tqxl · proc killed                                 1m 40s 43.1 KiB · 18m 20s ago  │
+│   ● seed         bg-1rb4s · proc completed   exit 0                      4m 00s 1.2 KiB · 21m 00s ago  │
+│   ● publish      bg-5nx7d · proc failed      exit 1                      1m 30s 3.5 KiB · 38m 30s ago  │
+│                                                                                                        │
+│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== tail (35 rows) =====
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ task: web                                                                                              │
+│ bg-7h3q2 · running · live tail refreshes every second                                                  │
+│                                                                                                        │
+│Name:       web                                                                                         │
+│ID:         bg-7h3q2                                                                                    │
+│Status:     running                                                                                     │
+│Runtime:    4m 12s                                                                                      │
+│Updated:    17:11:58 · 2.0s ago                                                                         │
+│Command:    npm run dev                                                                                 │
+│CWD:        /home/mystery/work/storefront                                                               │
+│Output:     /home/mystery/work/storefront/.pi/tasks/session/bg-7h3q2.log                                │
+│Size:       66.6 KiB                                                                                    │
+│Started:    17:07:48                                                                                    │
+│PID:        24812                                                                                       │
+│                                                                                                        │
+│ Output tail:                                                                                           │
+│╭──────────────────────────────────────────────────────────────────────────────────────────────────────╮│
+││ > storefront@0.4.0 dev                                                                               ││
+││ > vite --port 5173                                                                                   ││
+││   VITE v6.2.1  ready in 412 ms                                                                       ││
+││   ➜  Local:   http://localhost:5173/                                                                 ││
+││   ➜  Network: http://192.168.1.24:5173/                                                              ││
+││   ➜  press h + enter to show help                                                                    ││
+││ 5:11:04 PM [vite] hmr update /src/routes/cart.tsx (x3)                                               ││
+││ 5:11:19 PM [vite] hmr update /src/components/PriceTag.tsx                                            ││
+││ 5:11:41 PM [vite] page reload src/routes/checkout.tsx                                                ││
+││                                                                                                      ││
+││                                                                                                      ││
+││                                                                                                      ││
+│╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯│
+│ following tail · ↑ scroll                                                                              │
+│                                                                                                        │
+│ ↑/↓ scroll · r follow · ← list · k stop · R rerun · c path · S save as template · alt+q close          │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== iteration (24 rows) =====
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ fire 5                                                                                                 │
+│ hourly-review · lp-9f3kd · completed                                                                   │
+│                                                                                                        │
+│Status:     completed                                                                                   │
+│Started:    16:57:00                                                                                    │
+│Calls:      12 calls                                                                                    │
+│                                                                                                        │
+│calls 1–12 of 12 · oldest first                                                                         │
+│  1. bash  git log --oneline -n 20  completed 0.1s                                                      │
+│  2. bash  git diff --stat HEAD~5  completed 0.1s                                                       │
+│  3. read  src/tasks/loop/pump.ts  completed 0.0s                                                       │
+│  4. grep  fireHistory  completed 0.0s                                                                  │
+│  5. read  test/unit/loop-pump.test.ts  completed 0.0s                                                  │
+│  6. pretty_task_bg_run  npm run test:unit  completed 0.3s                                              │
+│  7. pretty_task_bg_wait  bg-2vq8d, 120s  completed 41.7s                                               │
+│  8. edit  src/tasks/loop/pump.ts:118-134  completed 0.2s                                               │
+│  9. pretty_task_bg_run  npm run test:unit  completed 0.3s                                              │
+│ 10. pretty_task_bg_wait  bg-7mt2e, 120s  completed 39.8s                                               │
+│ 11. bash  npm run lint  completed 3.4s                                                                 │
+│ 12. bash  git commit -m "fix: keep the fire counter across a restart"  completed 0.4s                  │
+│                                                                                                        │
+│ ↑/↓ scroll · ← loop · k stop · alt+q close                                                             │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== chain (18 rows) =====
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ chain: release                                                                                         │
+│ ch-5d0ra · running · step 3 of 3                                                                       │
+│                                                                                                        │
+│Name:       release                                                                                     │
+│ID:         ch-5d0ra                                                                                    │
+│Status:     running                                                                                     │
+│Runtime:    4m 00s                                                                                      │
+│Updated:    17:11:50 · 10.0s ago                                                                        │
+│Steps:      2 of 3 done · step 3 of 3                                                                   │
+│                                                                                                        │
+│ Steps, in run order (3):                                                                               │
+│  ✓ completed 1. build · exit 0 · 1m 00s  bg-8pk2n                                                      │
+│  ✓ completed 2. release:test · exit 0 · 1m 00s  bg-1xw7c                                               │
+│› · waiting   3. release:publish · —  bg-4rb6t                                                          │
+│                                                                                                        │
+│ ← list · k stop from the running step · alt+q close                                                    │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== cmd-loop (24 rows) =====
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ loop: health-check                                                                                     │
+│ lc-3fw9h · running · 5m                                                                                │
+│                                                                                                        │
+│Status:     running                                                                                     │
+│Kind:       cmd-loop                                                                                    │
+│Runtime:    1h 00m                                                                                      │
+│Updated:    17:11:00 · 1m 00s ago                                                                       │
+│Schedule:   5m                                                                                          │
+│Fires:      14                                                                                          │
+│Next fire:  17:16:00 (in 4m 00s)                                                                        │
+│Last fire:  17:11:00                                                                                    │
+│Last exit:  22                                                                                          │
+│Env:        —                                                                                           │
+│Wake:       on failure                                                                                  │
+│  … 4 more fields — a taller pane shows them                                                            │
+│                                                                                                        │
+│fires · newest first · 3 kept · 11 older dropped                                                        │
+│› #14 · 17:11:00 · failed · exit 22 · 1.4s · 0 B                                                        │
+│  #13 · 17:06:00 · success · exit 0 · 0.9s · 240 B                                                      │
+│  #12 · 17:01:00 · success · exit 0 · 0.9s · 212 B                                                      │
+│                                                                                                        │
+│ ↑/↓ select · Enter fire · ← list · k stop · alt+q close                                                │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== failed (10 rows) =====
+── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
+ ● Running 9  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 4 │ 2 Loops 3 │ 3 Chains 1 · filter: failed
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ › ● test         bg-9vw3b · proc failed      exit 1                        1m 04s 8.2 KiB · 32.0s ago  │
+│   ● publish      bg-5nx7d · proc failed      exit 1                      1m 30s 3.5 KiB · 38m 30s ago  │
+│  showing failed                                                                                        │
+│                                                                                                        │
+│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== search (15 rows) =====
+── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
+ ● Running 9  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 4 │ 2 Loops 3 │ 3 Chains 1 · filter: all
+ search: run
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ › ● web          bg-7h3q2 · proc running                                   4m 12s 66.6 KiB · 2.0s ago  │
+│   ● api          bg-c41my · proc running                                   1m 05s 12.1 KiB · 5.0s ago  │
+│   ● lint         bg-3kt9v · proc running                                     22.0s 1.4 KiB · 9.0s ago  │
+│   ● storybook    bg-8q0fe · proc running                                   3m 00s 9.6 KiB · 14.0s ago  │
+│   ● seed         bg-1rb4s · proc completed   exit 0 via command          4m 00s 1.2 KiB · 21m 00s ago  │
+│   ● db:migrate   bg-2mzp8 · proc completed   exit 0 via command          1m 00s 2.1 KiB · 14m 00s ago  │
+│   ● test         bg-9vw3b · proc failed      exit 1 via command            1m 04s 8.2 KiB · 32.0s ago  │
+│                                                                                                        │
+│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== settings (30 rows) =====
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ SETTINGS · target: project (/home/mystery/work/storefront/.pi/pretty-task.json)                        │
+│ precedence: env > project (.pi/pretty-task.json) > agent (pretty-task.json) > default                  │
+│                                                                                                        │
+│ Target file (t): [project: .pi/pretty-task.json]  │   agent: /home/mystery/.pi/agent/pretty-task.json  │
+│ KEY                         EFFECTIVE             SOURCE    PROJECT FILE      APPLY                    │
+│ PROCESS                                                                                                │
+│   outputCapBytes            20971520 (20.0 MiB)   [default] —                 live                     │
+│ ▸ maxRunningTasks           6                     [env]     10                live · ⚠ env             │
+│   adoptForeground           off                   [default] —                 requires /reload         │
+│   foregroundTimeoutSeconds  120s                  [agent]   —                 live                     │
+│ NOTIFICATIONS & RETENTION                                                                              │
+│   notify                    off                   [project] off               live                     │
+│   retentionDays             14d                   [agent]   —                 requires /reload         │
+│ SHELL                                                                                                  │
+│   shell                     bash                  [default] —                 live                     │
+│   shellPath                 auto (default)        [default] —                 live                     │
+│ SHORTCUTS                                                                                              │
+│   shortcuts.tasks           Shift+↓               [default] —                 requires /reload         │
+│   shortcuts.release         Ctrl+Shift+B          [default] —                 requires /reload         │
+│ TEMPLATES                 command                                                                      │
+│   test                      npm test              d remove                                             │
+│   build                     npm run build         d remove                                             │
+│                                                                                                        │
+│ maxRunningTasks (PI_PRETTY_TASK_MAX_RUNNING_TASKS) — Maximum concurrent running process tasks in one s…│
+│ Layers: env=6 · project=10 · agent=— · default=20                                                      │
+│ ⚠ PI_PRETTY_TASK_MAX_RUNNING_TASKS is set in process.env: project edits save but stay inactive.        │
+│                                                                                                        │
+│ ↑/↓ · Enter edit · d clear · t target · ← list · alt+q close                                           │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== detach-card (15 rows) =====
+
+ ↪ moved to the background bg-7h3q2 · held 40.0s
+
+ the user moved it off the front with ctrl+shift+b
+ follow: pretty_task_bg_logs id=bg-7h3q2
+ stop: pretty_task_bg_kill id=bg-7h3q2
+
+
+
+ ↪ moved to the background bg-7h3q2 · held 1m 31s
+
+ it had held the front for 91s, so the foreground timeout moved it
+ follow: pretty_task_bg_logs id=bg-7h3q2
+ stop: pretty_task_bg_kill id=bg-7h3q2
+
+
+===== cards (29 rows) =====
+
+ ● failed test (bg-9vw3b) · process · 1m 04s
+ exit code: 1
+ last output:
+    RUN  v5.1.0 /home/mystery/work/storefront
+
+    ❯ test/integration/checkout.spec.ts (3 tests | 1 failed) 2.41s
+      × posts an order when the cart holds one line item
+        → expected 201, received 502
+
+    Test Files  1 failed | 2 passed (3)
+         Tests  1 failed | 27 passed (28)
+
+
+
+ ⚑ signalled ci-poll (lc-7k2m9) · fire #8 · 2.1s
+ exit code: 1
+ report (4 of 4 lines):
+   ci-status: main is 3 commits ahead of the deployed build
+     deploy  a91c4e2  (2h ago)
+     head    4f0b7d1  (11m ago)
+   exit: 1 — the branch moved since the last deploy
+ full output: /home/mystery/work/storefront/.pi/tasks/session/lc-7k2m9-8.log
+
+
+
+ ↻ loop hourly-review (lp-9f3kd) · 0 * * * * · fire 6
+ Review the commits from the last hour, run the unit suite and report anything broken.
+
+
+===== status (3 rows) =====
+
+8 running · 1 signal · 9 finished · /tasks or Shift+↓
+
+
+===== session:prompt (2 rows) =====
+ ! for i in $(seq 1 100); do echo "front tick $i at $(date +%H:%M:%S)"; sleep 3; done
+
+
+===== session:running (5 rows) =====
+ ! for i in $(seq 1 100); do echo "front tick $i at $(date +%H:%M:%S)"; sleep 3; done
+
+   front tick 1 at 20:26:01
+   front tick 2 at 20:26:04
+   front tick 3 at 20:26:07
+
+===== session:detach (10 rows) =====
+ ! for i in $(seq 1 100); do echo "front tick $i at $(date +%H:%M:%S)"; sleep 3; done
+
+   front tick 1 at 20:26:01
+   front tick 2 at 20:26:04
+   front tick 3 at 20:26:07
+
+↪ moved to bg-v5y1b — the user moved it off the front with ctrl+shift+b. Still running in the
+background. Follow: pretty_task_bg_logs bg-v5y1b · Stop: pretty_task_bg_kill bg-v5y1b. A long
+command belongs in pretty_task_bg_run from here: another one in the front would only be moved the
+same way.
+
+===== session:card (13 rows) =====
+
+↪ moved to bg-v5y1b — the user moved it off the front with ctrl+shift+b. Still running in the
+background. Follow: pretty_task_bg_logs bg-v5y1b · Stop: pretty_task_bg_kill bg-v5y1b. A long
+command belongs in pretty_task_bg_run from here: another one in the front would only be moved the
+same way.
+
+
+ ↪ moved to the background bg-v5y1b · held 4.0s
+
+ the user moved it off the front with ctrl+shift+b
+ follow: pretty_task_bg_logs id=bg-v5y1b
+ stop: pretty_task_bg_kill id=bg-v5y1b
+
+
+===== story:start (11 rows) =====
+── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
+ ● Running 0  ● Succeeded 2  ● Failed 1  ● Timeout 0  ● Killed 0
+  1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: all
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ › ● tsc + biome           bg-7qp5b · proc completed   exit 0                    5.4s 907 B · 0.0s ago  │
+│   ● sleep 11; echo waited bg-00nmk · proc completed   exit 0                     11.2s 7 B · 0.0s ago  │
+│   ● demo-blocking         bg-4wu33 · proc failed      exit 7                3m 00s 2.1 KiB · 0.0s ago  │
+│ ↪ 1 command in front · Ctrl+Shift+B moves it to the background                                         │
+│                                                                                                        │
+│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== story:open the log (35 rows) =====
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ task: tsc + biome                                                                                      │
+│ bg-7qp5b · completed · final output                                                                    │
+│                                                                                                        │
+│Name:       tsc + biome                                                                                 │
+│ID:         bg-7qp5b                                                                                    │
+│Status:     completed                                                                                   │
+│Runtime:    5.4s                                                                                        │
+│Updated:    21:17:54 · 0.0s ago                                                                         │
+│Exit code:  0                                                                                           │
+│Ended:      21:17:54                                                                                    │
+│Command:    cd "C:/Users/10781/.pi/agent/git/github.com/mystery4f/pi-pretty-task" && npx tsc -p         │
+│            tsconfig.dev.json; echo "tsc_exit=$?"; npm run lint > .tmp/lint.log 2>&1; echo              │
+│            "lint_exit=$?"; tail -15 .tmp/lint.log                                                      │
+│  … 5 more fields — a taller pane shows them                                                            │
+│                                                                                                        │
+│ Output tail:                                                                                           │
+│╭──────────────────────────────────────────────────────────────────────────────────────────────────────╮│
+││ tsc_exit=1                                                                                           ││
+││ lint_exit=1                                                                                          ││
+││      350  351 │     for (let index = 0; index < count; index += 1) panel.handleInput("f");           ││
+││      351  352 │   }                                                                                  ││
+││      352      │ -                                                                                    ││
+││      353  353 │                                                                                      ││
+││      354  354 │   // The remembered page outlives a panel, which is the point of it; each test still ││
+││ Checked 101 files in 976ms. No fixes applied.                                                        ││
+││ Found 1 error.                                                                                       ││
+││ Found 1 info.                                                                                        ││
+││ check ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ││
+││   × Some errors were emitted while running checks.                                                   ││
+│╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯│
+│ following tail · ↑ scroll                                                                              │
+│                                                                                                        │
+│ ↑/↓ scroll · r follow · ← list · k stop · R rerun · c path · S save as template · alt+q close          │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== story:follow (35 rows) =====
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ task: tsc + biome                                                                                      │
+│ bg-7qp5b · completed · final output                                                                    │
+│                                                                                                        │
+│Name:       tsc + biome                                                                                 │
+│ID:         bg-7qp5b                                                                                    │
+│Status:     completed                                                                                   │
+│Runtime:    5.4s                                                                                        │
+│Updated:    21:17:54 · 0.0s ago                                                                         │
+│Exit code:  0                                                                                           │
+│Ended:      21:17:54                                                                                    │
+│Command:    cd "C:/Users/10781/.pi/agent/git/github.com/mystery4f/pi-pretty-task" && npx tsc -p         │
+│            tsconfig.dev.json; echo "tsc_exit=$?"; npm run lint > .tmp/lint.log 2>&1; echo              │
+│            "lint_exit=$?"; tail -15 .tmp/lint.log                                                      │
+│  … 5 more fields — a taller pane shows them                                                            │
+│                                                                                                        │
+│ Output tail:                                                                                           │
+│╭──────────────────────────────────────────────────────────────────────────────────────────────────────╮│
+││ tsc_exit=1                                                                                           ││
+││ lint_exit=1                                                                                          ││
+││      350  351 │     for (let index = 0; index < count; index += 1) panel.handleInput("f");           ││
+││      351  352 │   }                                                                                  ││
+││      352      │ -                                                                                    ││
+││      353  353 │                                                                                      ││
+││      354  354 │   // The remembered page outlives a panel, which is the point of it; each test still ││
+││ Checked 101 files in 976ms. No fixes applied.                                                        ││
+││ Found 1 error.                                                                                       ││
+││ Found 1 info.                                                                                        ││
+││ check ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ││
+││   × Some errors were emitted while running checks.                                                   ││
+│╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯│
+│ following tail · ↑ scroll                                                                              │
+│                                                                                                        │
+│ ↑/↓ scroll · r follow · ← list · k stop · R rerun · c path · S save as template · alt+q close          │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== story:back to the list (11 rows) =====
+── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
+ ● Running 1  ● Succeeded 2  ● Failed 1  ● Timeout 0  ● Killed 0
+  1 Processes 1 │ 2 Loops 0 │ 3 Chains 0 · filter: all
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ › ● tsc + biome               bg-7qp5b · proc completed   exit 0                5.4s 907 B · 0.0s ago  │
+│   ● sleep 11; echo waited     bg-00nmk · proc completed   exit 0                 11.2s 7 B · 0.0s ago  │
+│   ● for i in $(seq 1 100); do bg-v5y1b · proc running                        54m 44s 302 B · 0.0s ago  │
+│   ● demo-blocking             bg-4wu33 · proc failed      exit 7            3m 00s 2.1 KiB · 0.0s ago  │
+│                                                                                                        │
+│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== story:finished (11 rows) =====
+── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
+ ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
+  1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: all
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ › ● tsc + biome               bg-7qp5b · proc completed   exit 0                5.4s 907 B · 0.0s ago  │
+│   ● sleep 11; echo waited     bg-00nmk · proc completed   exit 0                 11.2s 7 B · 0.0s ago  │
+│   ● for i in $(seq 1 100); do bg-v5y1b · proc completed   exit 0            5m 12s 2.5 KiB +2.2 KiB ↑  │
+│   ● demo-blocking             bg-4wu33 · proc failed      exit 7            3m 00s 2.1 KiB · 0.0s ago  │
+│                                                                                                        │
+│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== story:filter running (9 rows) =====
+── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
+ ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
+  1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: running
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│                                                                                                        │
+│  Nothing is running on this page — f shows every status, so finished work is one keypress away.        │
+│                                                                                                        │
+│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== story:filter failed (9 rows) =====
+── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
+ ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
+  1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: failed
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ › ● demo-blocking bg-4wu33 · proc failed      exit 7                        3m 00s 2.1 KiB · 0.0s ago  │
+│  showing failed                                                                                        │
+│                                                                                                        │
+│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== story:search (9 rows) =====
+── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
+ ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
+  1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: failed
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ › ● demo-blocking bg-4wu33 · proc failed      exit 7                        3m 00s 2.1 KiB · 0.0s ago  │
+│  showing failed                                                                                        │
+│                                                                                                        │
+│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== story:keep the query (9 rows) =====
+── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
+ ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
+  1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: failed
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ › ● demo-blocking bg-4wu33 · proc failed      exit 7                        3m 00s 2.1 KiB · 0.0s ago  │
+│  showing failed                                                                                        │
+│                                                                                                        │
+│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== cards:finished (9 rows) =====
+
+ ● completed for i in $(seq 1 100); do echo "front tick $i a… (bg-v5y1b) · process · 5m 12s
+ exit code: 0
+ last output:
+   front tick 98 at 20:31:04
+   front tick 99 at 20:31:07
+   front tick 100 at 20:31:10
+ … older output left out — pretty_task_bg_logs id=bg-v5y1b
+
+
+===== status:line (3 rows) =====
+
+9 running · 1 signal · 9 finished · /tasks or Shift+↓
+
+
+===== result:blocked (32 rows) =====
+bg-4wu33 (demo-blocking) exited with code 7.
+
+name: demo-blocking
+id: bg-4wu33
+kind: process
+status: failed
+elapsed: 3m 00s
+output: 2.1 KiB
+output file:
+  C:\Users\10781\.pi\agent\git\github.com\mystery4f\pi-pretty-task\.pi\tasks\01a21cdb-d30b-73e0-a1db-f
+  07ca1b5d819\bg-4wu33.output
+cwd: C:\Users\10781\.pi\agent\git\github.com\mystery4f\pi-pretty-task
+command: node -e "let i=0; const t=setInterval(() => { console.log('tick ' + (++i) + ' a…
+exit code: 7
+error: exited with code 7
+
+(showing the last 5 lines; the output file holds the rest)
+tick 56 at 2026-11-27T12:28:36.996Z
+tick 57 at 2026-11-27T12:28:39.999Z
+tick 58 at 2026-11-27T12:28:43.009Z
+tick 59 at 2026-11-27T12:28:46.020Z
+demo finished after 180s
+
+Read the whole file with pretty_task_bg_logs id=bg-4wu33.
+
+bg-4wu33 (demo-blocking) is still running; the shortcut moved this call to the background.
+
+↪ moved to bg-4wu33 — the user moved it off the front with ctrl+shift+b. Still running in the
+background. Follow: pretty_task_bg_logs bg-4wu33 · Stop: pretty_task_bg_kill bg-4wu33. A long command
+belongs in pretty_task_bg_run from here: another one in the front would only be moved the same way.
+
+tick 1 at 2026-11-27T12:25:51.577Z

@@ -35,3 +35,9 @@ jobs:
       - run: npm run check
       - run: npm run lint
       - run: npm test
+      # The panel's text is committed as the dump the previews came from
+      # (docs/preview-frames.txt), so a wording change without a regenerated
+      # dump fails here instead of drifting the README's screenshots
+      # silently — which is what happened between cdda8d1 and the commit
+      # that finally noticed.
+      - run: npm run preview:check

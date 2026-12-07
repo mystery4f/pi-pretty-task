@@ -24,3 +24,18 @@ if ! npm run lint --silent; then
   echo "Run \`npm run lint:fix\` for the safe fixes, or fix the rest by hand." >&2
   exit 1
 fi
+
+# A new file that was never added is invisible to every gate: the tree in this
+# directory compiles and the suite passes, and the commit alone is broken. It
+# happened twice in one session (src/ui/panel/actions.ts, test/unit/task-kinds.test.ts),
+# so a staged change that touches src/ or test/ refuses to land while untracked files
+# sit beside it. Scratch work belongs in .tmp/, which git ignores.
+untracked="$(git ls-files --others --exclude-standard -- src test)"
+if [ -n "$untracked" ] && ! git diff --cached --quiet -- src test; then
+  echo "" >&2
+  echo "pre-commit: untracked files beside the staged change:" >&2
+  echo "$untracked" | sed 's/^/  /' >&2
+  echo "Add them (git add <file>), move scratch work to .tmp/, or commit them apart." >&2
+  echo "pre-commit: the commit was not created." >&2
+  exit 1
+fi
