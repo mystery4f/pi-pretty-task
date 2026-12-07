@@ -62,6 +62,7 @@
 - [Observation: pi-pretty-task 用 .githooks 在提交前跑 lint](obs-2026-12-06-pi-pretty-task-githooks-lint.md)
 - [Observation: pi-pretty-task v1.10.0 发布：点分快捷键与按键录制](obs-2026-12-06-pi-pretty-task-v1-10-0.md)
 - [Observation: rtk 把 npm run lint 改写为 ESLint 包装器，biome 仓库里输出变假报错](obs-2026-12-06-rtk-npm-run-lint-eslint-biome.md)
+- [Observation: 命名决策：loop 一名保留，不改 scheduler](obs-2026-12-07-loop-scheduler.md)
 - [按键分支放错位置：测试全绿、实际不生效](panel-input-branch-nested-passes-tests-live-dead.md)
 - [Diagnosing a pi extension that is installed but not loaded](pi-extension-not-loaded-diagnosis-load-check.md)
 - [pi 扩展实例失效后的 sendMessage 抛出会杀死进程](pi-extension-stale-instance-unhandled-rejection.md)

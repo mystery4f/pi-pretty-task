@@ -317,3 +317,6 @@
 ## [2026-12-06T10:18:13.259Z] observe
 - slug: "obs-2026-12-06-pi-pretty-task-v1-10-0", title: "pi-pretty-task v1.10.0 发布：点分快捷键与按键录制", relevance: "high"
 
+## [2026-12-07T01:35:44.149Z] observe
+- slug: "obs-2026-12-07-loop-scheduler", title: "命名决策：loop 一名保留，不改 scheduler", relevance: "medium"
+

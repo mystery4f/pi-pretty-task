@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-06T10:18:13.294Z",
+  "last_updated": "2026-12-07T01:35:44.300Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -2700,6 +2700,24 @@
       "source_context": "处理复盘建议：定位 npm run lint 输出被替换的问题",
       "created": "2026-12-06",
       "updated": "2026-12-06"
+    },
+    "sources/obs-2026-12-07-loop-scheduler": {
+      "type": "source",
+      "title": "Observation: 命名决策：loop 一名保留，不改 scheduler",
+      "tags": [
+        "naming",
+        "loop",
+        "scheduler",
+        "adr",
+        "design"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-12-07-loop-scheduler",
+      "relevance": "medium",
+      "observed_at": "2026-12-07T01:35:44.143Z",
+      "source_context": "画 pi-pretty-task 架构图时讨论命名",
+      "created": "2026-12-07",
+      "updated": "2026-12-07"
     },
     "sources/panel-input-branch-nested-passes-tests-live-dead": {
       "type": "source",
