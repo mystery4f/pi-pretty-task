@@ -10,6 +10,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { readConfigDocument, withSection, writeConfigDocument } from "../base/config-document.js";
 import { parseTimeoutSeconds } from "./limits.js";
 
 /** One command a template fills in. `env` is deliberately not templated. */
@@ -171,4 +172,40 @@ function messageOf(error: unknown): string {
 
 function fail(file: string, detail: string): never {
   throw new Error(`template configuration ${file}: ${detail}`);
+}
+
+/** One template written to (`template` set) or removed from (`undefined`) a config file. */
+export interface TemplatePatch {
+  readonly name: string;
+  readonly template?: CommandTemplate;
+}
+
+/**
+ * Atomically update the `"templates"` object inside one `pretty-task.json` file,
+ * preserving the `"settings"` object in the same file byte for byte.
+ *
+ * One entry is written or removed per call. A name that already exists in the
+ * file is refused rather than replaced: the project file wins over the agent
+ * file by name, and a panel must not be able to shadow a hand-written template
+ * through a typo.
+ */
+export async function writeTemplateFile(filePath: string, patch: TemplatePatch): Promise<void> {
+  const doc = await readConfigDocument(filePath);
+  const current = parseTemplateConfig(JSON.stringify(doc), filePath);
+  if (patch.template === undefined) {
+    if (!current.has(patch.name)) {
+      throw new Error(`${filePath}: no template ${JSON.stringify(patch.name)} to remove`);
+    }
+    current.delete(patch.name);
+  } else {
+    if (current.has(patch.name)) {
+      throw new Error(
+        `${filePath}: template ${JSON.stringify(patch.name)} already exists; remove it with d first`,
+      );
+    }
+    current.set(patch.name, patch.template);
+  }
+  const templates = Object.fromEntries(current) as Record<string, unknown>;
+  const nextDoc = withSection(doc, "templates", templates);
+  await writeConfigDocument(filePath, nextDoc);
 }

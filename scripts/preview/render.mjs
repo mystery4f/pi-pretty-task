@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { readSettings } from "../../dist/tasks/base/settings.js";
+import { readSettings } from "../../dist/config/settings.js";
 import { LOOP_WAKE_CUSTOM_TYPE } from "../../dist/ui/loop-wake.js";
 import { LOOP_SIGNAL_CUSTOM_TYPE, TASK_FINISHED_CUSTOM_TYPE } from "../../dist/ui/notification.js";
 import {
@@ -62,7 +62,7 @@ const KEY_TOKENS = new Map([
  * repository depends on the machine's own `pretty-task.json`.
  */
 const settingsSnapshot = buildSettingsSnapshot();
-/** @returns {import("../../dist/tasks/base/settings.js").Settings} */
+/** @returns {import("../../dist/config/settings.js").Settings} */
 function buildSettingsSnapshot() {
   const dir = mkdtempSync(join(tmpdir(), "pi-pretty-task-preview-"));
   process.on("exit", () => rmSync(dir, { recursive: true, force: true }));

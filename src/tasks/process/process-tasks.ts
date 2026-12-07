@@ -18,13 +18,13 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { elapsedOf } from "../base/format.js";
 import { type OutputTail, readOutputFrom, readOutputTail } from "../base/output.js";
 import { processOutputPath, sessionTaskDirectory, type TaskScope } from "../base/runtime-state.js";
+import type { KillReason, ProcessTask, Task, TaskStatus } from "../base/task.js";
+import type { OwnedTaskSession, TaskSessions } from "../base/task-sessions.js";
 import {
   DEFAULT_MAX_RUNNING_TASKS,
   DEFAULT_OUTPUT_CAP_BYTES,
   MAX_RUNNING_TASKS_ENV,
-} from "../base/settings.js";
-import type { KillReason, ProcessTask, Task, TaskStatus } from "../base/task.js";
-import type { OwnedTaskSession, TaskSessions } from "../base/task-sessions.js";
+} from "./limits.js";
 import { resolveShellPolicy, type ShellChoice, type ShellPolicy } from "./shell.js";
 import {
   type RunningProcess,

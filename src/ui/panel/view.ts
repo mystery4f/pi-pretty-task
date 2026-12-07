@@ -8,7 +8,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import type { SettingScope, Settings } from "../../tasks/base/settings.js";
+import type { SettingScope, Settings } from "../../config/settings.js";
 import type { CmdLoopTask, FireRecord, PromptLoopTask } from "../../tasks/base/task.js";
 import type { Iteration } from "../../tasks/loop/iteration.js";
 import type { PromptPreview } from "../../tasks/loop/prompt-file.js";

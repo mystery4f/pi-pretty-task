@@ -12,7 +12,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { ADOPT_FOREGROUND_ENV } from "../../src/tasks/base/settings.js";
+import { ADOPT_FOREGROUND_ENV } from "../../src/config/settings.js";
 import { TASK_DETACHED_ENTRY_TYPE } from "../../src/ui/notification.js";
 import { createHarness, type Harness, resultText } from "../support/extension-harness.js";
 import { makeTempDir, waitFor, writeScript } from "../support/processes.js";

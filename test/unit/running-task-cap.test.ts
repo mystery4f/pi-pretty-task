@@ -13,8 +13,8 @@
  */
 
 import { afterEach, describe, expect, it } from "vitest";
+import { DEFAULT_MAX_RUNNING_TASKS, MAX_RUNNING_TASKS_ENV } from "../../src/config/settings.js";
 import type { TaskScope } from "../../src/tasks/base/runtime-state.js";
-import { DEFAULT_MAX_RUNNING_TASKS, MAX_RUNNING_TASKS_ENV } from "../../src/tasks/base/settings.js";
 import { TaskSessions } from "../../src/tasks/base/task-sessions.js";
 import { ChainTasks, type ChainTaskView } from "../../src/tasks/chain/chain-tasks.js";
 import {

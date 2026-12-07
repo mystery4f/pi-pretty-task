@@ -13,15 +13,13 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { readSettings, type Settings, writeSettingsFile } from "../../src/config/settings.js";
+import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import {
-  readSettings,
-  type Settings,
   settingGroups,
   settingKeysForPlatform,
-  writeSettingsFile,
-} from "../../src/tasks/base/settings.js";
-import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
-import { visibleSettingKeys } from "../../src/ui/panel/settings-view.js";
+  visibleSettingKeys,
+} from "../../src/ui/panel/settings-view.js";
 import { TasksPanel } from "../../src/ui/panel/tasks-panel.js";
 import { makeTempDir } from "../support/processes.js";
 

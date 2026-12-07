@@ -17,7 +17,7 @@ import {
   isReloadRequiredSetting,
   parseSettingsObject,
   readSettings,
-} from "../../src/tasks/base/settings.js";
+} from "../../src/config/settings.js";
 import {
   defaultShortcutKeyIds,
   defaultShortcuts,

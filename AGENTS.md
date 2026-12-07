@@ -24,6 +24,7 @@ No subagent/delegate/fusion tools, no `Monitor*`, no `Workflow*`/`Orchestration*
 
 ```
 src/index.ts            entry: registers tools, commands, events, status line
+src/config/            settings.ts — pretty-task.json 的四层解析与 "settings" 半区
 src/tasks/base/         Task supertype: kind-tagged record, store, atomic writes, snapshots
 src/tasks/process/      spawn, process-tree kill, output files, exit codes
 src/tasks/loop/         interval scheduling, pump, fire → sendMessage, iteration recording

@@ -16,11 +16,39 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 import { readFileSync } from "node:fs";
-import { mkdir, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, join, posix as posixPath, win32 as windowsPath } from "node:path";
+import { join, posix as posixPath, win32 as windowsPath } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
-import { MAX_TIMEOUT_MS } from "../process/limits.js";
+import {
+  DEFAULT_MAX_RUNNING_TASKS,
+  DEFAULT_OUTPUT_CAP_BYTES,
+  MAX_RUNNING_TASKS_ENV,
+  MAX_TIMEOUT_MS,
+  OUTPUT_CAP_ENV,
+} from "../tasks/process/limits.js";
+
+// The process limits a user sets through this module keep one home in
+// `process/limits.ts` and leave the package through this door.
+export {
+  DEFAULT_MAX_RUNNING_TASKS,
+  DEFAULT_OUTPUT_CAP_BYTES,
+  MAX_RUNNING_TASKS_ENV,
+  OUTPUT_CAP_ENV,
+};
+
+import {
+  describeValue,
+  isPlainObject,
+  readConfigDocument,
+  withSection,
+  writeConfigDocument,
+} from "../tasks/base/config-document.js";
+import {
+  defaultShortcutKeyIds,
+  parseShortcutKey,
+  type Shortcuts,
+  shortcutKey,
+} from "../tasks/base/shortcut.js";
 import {
   type CommandRunner,
   defaultProbe,
@@ -35,26 +63,8 @@ import {
   type ShellPolicy,
   WINDOWS_SHELLS,
   type WindowsShellName,
-} from "../process/shell.js";
-import {
-  type CommandTemplate,
-  parseTemplateConfig,
-  type TemplateConfigPaths,
-  templateConfigPaths,
-} from "../process/templates.js";
-import { writeAtomic } from "./atomic.js";
-import {
-  defaultShortcutKeyIds,
-  parseShortcutKey,
-  type Shortcuts,
-  shortcutKey,
-} from "./shortcut.js";
-
-/** Bytes of output one process task keeps before the cap stops it. */
-export const DEFAULT_OUTPUT_CAP_BYTES = 20 * 1024 * 1024;
-
-/** Bytes of output one process task keeps; see `docs/configuration.md`. */
-export const OUTPUT_CAP_ENV = "PI_PRETTY_TASK_OUTPUT_CAP_BYTES";
+} from "../tasks/process/shell.js";
+import { type TemplateConfigPaths, templateConfigPaths } from "../tasks/process/templates.js";
 
 /** Whether an ending task may raise a terminal notification: `on` or `off`. */
 export const NOTIFY_ENV = "PI_PRETTY_TASK_NOTIFY";
@@ -64,12 +74,6 @@ export const DEFAULT_RETENTION_DAYS = 7;
 
 /** The retention window in whole days; see `docs/configuration.md`. */
 export const RETENTION_DAYS_ENV = "PI_PRETTY_TASK_RETENTION_DAYS";
-
-/** Process tasks one session may run at once; the promise `docs/scope-v1.md` makes. */
-export const DEFAULT_MAX_RUNNING_TASKS = 20;
-
-/** The running-task cap in whole tasks; see `docs/configuration.md`. */
-export const MAX_RUNNING_TASKS_ENV = "PI_PRETTY_TASK_MAX_RUNNING_TASKS";
 
 /** Whether the built-in shell tools and `!` commands are taken over: `on` or `off`. */
 export const ADOPT_FOREGROUND_ENV = "PI_PRETTY_TASK_ADOPT_FOREGROUND";
@@ -119,13 +123,6 @@ export type SettingSource = "env" | "project" | "agent" | "default";
 /** The two writable configuration file scopes. */
 export type SettingScope = "project" | "agent";
 
-/** One template written to (`template` set) or removed from (`undefined`) a config file. */
-export interface TemplatePatch {
-  readonly name: string;
-  readonly template?: CommandTemplate;
-}
-
-/** The two shortcut leaves, nested so the file says `shortcuts.tasks` (ADR-0039). */
 export interface ShortcutsLayer {
   /** KeyId that opens the panel, held as the file wrote it; `Settings.shortcuts` holds the parsed form. */
   readonly tasks?: string;
@@ -232,38 +229,6 @@ export const RELOAD_REQUIRED_SETTING_KEYS: readonly SettingKey[] = [
 /** Whether changing this setting in `pretty-task.json` requires `/reload` to take effect. */
 export function isReloadRequiredSetting(key: SettingKey): boolean {
   return RELOAD_REQUIRED_SETTING_KEYS.includes(key);
-}
-
-/** One group of the settings page: a heading and the keys printed under it (ADR-0039). */
-export interface SettingGroup {
-  readonly title: string;
-  readonly keys: readonly SettingKey[];
-}
-
-/**
- * The settings page as groups: process limits, notifications and cleanup, the shell
- * commands run in, and the two shortcut keys. This list is also the cursor order,
- * because `settingKeysForPlatform` is it flattened — a group heading is drawn, never
- * landed on.
- */
-export function settingGroups(platform: NodeJS.Platform): readonly SettingGroup[] {
-  return [
-    {
-      title: "PROCESS",
-      keys: ["outputCapBytes", "maxRunningTasks", "adoptForeground", "foregroundTimeoutSeconds"],
-    },
-    { title: "NOTIFICATIONS & RETENTION", keys: ["notify", "retentionDays"] },
-    {
-      title: "SHELL",
-      keys: platform === "win32" ? ["shell", "shellPath"] : ["posixShell", "posixShellPath"],
-    },
-    { title: "SHORTCUTS", keys: ["shortcuts.tasks", "shortcuts.release"] },
-  ];
-}
-
-/** Setting keys applicable to the given platform (hiding the other platform's shell pair). */
-export function settingKeysForPlatform(platform: NodeJS.Platform): readonly SettingKey[] {
-  return settingGroups(platform).flatMap((group) => group.keys);
 }
 
 /** Whether `key` is one of the two leaves nested under `"shortcuts"` in the file. */
@@ -939,8 +904,14 @@ export async function writeSettingsFile(
 ): Promise<SettingsFileLayer> {
   const platform = options.platform ?? process.platform;
   const probe = options.probe ?? defaultProbe(platform);
-  const doc = await readConfigDocument(filePath, platform, probe);
-  const currentSettings = { ...doc.settings } as Record<string, unknown>;
+  const doc = await readConfigDocument(filePath);
+  const currentSettings =
+    doc.settings === undefined
+      ? ({} as Record<string, unknown>)
+      : ({ ...parseSettingsObject(doc.settings, filePath, platform, probe) } as Record<
+          string,
+          unknown
+        >);
 
   for (const key of Object.keys(patch) as SettingKey[]) {
     const value = patch[key];
@@ -958,115 +929,9 @@ export async function writeSettingsFile(
   }
 
   const validated = parseSettingsObject(currentSettings, filePath, platform, probe);
-  const nextDoc = withSection(doc.raw, "settings", { ...validated } as Record<string, unknown>);
-  await mkdir(dirname(filePath), { recursive: true });
-  await writeAtomic(filePath, `${JSON.stringify(nextDoc, null, 2)}\n`);
+  const nextDoc = withSection(doc, "settings", { ...validated } as Record<string, unknown>);
+  await writeConfigDocument(filePath, nextDoc);
   return validated;
-}
-
-/**
- * Atomically update the `"templates"` object inside one `pretty-task.json` file,
- * preserving the `"settings"` object in the same file byte for byte.
- *
- * One entry is written or removed per call. A name that already exists in the
- * file is refused rather than replaced: the project file wins over the agent
- * file by name, and a panel must not be able to shadow a hand-written template
- * through a typo.
- */
-export async function writeTemplateFile(
-  filePath: string,
-  patch: TemplatePatch,
-  options: { readonly platform?: NodeJS.Platform; readonly probe?: ExecutableProbe } = {},
-): Promise<void> {
-  const platform = options.platform ?? process.platform;
-  const probe = options.probe ?? defaultProbe(platform);
-  const doc = await readConfigDocument(filePath, platform, probe);
-  const current = parseTemplateConfig(JSON.stringify(doc.raw), filePath);
-  if (patch.template === undefined) {
-    if (!current.has(patch.name)) {
-      throw new Error(`${filePath}: no template ${JSON.stringify(patch.name)} to remove`);
-    }
-    current.delete(patch.name);
-  } else {
-    if (current.has(patch.name)) {
-      throw new Error(
-        `${filePath}: template ${JSON.stringify(patch.name)} already exists; remove it with d first`,
-      );
-    }
-    current.set(patch.name, patch.template);
-  }
-  const templates = Object.fromEntries(current) as Record<string, unknown>;
-  const nextDoc = withSection(doc.raw, "templates", templates);
-  await mkdir(dirname(filePath), { recursive: true });
-  await writeAtomic(filePath, `${JSON.stringify(nextDoc, null, 2)}\n`);
-}
-
-/** The parsed `pretty-task.json` at `filePath`, or empty documents when it does not exist. */
-interface ConfigDocument {
-  /** The file as written, top-level keys checked and nothing else interpreted. */
-  readonly raw: Record<string, unknown>;
-  /** The `"settings"` object, already validated. */
-  readonly settings: Record<string, unknown>;
-}
-
-async function readConfigDocument(
-  filePath: string,
-  platform: NodeJS.Platform,
-  probe: ExecutableProbe,
-): Promise<ConfigDocument> {
-  try {
-    const text = await readFile(filePath, "utf8");
-    const parsed: unknown = JSON.parse(text.replace(/^\uFEFF/, ""));
-    if (!isPlainObject(parsed)) {
-      throw new Error(
-        `${filePath}: the top level must be an object; received ${describeValue(parsed)}`,
-      );
-    }
-    for (const key of Object.keys(parsed)) {
-      if (!TOP_LEVEL_CONFIG_KEYS.has(key)) {
-        throw new Error(
-          `${filePath}: unsupported field ${JSON.stringify(key)}; pretty-task.json only holds "settings" and "templates"`,
-        );
-      }
-    }
-    const settings =
-      parsed.settings === undefined
-        ? {}
-        : (parseSettingsObject(parsed.settings, filePath, platform, probe) as Record<
-            string,
-            unknown
-          >);
-    return { raw: parsed, settings };
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    return { raw: {}, settings: {} };
-  }
-}
-
-/** `doc` with `section` replaced by `value`, or dropped when `value` is empty. */
-function withSection(
-  doc: Record<string, unknown>,
-  section: "settings" | "templates",
-  value: Record<string, unknown>,
-): Record<string, unknown> {
-  const next: Record<string, unknown> = {};
-  // Key order is the file's own: a reader diffing two versions sees one change.
-  for (const key of Object.keys(doc)) {
-    if (key === section) continue;
-    next[key] = doc[key];
-  }
-  if (Object.keys(value).length > 0) next[section] = value;
-  return next;
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function describeValue(value: unknown): string {
-  if (value === null) return "null";
-  if (Array.isArray(value)) return "an array";
-  return typeof value;
 }
 
 /**

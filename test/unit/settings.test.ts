@@ -28,8 +28,7 @@ import {
   type Settings,
   type SettingsOptions,
   writeSettingsFile,
-  writeTemplateFile,
-} from "../../src/tasks/base/settings.js";
+} from "../../src/config/settings.js";
 import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import { MAX_TIMEOUT_MS } from "../../src/tasks/process/limits.js";
 import {
@@ -38,7 +37,11 @@ import {
   SHELL_ENV,
   SHELL_PATH_ENV,
 } from "../../src/tasks/process/shell.js";
-import { loadTemplates, templateConfigPaths } from "../../src/tasks/process/templates.js";
+import {
+  loadTemplates,
+  templateConfigPaths,
+  writeTemplateFile,
+} from "../../src/tasks/process/templates.js";
 import { visibleSettingKeys } from "../../src/ui/panel/settings-view.js";
 import { TasksPanel } from "../../src/ui/panel/tasks-panel.js";
 import { createHarness, plainTheme } from "../support/extension-harness.js";
@@ -980,11 +983,10 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     });
     const before = await readFile(filePath, "utf8");
 
-    await writeTemplateFile(
-      filePath,
-      { name: "test", template: { command: "npm test", timeoutSeconds: 180 } },
-      { platform: "win32", probe: () => true },
-    );
+    await writeTemplateFile(filePath, {
+      name: "test",
+      template: { command: "npm test", timeoutSeconds: 180 },
+    });
 
     const after = await readFile(filePath, "utf8");
     // The hand-written file puts `templates` first, so the rewrite moves `settings` up:
@@ -1005,24 +1007,19 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     cleanup.push(dir.dispose);
     const filePath = join(dir.path, "project", ".pi", "pretty-task.json");
     await writeJson(filePath, { templates: { lint: { command: "npm run lint" } } });
-    const options = { platform: "win32" as const, probe: () => true };
 
     // A panel save must not be able to replace a hand-written template through a typo.
     await expect(
-      writeTemplateFile(
-        filePath,
-        { name: "lint", template: { command: "npm run lint:fix" } },
-        options,
-      ),
+      writeTemplateFile(filePath, { name: "lint", template: { command: "npm run lint:fix" } }),
     ).rejects.toThrow(/already exists/);
     expect(JSON.parse(await readFile(filePath, "utf8")).templates).toEqual({
       lint: { command: "npm run lint" },
     });
 
-    await expect(writeTemplateFile(filePath, { name: "test" }, options)).rejects.toThrow(
+    await expect(writeTemplateFile(filePath, { name: "test" })).rejects.toThrow(
       /no template "test"/,
     );
-    await writeTemplateFile(filePath, { name: "lint" }, options);
+    await writeTemplateFile(filePath, { name: "lint" });
     expect(JSON.parse(await readFile(filePath, "utf8"))).toEqual({});
   });
 
@@ -1063,7 +1060,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
         templates: () => loadTemplates(templateConfigPaths(projectDir, agentDir)),
         updateTemplates: async (scope, patch) => {
           const target = scope === "project" ? paths.projectFile : paths.agentFile;
-          await writeTemplateFile(target, patch, { platform: "win32", probe: () => true });
+          await writeTemplateFile(target, patch);
           return loadTemplates(templateConfigPaths(projectDir, agentDir));
         },
       },
@@ -1153,7 +1150,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
         templates: () => loadTemplates(templateConfigPaths(projectDir, agentDir)),
         updateTemplates: async (scope, patch) => {
           const target = scope === "project" ? paths.projectFile : paths.agentFile;
-          await writeTemplateFile(target, patch, { platform: "win32", probe: () => true });
+          await writeTemplateFile(target, patch);
           return loadTemplates(templateConfigPaths(projectDir, agentDir));
         },
       },
@@ -1247,11 +1244,7 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     cleanup.push(dir.dispose);
     const filePath = join(dir.path, "project", ".pi", "pretty-task.json");
 
-    await writeTemplateFile(
-      filePath,
-      { name: "build", template: { command: "npm run build" } },
-      { platform: "win32", probe: () => true },
-    );
+    await writeTemplateFile(filePath, { name: "build", template: { command: "npm run build" } });
 
     expect(JSON.parse(await readFile(filePath, "utf8")).templates).toEqual({
       build: { command: "npm run build" },

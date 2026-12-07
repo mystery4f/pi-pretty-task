@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { ADOPT_FOREGROUND_ENV } from "../../src/tasks/base/settings.js";
+import { ADOPT_FOREGROUND_ENV } from "../../src/config/settings.js";
 import { defaultShortcutKeyIds } from "../../src/tasks/base/shortcut.js";
 import {
   createHarness,

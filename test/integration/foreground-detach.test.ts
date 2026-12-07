@@ -12,12 +12,12 @@
 
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
-import { sessionTaskDirectory, taskRecordPath } from "../../src/tasks/base/runtime-state.js";
 import {
   ADOPT_FOREGROUND_ENV,
   FOREGROUND_TIMEOUT_ENV,
   MAX_RUNNING_TASKS_ENV,
-} from "../../src/tasks/base/settings.js";
+} from "../../src/config/settings.js";
+import { sessionTaskDirectory, taskRecordPath } from "../../src/tasks/base/runtime-state.js";
 import type { Task } from "../../src/tasks/base/task.js";
 import { TASK_DETACHED_ENTRY_TYPE } from "../../src/ui/notification.js";
 import { createHarness, type Harness, resultText } from "../support/extension-harness.js";

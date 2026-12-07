@@ -9,7 +9,6 @@
  */
 
 import { truncateToWidth } from "@earendil-works/pi-tui";
-import { formatBytes } from "../../tasks/base/format.js";
 import {
   isReloadRequiredSetting,
   isSettingShadowedByEnv,
@@ -22,9 +21,8 @@ import {
   type Settings,
   type SettingsFileLayer,
   type SettingsPatch,
-  settingGroups,
-  settingKeysForPlatform,
-} from "../../tasks/base/settings.js";
+} from "../../config/settings.js";
+import { formatBytes } from "../../tasks/base/format.js";
 import { parseShortcutKey, shortcutLabel } from "../../tasks/base/shortcut.js";
 import {
   POSIX_SHELL_ENV,
@@ -360,4 +358,36 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
 function formatLayerEntry(key: SettingKey, layer: SettingsFileLayer): string {
   const value = layerValue(layer, key);
   return value === undefined ? "—" : JSON.stringify(value);
+}
+
+/** One group of the settings page: a heading and the keys printed under it (ADR-0039). */
+export interface SettingGroup {
+  readonly title: string;
+  readonly keys: readonly SettingKey[];
+}
+
+/**
+ * The settings page as groups: process limits, notifications and cleanup, the shell
+ * commands run in, and the two shortcut keys. This list is also the cursor order,
+ * because `settingKeysForPlatform` is it flattened — a group heading is drawn, never
+ * landed on.
+ */
+export function settingGroups(platform: NodeJS.Platform): readonly SettingGroup[] {
+  return [
+    {
+      title: "PROCESS",
+      keys: ["outputCapBytes", "maxRunningTasks", "adoptForeground", "foregroundTimeoutSeconds"],
+    },
+    { title: "NOTIFICATIONS & RETENTION", keys: ["notify", "retentionDays"] },
+    {
+      title: "SHELL",
+      keys: platform === "win32" ? ["shell", "shellPath"] : ["posixShell", "posixShellPath"],
+    },
+    { title: "SHORTCUTS", keys: ["shortcuts.tasks", "shortcuts.release"] },
+  ];
+}
+
+/** Setting keys applicable to the given platform (hiding the other platform's shell pair). */
+export function settingKeysForPlatform(platform: NodeJS.Platform): readonly SettingKey[] {
+  return settingGroups(platform).flatMap((group) => group.keys);
 }

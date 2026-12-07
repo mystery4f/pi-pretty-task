@@ -9,18 +9,13 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Terminal, TUI } from "@earendil-works/pi-tui";
+import type { SettingScope, Settings, SettingsPatch } from "../../config/settings.js";
 import { elapsedOf } from "../../tasks/base/format.js";
 import type { OutputTail } from "../../tasks/base/output.js";
-import type {
-  SettingScope,
-  Settings,
-  SettingsPatch,
-  TemplatePatch,
-} from "../../tasks/base/settings.js";
 import type { Shortcuts } from "../../tasks/base/shortcut.js";
 import type { Task } from "../../tasks/base/task.js";
 import type { PromptPreview } from "../../tasks/loop/prompt-file.js";
-import type { TemplateCatalog } from "../../tasks/process/templates.js";
+import type { TemplateCatalog, TemplatePatch } from "../../tasks/process/templates.js";
 
 /** Output lines the detail view shows at once. */
 /** Output lines a tall panel's detail window shows at once. */

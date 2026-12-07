@@ -12,9 +12,9 @@ import {
   readSettings,
   type SettingKey,
   type SettingsPatch,
-  type TemplatePatch,
-} from "../../tasks/base/settings.js";
+} from "../../config/settings.js";
 import { parseShortcutKey, shortcutLabel } from "../../tasks/base/shortcut.js";
+import type { TemplatePatch } from "../../tasks/process/templates.js";
 import { messageOf } from "./format.js";
 import {
   formatSettingSavedNotice,

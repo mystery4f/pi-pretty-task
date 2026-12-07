@@ -16,7 +16,7 @@ import {
   DEFAULT_OUTPUT_CAP_BYTES,
   OUTPUT_CAP_ENV,
   parseOutputCapBytes,
-} from "../../src/tasks/base/settings.js";
+} from "../../src/config/settings.js";
 import {
   DEFAULT_FOLLOW_SECONDS,
   DEFAULT_WAIT_SECONDS,

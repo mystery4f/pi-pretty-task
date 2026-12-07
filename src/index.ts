@@ -16,17 +16,12 @@ import {
   type ExtensionAPI,
   type ExtensionUIContext,
 } from "@earendil-works/pi-coding-agent";
+import { readSettings, type Settings, writeSettingsFile } from "./config/settings.js";
 import { attachUsageSection } from "./prompt/usage-spec.js";
 import { publishLoopFired, publishTaskFinished } from "./tasks/base/events.js";
 import { fireLabel } from "./tasks/base/format.js";
 import { pruneSessions } from "./tasks/base/retention.js";
 import type { TaskScope } from "./tasks/base/runtime-state.js";
-import {
-  readSettings,
-  type Settings,
-  writeSettingsFile,
-  writeTemplateFile,
-} from "./tasks/base/settings.js";
 import { TaskSessions } from "./tasks/base/task-sessions.js";
 import { ChainTasks } from "./tasks/chain/chain-tasks.js";
 import { Iterations, retryBudget } from "./tasks/loop/iterations.js";
@@ -41,7 +36,7 @@ import {
 } from "./tasks/process/foreground.js";
 import { ProcessTasks, type ProcessTaskView } from "./tasks/process/process-tasks.js";
 import type { RunningProcess, StartProcessOptions } from "./tasks/process/supervisor.js";
-import { loadTemplates } from "./tasks/process/templates.js";
+import { loadTemplates, writeTemplateFile } from "./tasks/process/templates.js";
 import { processTaskTools, type TemplateResolver } from "./tasks/process/tools.js";
 import { LOOP_WAKE_CUSTOM_TYPE, renderLoopWake, sendLoopWake } from "./ui/loop-wake.js";
 import {
@@ -672,7 +667,7 @@ export function createExtension(
           targetScope === "project"
             ? before.templatePaths.projectFile
             : before.templatePaths.agentFile;
-        await writeTemplateFile(filePath, patch, { platform: before.platform });
+        await writeTemplateFile(filePath, patch);
         return loadTemplates(readCurrentSettings(cwd).templatePaths);
       },
     },

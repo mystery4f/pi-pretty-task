@@ -15,24 +15,19 @@ import type {
   ExtensionCommandContext,
   ExtensionUIContext,
 } from "@earendil-works/pi-coding-agent";
+import type { SettingScope, Settings, SettingsPatch } from "../config/settings.js";
 import {
   RUNTIME_STATE_DIRECTORY,
   sessionTaskDirectory,
   type TaskScope,
 } from "../tasks/base/runtime-state.js";
-import type {
-  SettingScope,
-  Settings,
-  SettingsPatch,
-  TemplatePatch,
-} from "../tasks/base/settings.js";
 import { defaultShortcuts, type Shortcuts } from "../tasks/base/shortcut.js";
 import type { Task } from "../tasks/base/task.js";
 import type { ChainTasks, ChainTaskView } from "../tasks/chain/chain-tasks.js";
 import type { LoopTasks, LoopTaskView } from "../tasks/loop/loop-tasks.js";
 import { readPromptPreview } from "../tasks/loop/prompt-file.js";
 import type { ProcessTasks, ProcessTaskView } from "../tasks/process/process-tasks.js";
-import type { TemplateCatalog } from "../tasks/process/templates.js";
+import type { TemplateCatalog, TemplatePatch } from "../tasks/process/templates.js";
 import { PANEL_HEIGHT_SHARE, PANEL_MARGIN, rowOf } from "./panel/model.js";
 import {
   DETAIL_TAIL_LINES,

@@ -10,8 +10,8 @@
 
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it, vi } from "vitest";
+import { ADOPT_FOREGROUND_ENV } from "../../src/config/settings.js";
 import { sessionTaskDirectory, taskRecordPath } from "../../src/tasks/base/runtime-state.js";
-import { ADOPT_FOREGROUND_ENV } from "../../src/tasks/base/settings.js";
 import type { ProcessTask, Task } from "../../src/tasks/base/task.js";
 import { DETACH_QUIET_MS } from "../../src/tasks/process/foreground.js";
 import { createHarness, type Harness, resultText } from "../support/extension-harness.js";
