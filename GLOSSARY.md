@@ -107,3 +107,7 @@ _Avoid_: filter box, query mode, find
 **Settings**:
 扩展的运行期配置，按四层来源从高到低决出当前生效值：环境变量（`env`）、项目配置文件（`project`）、全局配置文件（`agent`）、内置默认值（`default`）。环境变量作为冻结的最高覆盖层保留现有十个键，后续新增配置只进配置文件；面板配置视图展示每项的生效值与来源标记，并按项目或全局作用域落盘。
 _Avoid_: config, preferences, options, flags
+
+**Kind module**:
+一种 Task kind 在自己的文件里回答自己的问题。记录面是 `TaskKindRecord`：`decode` 从文件里读出一条记录，`repair` 收拾重启留下的「还在跑」，链另有 `settle` 一次看全表——它的结束取决于它持有的步骤。页面面是 `TaskKindPage`：行的词、详情页、详情里的输入。两张表都是 `Record<TaskKind, …>`，所以多一种 kind 是编译错误，而不是一份逐处的清单；一种 kind 的知识只许住在它的两个模块里，别处一律问表（ADR-0041）。
+_Avoid_: per-kind switch, kind handler, strategy, kind adapter
