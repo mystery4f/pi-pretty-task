@@ -9,6 +9,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
+import "./pin-zone.mjs";
 import { renderDetachCards } from "./card.mjs";
 import {
   captureTour,

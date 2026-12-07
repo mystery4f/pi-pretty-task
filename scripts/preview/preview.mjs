@@ -14,6 +14,7 @@
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import "./pin-zone.mjs";
 import { isMain } from "../main-guard.mjs";
 import { renderDetachCards } from "./card.mjs";
 import { terminalPage } from "./page.mjs";

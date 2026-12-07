@@ -26,12 +26,12 @@
 │ID:         bg-7h3q2                                                                                    │
 │Status:     running                                                                                     │
 │Runtime:    4m 12s                                                                                      │
-│Updated:    17:11:58 · 2.0s ago                                                                         │
+│Updated:    09:11:58 · 2.0s ago                                                                         │
 │Command:    npm run dev                                                                                 │
 │CWD:        /home/mystery/work/storefront                                                               │
 │Output:     /home/mystery/work/storefront/.pi/tasks/session/bg-7h3q2.log                                │
 │Size:       66.6 KiB                                                                                    │
-│Started:    17:07:48                                                                                    │
+│Started:    09:07:48                                                                                    │
 │PID:        24812                                                                                       │
 │                                                                                                        │
 │ Output tail:                                                                                           │
@@ -60,7 +60,7 @@
 │ hourly-review · lp-9f3kd · completed                                                                   │
 │                                                                                                        │
 │Status:     completed                                                                                   │
-│Started:    16:57:00                                                                                    │
+│Started:    08:57:00                                                                                    │
 │Calls:      12 calls                                                                                    │
 │                                                                                                        │
 │calls 1–12 of 12 · oldest first                                                                         │
@@ -89,7 +89,7 @@
 │ID:         ch-5d0ra                                                                                    │
 │Status:     running                                                                                     │
 │Runtime:    4m 00s                                                                                      │
-│Updated:    17:11:50 · 10.0s ago                                                                        │
+│Updated:    09:11:50 · 10.0s ago                                                                        │
 │Steps:      2 of 3 done · step 3 of 3                                                                   │
 │                                                                                                        │
 │ Steps, in run order (3):                                                                               │
@@ -108,20 +108,20 @@
 │Status:     running                                                                                     │
 │Kind:       cmd-loop                                                                                    │
 │Runtime:    1h 00m                                                                                      │
-│Updated:    17:11:00 · 1m 00s ago                                                                       │
+│Updated:    09:11:00 · 1m 00s ago                                                                       │
 │Schedule:   5m                                                                                          │
 │Fires:      14                                                                                          │
-│Next fire:  17:16:00 (in 4m 00s)                                                                        │
-│Last fire:  17:11:00                                                                                    │
+│Next fire:  09:16:00 (in 4m 00s)                                                                        │
+│Last fire:  09:11:00                                                                                    │
 │Last exit:  22                                                                                          │
 │Env:        —                                                                                           │
 │Wake:       on failure                                                                                  │
 │  … 4 more fields — a taller pane shows them                                                            │
 │                                                                                                        │
 │fires · newest first · 3 kept · 11 older dropped                                                        │
-│› #14 · 17:11:00 · failed · exit 22 · 1.4s · 0 B                                                        │
-│  #13 · 17:06:00 · success · exit 0 · 0.9s · 240 B                                                      │
-│  #12 · 17:01:00 · success · exit 0 · 0.9s · 212 B                                                      │
+│› #14 · 09:11:00 · failed · exit 22 · 1.4s · 0 B                                                        │
+│  #13 · 09:06:00 · success · exit 0 · 0.9s · 240 B                                                      │
+│  #12 · 09:01:00 · success · exit 0 · 0.9s · 212 B                                                      │
 │                                                                                                        │
 │ ↑/↓ select · Enter fire · ← list · k stop · alt+q close                                                │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
@@ -300,9 +300,9 @@ same way.
 │ID:         bg-7qp5b                                                                                    │
 │Status:     completed                                                                                   │
 │Runtime:    5.4s                                                                                        │
-│Updated:    21:17:54 · 0.0s ago                                                                         │
+│Updated:    13:17:54 · 0.0s ago                                                                         │
 │Exit code:  0                                                                                           │
-│Ended:      21:17:54                                                                                    │
+│Ended:      13:17:54                                                                                    │
 │Command:    cd "C:/Users/10781/.pi/agent/git/github.com/mystery4f/pi-pretty-task" && npx tsc -p         │
 │            tsconfig.dev.json; echo "tsc_exit=$?"; npm run lint > .tmp/lint.log 2>&1; echo              │
 │            "lint_exit=$?"; tail -15 .tmp/lint.log                                                      │
@@ -337,9 +337,9 @@ same way.
 │ID:         bg-7qp5b                                                                                    │
 │Status:     completed                                                                                   │
 │Runtime:    5.4s                                                                                        │
-│Updated:    21:17:54 · 0.0s ago                                                                         │
+│Updated:    13:17:54 · 0.0s ago                                                                         │
 │Exit code:  0                                                                                           │
-│Ended:      21:17:54                                                                                    │
+│Ended:      13:17:54                                                                                    │
 │Command:    cd "C:/Users/10781/.pi/agent/git/github.com/mystery4f/pi-pretty-task" && npx tsc -p         │
 │            tsconfig.dev.json; echo "tsc_exit=$?"; npm run lint > .tmp/lint.log 2>&1; echo              │
 │            "lint_exit=$?"; tail -15 .tmp/lint.log                                                      │
