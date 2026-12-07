@@ -9,7 +9,7 @@
  */
 
 import { readFile } from "node:fs/promises";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { sessionTaskDirectory, taskRecordPath } from "../../src/tasks/base/runtime-state.js";
 import { ADOPT_FOREGROUND_ENV } from "../../src/tasks/base/settings.js";
 import type { ProcessTask, Task } from "../../src/tasks/base/task.js";
@@ -84,6 +84,9 @@ describe("the minute after a detach", () => {
     );
     expect(record?.detached).toEqual({ trigger: "shortcut", heldSeconds: expect.any(Number) });
 
+    expect(record).toBeDefined();
+    if (record === undefined) throw new Error("the detached task was not recorded");
+    const waitMany = vi.spyOn(harness.controller.processTasks, "waitMany");
     // A foreground command in that minute is refused, and the refusal is the reminder.
     const refused = await harness.call("bash", { command: "pwd" }).then(
       (result) => resultText(result),
@@ -97,8 +100,30 @@ describe("the minute after a detach", () => {
     expect(resultText(blocked)).toContain("was just moved to the background");
     expect(resultText(blocked)).toContain("`wait: true` is refused");
 
+    const refusedWait = await harness.call("pretty_task_bg_wait", {
+      ids: [record.id],
+      timeoutSeconds: 1,
+    });
+    expect(resultText(refusedWait)).toContain("was just moved to the background");
+    expect(resultText(refusedWait)).toContain("pretty_task_bg_wait");
+    expect(resultText(refusedWait)).toContain("pretty_task_bg_logs");
+    expect(resultText(refusedWait)).toContain("do not pass `follow`");
+    expect(waitMany).not.toHaveBeenCalled();
+
+    // A malformed request still reports its own error before the window is consulted.
+    const invalidWait = await harness.call("pretty_task_bg_wait", { ids: [] });
+    expect(resultText(invalidWait)).toContain("ids must name between 1 and");
+    expect(waitMany).not.toHaveBeenCalled();
+
     // Once the minute passes, the same call is accepted again.
     time.advance(DETACH_QUIET_MS);
+
+    const acceptedWait = await harness.call("pretty_task_bg_wait", {
+      ids: [record.id],
+      timeoutSeconds: 1,
+    });
+    expect(resultText(acceptedWait)).not.toContain("was just moved to the background");
+    expect(waitMany).toHaveBeenCalledTimes(1);
     const accepted = await harness.call("pretty_task_bg_run", {
       command: "node -e \"console.log('after the window')\"",
       wait: true,

@@ -54,6 +54,9 @@ describe("the window a detach opens", () => {
     expect(refusal).toContain("held the front for 120s");
     expect(refusal).toContain("pretty_task_bg_run");
     expect(refusal).toContain("refused for 45s more");
+    expect(refusal).toContain("pretty_task_bg_wait");
+    expect(refusal).toContain("pretty_task_bg_logs");
+    expect(refusal).toContain("do not pass `follow`");
   });
 
   it("measures the remaining seconds from the newest detach", () => {

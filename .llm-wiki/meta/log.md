@@ -320,3 +320,9 @@
 ## [2026-12-07T01:35:44.149Z] observe
 - slug: "obs-2026-12-07-loop-scheduler", title: "命名决策：loop 一名保留，不改 scheduler", relevance: "medium"
 
+## [2026-12-07T06:59:47.210Z] retro
+- slug: "npm-ci-npm11-peer-lock-mismatch", title: "本机 npm 11 的 npm ci 与 CI 的 npm 10 结果不同", category: "bugfix"
+
+## [2026-12-07T06:59:53.644Z] retro
+- slug: "shortcut-release-bg-wait-is-wait-only", title: "快捷键放走 bg_wait 只中止等待，不搬任务", category: "architecture"
+

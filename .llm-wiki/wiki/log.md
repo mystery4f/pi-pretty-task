@@ -2,6 +2,8 @@
 
 ## 2026-12-07
 
+- **retro**: {"category":"architecture","slug":"shortcut-release-bg-wait-is-wait-only","title":"快捷键放走 bg_wait 只中止等待，不搬任务"}
+- **retro**: {"category":"bugfix","slug":"npm-ci-npm11-peer-lock-mismatch","title":"本机 npm 11 的 npm ci 与 CI 的 npm 10 结果不同"}
 - **observe**: {"relevance":"medium","slug":"obs-2026-12-07-loop-scheduler","title":"命名决策：loop 一名保留，不改 scheduler"}
 
 ## 2026-12-06

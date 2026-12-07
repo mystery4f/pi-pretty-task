@@ -218,7 +218,7 @@ export class DetachWindow {
     return (
       `${mark.taskId} was just moved to the background (${detachReason(mark, this.release)}), ` +
       `so a command in the front would land exactly where the last one did. ` +
-      `Use pretty_task_bg_run for anything that may run long; a foreground command or \`wait: true\` is refused for ${String(left)}s more.`
+      `Use pretty_task_bg_run for anything that may run long; a foreground command or \`wait: true\` is refused; pretty_task_bg_wait is refused for ${String(left)}s more. Read the detached task's output with pretty_task_bg_logs and do not pass \`follow\`.`
     );
   }
 }

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-07T01:35:44.300Z",
+  "last_updated": "2026-12-07T06:59:53.798Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -2033,6 +2033,15 @@
       "created": "2026-11-25",
       "updated": "2026-11-25"
     },
+    "sources/npm-ci-npm11-peer-lock-mismatch": {
+      "type": "source",
+      "title": "本机 npm 11 的 npm ci 与 CI 的 npm 10 结果不同",
+      "category": "bugfix",
+      "status": "insight",
+      "slug": "npm-ci-npm11-peer-lock-mismatch",
+      "created": "2026-12-07",
+      "updated": "2026-12-07"
+    },
     "sources/npm-trusted-publishing-oidc-not-token": {
       "type": "source",
       "title": "npm 发布改用 trusted publishing（OIDC），放弃绕 2FA 的长期 token",
@@ -2867,6 +2876,15 @@
       "created": "2026-11-28",
       "updated": "2026-11-28"
     },
+    "sources/shortcut-release-bg-wait-is-wait-only": {
+      "type": "source",
+      "title": "快捷键放走 bg_wait 只中止等待，不搬任务",
+      "category": "architecture",
+      "status": "insight",
+      "slug": "shortcut-release-bg-wait-is-wait-only",
+      "created": "2026-12-07",
+      "updated": "2026-12-07"
+    },
     "sources/slow-suite-timings-not-workers": {
       "type": "source",
       "title": "慢测试先治写死的时长，再谈并行度",
@@ -2969,7 +2987,7 @@
       "type": "synthesis",
       "title": "pi-pretty-task 文档索引",
       "created": "2026-11-13",
-      "updated": "2026-12-06"
+      "updated": "2026-12-07"
     },
     "syntheses/release-1-0-0-publish-support": {
       "type": "synthesis",

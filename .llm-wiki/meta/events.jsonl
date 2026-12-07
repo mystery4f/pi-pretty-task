@@ -104,3 +104,5 @@
 {"slug":"obs-2026-12-06-pi-pretty-task-githooks-lint","title":"pi-pretty-task 用 .githooks 在提交前跑 lint","relevance":"medium","timestamp":"2026-12-06T10:18:13.258Z","kind":"observe"}
 {"slug":"obs-2026-12-06-pi-pretty-task-v1-10-0","title":"pi-pretty-task v1.10.0 发布：点分快捷键与按键录制","relevance":"high","timestamp":"2026-12-06T10:18:13.259Z","kind":"observe"}
 {"slug":"obs-2026-12-07-loop-scheduler","title":"命名决策：loop 一名保留，不改 scheduler","relevance":"medium","timestamp":"2026-12-07T01:35:44.149Z","kind":"observe"}
+{"slug":"npm-ci-npm11-peer-lock-mismatch","title":"本机 npm 11 的 npm ci 与 CI 的 npm 10 结果不同","category":"bugfix","timestamp":"2026-12-07T06:59:47.210Z","kind":"retro"}
+{"slug":"shortcut-release-bg-wait-is-wait-only","title":"快捷键放走 bg_wait 只中止等待，不搬任务","category":"architecture","timestamp":"2026-12-07T06:59:53.644Z","kind":"retro"}

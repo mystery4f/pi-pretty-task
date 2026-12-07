@@ -50,6 +50,7 @@ import type {
   ProcessTaskView,
   StopTaskResult,
   TaskScope,
+  WaitManyTasksResult,
   WaitTaskResult,
   WaitTasksMode,
 } from "./process-tasks.js";
@@ -616,7 +617,7 @@ function stopHeadline(id: string, result: StopTaskResult): string {
  * What the process tools need from the extension beyond the two stores.
  *
  * `blockingRefusal` is the minute after a detach: while it is open, a `wait: true`
- * call is refused with that text, because a call that holds the turn open repeats
+ * or `pretty_task_bg_wait` call is refused with that text, because a call that holds the turn open repeats
  * exactly what the detach just fixed (ADR-0026). Background starts are never
  * refused — putting work in the background is the answer, not the problem.
  */
@@ -1121,7 +1122,28 @@ export function processTaskTools(
       }
       const ids = [...new Set(trimmed)];
       const mode: WaitTasksMode = params.mode ?? "all";
-      const outcome = await tasks.waitMany(scope, ids, timeoutMs, mode, signal);
+      const closed = options.blockingRefusal?.();
+      if (closed !== undefined) return text(closed);
+      let releasedByShortcut = false;
+      const controller = new AbortController();
+      const onAbort = (): void => controller.abort();
+      if (signal !== undefined) {
+        if (signal.aborted) controller.abort();
+        else signal.addEventListener("abort", onAbort, { once: true });
+      }
+      const unregister = tasks.registerWait(_toolCallId, ids, () => {
+        if (releasedByShortcut) return false;
+        releasedByShortcut = true;
+        controller.abort();
+        return true;
+      });
+      let outcome!: WaitManyTasksResult;
+      try {
+        outcome = await tasks.waitMany(scope, ids, timeoutMs, mode, controller.signal);
+      } finally {
+        unregister();
+        if (signal !== undefined) signal.removeEventListener("abort", onAbort);
+      }
       if (!outcome.ok) {
         const chain = await chains.get(scope, outcome.missingId);
         return text(
@@ -1146,6 +1168,9 @@ export function processTaskTools(
           outcome.firstEndedId,
         ),
       ];
+      if (releasedByShortcut) {
+        lines.push("", "The shortcut let this wait go; the tasks are still running.");
+      }
       const taskEntries = [];
       for (const item of outcome.results) {
         const itemId = item.view.task.id;

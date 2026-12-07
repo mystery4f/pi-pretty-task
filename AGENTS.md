@@ -36,6 +36,8 @@ scripts/preview/        renders docs/preview* from the built panel (`npm run pre
 .llm-wiki/              project wiki; its synthesis page "pi-pretty-task 文档索引" is the docs index
 ```
 
+Shortcut release path: `src/index.ts` `letOneGo` → `ProcessTasks.releaseBlocked` / `releaseWait` → `src/tasks/process/tools.ts` (`bg_run wait:true`, `bg_wait`) → `ctx.sendUserMessage`; decisions live in ADR-0020, ADR-0026 and ADR-0040.
+
 Source references from the two upstream plugins are cloned under `.tmp/` (git-ignored). `.tmp/` is scratch: never import from it, never commit it, and treat a missing clone as "clone again", not "restore from memory".
 
 ## Conventions
@@ -128,6 +130,7 @@ Across the two families: one task carries one wake channel. A task a turn starte
 ## Verification
 
 - A fresh clone has no `node_modules`: run `npm ci` first, or every script fails with an unhelpful `'tsc' 不是内部或外部命令`.
+- On this machine (Node 24 / npm 11) `npm ci` can report `Missing: vite@8.4.1 from lock file` while CI (Node 22 / npm 10) is green; for a local bootstrap use `npm install --package-lock=false --no-save`, and do not regenerate `package-lock.json` unless CI agrees.
 - `npm run check` — typecheck, no emit (`tsconfig.dev.json`, covers `src/` and `test/`).
 - `npm run build` — emit to `dist/` (`tsconfig.json`). The installed package points pi at `./src/index.ts` (pi transpiles it), so this is a check-and-release step, not a deploy step; `dist/` stays out of git.
 - `npm run lint` — Biome check; `npm run lint:fix` applies safe fixes.

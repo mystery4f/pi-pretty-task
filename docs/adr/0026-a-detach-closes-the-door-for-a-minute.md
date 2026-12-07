@@ -1,4 +1,4 @@
-# 改道之后的短窗口里，拒绝再起前台命令与 `wait: true`
+# 改道之后的短窗口里，拒绝再起前台命令、`wait: true` 与 `pretty_task_bg_wait`
 
 ## 状态
 
@@ -29,6 +29,13 @@
 - 误伤：窗口里一条无害的短命令也会被拒，代价是一分钟或一次 `pretty_task_bg_run`。
 - 窗口不可配：没有新配置项，想改就得改常量——这是故意的，规则要能被一句话说清。
 - 跨会话不记忆：同一台机器上另一个会话不受影响，因为「别再起」只对刚看到回执的那个模型有意义。
+
+## 修订（2026-12-07）：窗口也拒 `pretty_task_bg_wait`
+
+- `pretty_task_bg_wait` 在窗口内一律拒绝，不按 id 区分。理由：要阻止的是「再占住这一轮」，不是「只别等被放走的那条」；等同一个任务、等另一条任务，都会把轮次卡住。
+- 拒绝点放在 `pretty_task_bg_wait` 的参数校验之后、`tasks.waitMany` 之前；非法 ids 仍先报自己的错，`waitMany` 一次都不调用。
+- 拒绝文案仍由 `DetachWindow.refusal()` 一处生成，补上 `pretty_task_bg_wait`，并告诉模型用 `pretty_task_bg_logs` 读输出、不要 `follow`。
+- 已知边界：`pretty_task_bg_logs` 的 `follow` 也会占住轮次，这一块先不改；它是「读输出」的出口，先用不带 `follow` 的调用，是否也纳入窗口留待后续评估。
 
 ## 相关
 

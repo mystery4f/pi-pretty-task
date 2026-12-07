@@ -158,42 +158,148 @@ function scopeOf(ctx: {
   return { cwd: ctx.cwd, sessionId: ctx.sessionManager.getSessionId() };
 }
 
+const RELEASE_MESSAGE_TITLE = "Message to send with the release (Esc cancels, blank releases only)";
+const STEER_WAIT_MS = 100;
+const STEER_POLL_MS = 5;
+
 /**
- * Which of the two kinds of waiting call one key press let go, and what it answered.
+ * Which of the three kinds of waiting call one key press let go, and what it answered.
  * The split matters for the trace each press leaves: a foreground detach is announced
  * by the runner, which owns the entry, while a blocked call has no runner — the caller
  * of this function draws that card (ADR-0020, ADR-0025).
+ *
+ * `cancelled` is the editor's Esc: the press leaves no trace, so the caller must not
+ * report it as "nothing is waiting".
  */
 type LetGoOutcome =
-  | { readonly kind: "foreground"; readonly result: DetachResult }
-  | { readonly kind: "blocked"; readonly result: DetachedResult };
+  | { readonly kind: "cancelled" }
+  | { readonly kind: "foreground"; readonly result: DetachResult; readonly messageSent: boolean }
+  | { readonly kind: "blocked"; readonly result: DetachedResult; readonly messageSent: boolean }
+  | { readonly kind: "wait"; readonly ids: readonly string[]; readonly messageSent: boolean };
+
+interface LetGoOptions {
+  /** Opens only after the zero/many precheck passes; undefined means Esc. */
+  readonly editor?: () => Promise<string | undefined>;
+  /** Streaming: the message must be queued before the call is released. */
+  readonly sendBeforeRelease?: (text: string) => Promise<void>;
+  /** Idle: the call is released first, then the message is queued. */
+  readonly sendAfterRelease?: (text: string) => Promise<void>;
+}
+
+/**
+ * Hand the text to pi as a steer message and wait until pi reports it queued.
+ * `pi.sendUserMessage` returns void, so awaiting it is not a barrier: pi accepts the
+ * text into the queue asynchronously, and only `hasPendingMessages()` says it arrived.
+ * A 100ms ceiling keeps a swallowing input handler from hiding behind a hung release.
+ */
+async function sendSteer(
+  pi: ExtensionAPI,
+  ctx: { hasPendingMessages(): boolean },
+  text: string,
+): Promise<void> {
+  if (ctx.hasPendingMessages()) {
+    throw new Error("A message is already queued; refusing to mix in another.");
+  }
+  pi.sendUserMessage(text, { deliverAs: "steer" });
+  const deadline = Date.now() + STEER_WAIT_MS;
+  while (!ctx.hasPendingMessages()) {
+    if (Date.now() >= deadline) {
+      throw new Error(
+        "The steering message was not delivered within 100ms; the call was not released.",
+      );
+    }
+    await new Promise((resolve) => setTimeout(resolve, STEER_POLL_MS));
+  }
+}
 
 /**
  * Let exactly one waiting call go: the foreground command, or a call blocked on
  * `wait: true`. Both are counted together because a key press cannot know which
  * kind the user means, and with more than one candidate it acts on none.
+ *
+ * The editor opens only for a single candidate, and the count is taken again after
+ * it closes: a command that ended while the reader typed must not send the message
+ * on its way out, and a different sole call may replace the one the reader saw.
  */
-async function letOneGo(foreground: ForegroundRunner, tasks: ProcessTasks): Promise<LetGoOutcome> {
-  const inFront = foreground.live().length;
-  const waiting = inFront + tasks.blockedCount();
-  if (waiting === 0) return { kind: "foreground", result: { kind: "nothing" } };
-  if (waiting > 1) return { kind: "foreground", result: { kind: "ambiguous", waiting } };
-  if (inFront === 1) {
-    return { kind: "foreground", result: await foreground.detachOnlyOne() };
+async function letOneGo(
+  foreground: ForegroundRunner,
+  tasks: ProcessTasks,
+  options: LetGoOptions = {},
+): Promise<LetGoOutcome> {
+  const firstInFront = foreground.live().length;
+  const firstWaiting = firstInFront + tasks.blockedCount() + tasks.waitCount();
+  if (firstWaiting === 0) {
+    return { kind: "foreground", result: { kind: "nothing" }, messageSent: false };
   }
+  if (firstWaiting > 1) {
+    return {
+      kind: "foreground",
+      result: { kind: "ambiguous", waiting: firstWaiting },
+      messageSent: false,
+    };
+  }
+
+  const draft = options.editor === undefined ? "" : await options.editor();
+  if (draft === undefined) return { kind: "cancelled" };
+  const text = draft.trim() === "" ? undefined : draft;
+
+  const inFront = foreground.live().length;
+  const waiting = inFront + tasks.blockedCount() + tasks.waitCount();
+  if (waiting === 0) {
+    return { kind: "foreground", result: { kind: "nothing" }, messageSent: false };
+  }
+  if (waiting > 1) {
+    return {
+      kind: "foreground",
+      result: { kind: "ambiguous", waiting },
+      messageSent: false,
+    };
+  }
+
+  let messageSent = false;
+  if (text !== undefined && options.sendBeforeRelease !== undefined) {
+    await options.sendBeforeRelease(text);
+    messageSent = true;
+  }
+
+  if (inFront === 1) {
+    const result = await foreground.detachOnlyOne();
+    if (text !== undefined && options.sendAfterRelease !== undefined) {
+      await options.sendAfterRelease(text);
+      messageSent = true;
+    }
+    return { kind: "foreground", result, messageSent };
+  }
+
   const released = tasks.releaseBlocked();
-  if (released.kind !== "released") return { kind: "foreground", result: { kind: "nothing" } };
-  // The receipt a foreground detach gets, because this is the same event from the
-  // reader's side: the call stops waiting and the record keeps running.
-  return {
-    kind: "blocked",
-    result: {
+  if (released.kind === "released") {
+    // The receipt a foreground detach gets, because this is the same event from the
+    // reader's side: the call stops waiting and the record keeps running.
+    const result: DetachedResult = {
       kind: "detached",
       taskId: released.taskId,
       trigger: "shortcut",
       afterSeconds: released.afterSeconds,
-    },
-  };
+    };
+    if (text !== undefined && options.sendAfterRelease !== undefined) {
+      await options.sendAfterRelease(text);
+      messageSent = true;
+    }
+    return { kind: "blocked", result, messageSent };
+  }
+  if (released.kind === "ambiguous") {
+    return { kind: "foreground", result: { kind: "nothing" }, messageSent };
+  }
+
+  const releasedWait = tasks.releaseWait();
+  if (releasedWait.kind !== "released") {
+    return { kind: "foreground", result: { kind: "nothing" }, messageSent };
+  }
+  if (text !== undefined && options.sendAfterRelease !== undefined) {
+    await options.sendAfterRelease(text);
+    messageSent = true;
+  }
+  return { kind: "wait", ids: releasedWait.ids, messageSent };
 }
 
 /** Build the stores, tools, renderers and pump; shared by production and tests. */
@@ -520,7 +626,7 @@ export function createExtension(
   }
   for (const tool of processTaskTools(processTasks, chainTasks, resolveTemplates, {
     // The same minute the front is closed for: a `wait: true` call holds the turn
-    // open exactly the way a foreground command does (ADR-0026).
+    // open exactly the way a foreground command and `pretty_task_bg_wait` do (ADR-0026).
     blockingRefusal: () => foreground.window.refusal(),
     shortcuts,
   }))
@@ -590,38 +696,66 @@ export function createExtension(
     pi.on("user_bash", () => ({ operations }));
   }
 
-  // The shortcut serves two waiting calls, and only one of them comes from
-  // adoption: a `wait: true` run has nothing to do with `BashOperations`, so this
-  // key is registered whether adoption is on or off (ADR-0025). With several
+  // The shortcut serves three waiting calls: the foreground command, a `wait: true`
+  // run (which has nothing to do with `BashOperations`, so this key is registered
+  // whether adoption is on or off), and a running `pretty_task_bg_wait`. With several
   // candidates it acts on none and says so — the rule ADR-0020 set, now counting
-  // both kinds together.
+  // them together.
+  let releaseEditorOpen = false;
   pi.registerShortcut(shortcuts.release.keyId, {
-    description: "Let exactly one waiting command go: the foreground command or a blocked call",
+    description:
+      "Let exactly one waiting command go: the foreground command, a blocked call, or a running wait",
     handler: async (ctx) => {
-      const outcome = await letOneGo(foreground, processTasks);
-      if (outcome.kind === "blocked") {
-        // Releasing a blocked call frees the front exactly like a detach does, so it
-        // closes the same minute: the next `wait: true` call is refused with the
-        // reminder instead of rebuilding the situation (ADR-0026).
-        foreground.window.note(outcome.result);
-        // A blocked call has no runner to announce it, so the press draws the card
-        // here. Without it the press would leave nothing the user can see: the tool
-        // result goes to the model, and the record it released looks like any other.
-        if (live) {
-          pi.appendEntry<DetachedTaskDetails>(TASK_DETACHED_ENTRY_TYPE, {
-            id: outcome.result.taskId,
-            trigger: outcome.result.trigger,
-            afterSeconds: outcome.result.afterSeconds,
-          });
-          publishStatusLine();
+      if (releaseEditorOpen) return;
+      releaseEditorOpen = true;
+      try {
+        const send = (text: string): Promise<void> => sendSteer(pi, ctx, text);
+        const idle = ctx.isIdle();
+        const outcome = await letOneGo(foreground, processTasks, {
+          editor: () => ctx.ui.editor(RELEASE_MESSAGE_TITLE),
+          ...(idle ? { sendAfterRelease: send } : { sendBeforeRelease: send }),
+        });
+        if (outcome.kind === "cancelled") return;
+        if (outcome.kind === "blocked") {
+          // Releasing a blocked call frees the front exactly like a detach does, so it
+          // closes the same minute: the next `wait: true` call is refused with the
+          // reminder instead of rebuilding the situation (ADR-0026).
+          foreground.window.note(outcome.result);
+          // A blocked call has no runner to announce it, so the press draws the card
+          // here. Without it the press would leave nothing the user can see: the tool
+          // result goes to the model, and the record it released looks like any other.
+          if (live) {
+            pi.appendEntry<DetachedTaskDetails>(TASK_DETACHED_ENTRY_TYPE, {
+              id: outcome.result.taskId,
+              trigger: outcome.result.trigger,
+              afterSeconds: outcome.result.afterSeconds,
+            });
+            publishStatusLine();
+          }
+          return;
         }
-        return;
-      }
-      // A successful foreground detach announces itself from the runner, so this press
-      // only reports what could not happen; two toasts for one press read as two events,
-      // and the runner's line is the one that also reaches a deadline.
-      if (outcome.result.kind !== "detached") {
-        ctx.ui.notify(describeDetach(outcome.result), "warning");
+        if (outcome.kind === "wait") {
+          ctx.ui.notify(
+            `Let the wait for ${outcome.ids.join(", ")} go; the task${outcome.ids.length === 1 ? " is" : "s are"} still running.`,
+            "info",
+          );
+          return;
+        }
+        // A successful foreground detach announces itself from the runner, so this press
+        // only reports what could not happen; two toasts for one press read as two events,
+        // and the runner's line is the one that also reaches a deadline.
+        if (outcome.messageSent && outcome.result.kind === "nothing") {
+          ctx.ui.notify(
+            "The message was sent, but the call ended before it could be released.",
+            "info",
+          );
+          return;
+        }
+        if (outcome.result.kind !== "detached") {
+          ctx.ui.notify(describeDetach(outcome.result), "warning");
+        }
+      } finally {
+        releaseEditorOpen = false;
       }
     },
   });

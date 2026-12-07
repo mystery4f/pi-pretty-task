@@ -1100,6 +1100,7 @@
   "sources/loop-guard-cannot-replace-event-trigger": [],
   "sources/matt-implement-gate-needs-node-modules": [],
   "sources/matt-implement-sync-ticket-comments": [],
+  "sources/npm-ci-npm11-peer-lock-mismatch": [],
   "sources/npm-trusted-publishing-oidc-not-token": [],
   "sources/obs-2026-11-14-kill-path-skipped-persist-and-notice-in-pi-pretty-task": [],
   "sources/obs-2026-11-14-loop-wake-backlog-storms-after-a-long-turn": [],
@@ -1127,6 +1128,7 @@
   "sources/obs-2026-11-27-pi-pretty-task": [],
   "sources/obs-2026-11-28-adr-0029-four-layer-settings-in-pretty-task-json-and-tasks-s": [],
   "sources/obs-2026-11-28-full-test-suite-flakes-at-6-workers-green-at-2": [
+    "sources/npm-ci-npm11-peer-lock-mismatch",
     "sources/tool-choice-guidance-belongs-in-promptguidelines"
   ],
   "sources/obs-2026-11-28-pi-p-does-not-exit-probe-loops-need-timeout": [],
@@ -1184,6 +1186,7 @@
   "sources/renaming-a-release-same-version-npm-burns-the-number": [],
   "sources/session-record-not-source-is-the-evidence": [],
   "sources/settings-view-env-warning-truncated-at-106": [],
+  "sources/shortcut-release-bg-wait-is-wait-only": [],
   "sources/slow-suite-timings-not-workers": [
     "sources/await-state-not-bytes-in-process-tests"
   ],

@@ -208,12 +208,25 @@ export type BlockedRelease =
   | { readonly kind: "nothing" }
   | { readonly kind: "ambiguous"; readonly waiting: number };
 
+/** What a `pretty_task_bg_wait` call answers when the shortcut lets it go (ADR-0020). */
+export type WaitRelease =
+  | { readonly kind: "released"; readonly ids: readonly string[]; readonly afterSeconds: number }
+  | { readonly kind: "nothing" }
+  | { readonly kind: "ambiguous"; readonly waiting: number };
+
 /** One blocked call as the shortcut sees it: which task, since when, and how to end the wait. */
 interface BlockedCall {
   readonly taskId: string;
   /** When the wait began, so a release can say how long the call held the turn. */
   readonly startedAt: number;
   /** Ends the wait without touching the process; false when it was already over. */
+  readonly release: () => boolean;
+}
+
+/** One running `pretty_task_bg_wait` as the shortcut sees it: what it waits for, since when, and how to stop it. */
+interface WaitingCall {
+  readonly ids: readonly string[];
+  readonly startedAt: number;
   readonly release: () => boolean;
 }
 
@@ -420,6 +433,12 @@ export class ProcessTasks {
    * because a key press must count them without loading every session first.
    */
   private readonly blocked = new Map<string, BlockedCall>();
+  /**
+   * The `pretty_task_bg_wait` calls currently holding a turn, keyed by tool call id.
+   * Like `blocked`, this holds only the release a key press pulls; cleanup is the
+   * caller's finally (ADR-0020, revision 2026-12-07).
+   */
+  private readonly waits = new Map<string, WaitingCall>();
   private readonly killGraceMs: number | undefined;
   private readonly killConfirmMs: number | undefined;
   private outputCapBytes: number;
@@ -1101,6 +1120,37 @@ export class ProcessTasks {
     return {
       kind: "released",
       taskId: call.taskId,
+      afterSeconds: this.waitedSeconds(call.startedAt),
+    };
+  }
+
+  /** Register a running wait so the shortcut can find and release it (ADR-0020). */
+  registerWait(key: string, ids: readonly string[], release: () => boolean): () => void {
+    this.waits.set(key, { ids: [...ids], startedAt: this.now(), release });
+    return () => {
+      const current = this.waits.get(key);
+      if (current?.release === release) this.waits.delete(key);
+    };
+  }
+
+  /** How many `pretty_task_bg_wait` calls are holding a turn right now. */
+  waitCount(): number {
+    return this.waits.size;
+  }
+
+  /** Let exactly one running wait go; same zero/many rule as `releaseBlocked`. */
+  releaseWait(): WaitRelease {
+    if (this.waits.size === 0) return { kind: "nothing" };
+    if (this.waits.size > 1) return { kind: "ambiguous", waiting: this.waits.size };
+    const entries = [...this.waits.entries()];
+    const only = entries[0];
+    if (only === undefined) return { kind: "nothing" };
+    const [key, call] = only;
+    if (!call.release()) return { kind: "nothing" };
+    this.waits.delete(key);
+    return {
+      kind: "released",
+      ids: call.ids,
       afterSeconds: this.waitedSeconds(call.startedAt),
     };
   }

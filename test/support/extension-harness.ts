@@ -46,6 +46,8 @@ function inheritedEnv(): NodeJS.ProcessEnv {
 export interface Turn {
   readonly cwd: string;
   readonly sessionId: string;
+  /** pi's idle state for this turn; a shortcut runs in the turn it was pressed in. */
+  readonly isIdle?: boolean;
 }
 
 /** One custom message the extension sent into the session. */
@@ -58,6 +60,15 @@ export interface SentMessage {
   readonly options: {
     readonly deliverAs?: "steer" | "followUp" | "nextTurn";
     readonly triggerTurn?: boolean;
+  };
+}
+
+/** One `pi.sendUserMessage` call: the message and the delivery mode it asked for. */
+export interface SentUserMessage {
+  readonly content: string;
+  readonly options: {
+    readonly deliverAs?: "steer" | "followUp";
+    readonly expandPromptTemplates?: boolean;
   };
 }
 
@@ -124,6 +135,18 @@ export interface HarnessOptions {
    * unless stdout is a TTY, and a test runner's stdout is a pipe.
    */
   readonly notificationWrite?: (text: string) => void;
+  /** Answers `ctx.ui.editor`; omit to release without a message; return undefined to simulate Esc. */
+  readonly editor?: () => Promise<string | undefined> | string | undefined;
+  /** How long the fake `sendUserMessage` waits before `hasPendingMessages` answers true. */
+  readonly pendingDelayMs?: number;
+  /** Start with a message already queued, so a send must not mix into it. */
+  readonly pendingMessages?: boolean;
+  /** Keep the queued message from ever arriving, the way a swallowing input handler does. */
+  readonly swallowUserMessages?: boolean;
+  /** Called when `sendUserMessage` is invoked, before delivery. */
+  readonly onUserMessage?: (message: SentUserMessage) => void;
+  /** Called when the fake delivery makes `hasPendingMessages` true. */
+  readonly onPending?: () => void;
 }
 
 export interface Harness {
@@ -147,6 +170,10 @@ export interface Harness {
   readonly problems: readonly string[];
   /** Every message sent with `sendMessage`, oldest first. */
   readonly messages: readonly SentMessage[];
+  /** Every `pi.sendUserMessage` call, oldest first. */
+  readonly userMessages: readonly SentUserMessage[];
+  /** Titles of every `ctx.ui.editor` the extension opened, oldest first. */
+  readonly editorTitles: readonly string[];
   /** Custom types the extension registered a message renderer for. */
   readonly rendererTypes: readonly string[];
   /** Custom types the extension registered a session-entry renderer for. */
@@ -324,6 +351,9 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
   const entryRenderers = new Map<string, EntryRenderer>();
   const entries: AppendedEntry[] = [];
   const messages: SentMessage[] = [];
+  const userMessages: SentUserMessage[] = [];
+  const editorTitles: string[] = [];
+  let pending = options.pendingMessages ?? false;
   const handlers = new Map<string, Array<(event: unknown, ctx: unknown) => unknown>>();
   const commands = new Map<string, CommandDefinition>();
   const shortcuts = new Map<string, ShortcutDefinition>();
@@ -396,6 +426,10 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
     notify(message: string, level?: string): void {
       notifications.push({ message, level });
     },
+    async editor(title: string): Promise<string | undefined> {
+      editorTitles.push(title);
+      return options.editor === undefined ? "" : options.editor();
+    },
   };
 
   const commandContext = (turn: Turn): ExtensionCommandContext =>
@@ -404,7 +438,8 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
       mode: "tui",
       hasUI: true,
       sessionManager: { getSessionId: () => turn.sessionId },
-      isIdle: () => true,
+      isIdle: () => turn.isIdle ?? true,
+      hasPendingMessages: () => pending,
       ui,
     }) as unknown as ExtensionCommandContext;
 
@@ -462,6 +497,20 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
         details: message.details,
         options: options ?? {},
       });
+    },
+    sendUserMessage(content: string, messageOptions?: SentUserMessage["options"]): void {
+      if (stale) throw new Error(STALE_REFUSAL);
+      const message = { content, options: messageOptions ?? {} };
+      userMessages.push(message);
+      options.onUserMessage?.(message);
+      if (options.swallowUserMessages === true) return;
+      const deliver = (): void => {
+        pending = true;
+        options.onPending?.();
+      };
+      const delay = options.pendingDelayMs ?? 5;
+      if (delay <= 0) deliver();
+      else setTimeout(deliver, delay);
     },
   };
 
@@ -525,6 +574,8 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
     },
     problems,
     messages,
+    userMessages,
+    editorTitles,
     rendererTypes: [...renderers.keys()],
     entries,
     entryRendererTypes: [...entryRenderers.keys()],

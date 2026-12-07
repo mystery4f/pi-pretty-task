@@ -281,6 +281,7 @@
 - [[sources/loop-guard-cannot-replace-event-trigger]] — 命令闸不能取代外部事件触发 *(created: 2026-12-03)*
 - [[sources/matt-implement-gate-needs-node-modules]] — A typed workflow gate returns null when its worktree lacks node_modules *(created: 2026-11-25)*
 - [[sources/matt-implement-sync-ticket-comments]] — matt-implement sync reads merge SHA from a ticket's Comments section *(created: 2026-11-25)*
+- [[sources/npm-ci-npm11-peer-lock-mismatch]] — 本机 npm 11 的 npm ci 与 CI 的 npm 10 结果不同 *(created: 2026-12-07)*
 - [[sources/npm-trusted-publishing-oidc-not-token]] — npm 发布改用 trusted publishing（OIDC），放弃绕 2FA 的长期 token *(created: 2026-11-24)*
 - [[sources/obs-2026-11-14-kill-path-skipped-persist-and-notice-in-pi-pretty-task]] — Observation: Kill path skipped persist and notice in pi-pretty-task *(created: 2026-11-14)*
 - [[sources/obs-2026-11-14-loop-wake-backlog-storms-after-a-long-turn]] — Observation: Loop wake backlog storms after a long turn *(created: 2026-11-14)*
@@ -336,6 +337,7 @@
 - [[sources/renaming-a-release-same-version-npm-burns-the-number]] — 撤销发布同号重发：GitHub 可以，npm 的版本号永不放开 *(created: 2026-12-06)*
 - [[sources/session-record-not-source-is-the-evidence]] — What the model saw is in the session record, not the source *(created: 2026-11-27)*
 - [[sources/settings-view-env-warning-truncated-at-106]] — pi-pretty-task settings view env warning truncated at 106 columns *(created: 2026-11-28)*
+- [[sources/shortcut-release-bg-wait-is-wait-only]] — 快捷键放走 bg_wait 只中止等待，不搬任务 *(created: 2026-12-07)*
 - [[sources/slow-suite-timings-not-workers]] — 慢测试先治写死的时长，再谈并行度 *(created: 2026-11-15)*
 - [[sources/SRC-2026-12-03-001]] — pi-ghwebhook *(created: unknown)*
 - [[sources/SRC-2026-12-03-002]] — channels.tools *(created: unknown)*
@@ -368,4 +370,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-07T01:35:44.300Z* | *Total pages: 353*
+*Last updated: 2026-12-07T06:59:53.798Z* | *Total pages: 355*

@@ -44,6 +44,15 @@
 - **卡片是会话条目，不是消息**：`pi.appendEntry` + `registerEntryRenderer` 写的是 `CustomEntry`——落盘、重载后重画、按构造不进模型上下文。用 `sendMessage` 发 custom message 会把同一句事实再塞进模型上下文，`triggerTurn` 还会白发一轮；`sendMessage` 的选项里没有 `excludeFromContext`，做不到「只给用户看」。
 - **卡片只带数据**：`details` 是 `{ id, trigger, afterSeconds }`，文字由渲染器从这些字段画，原因从句复用工具返回的同一个 `detachReason`，颜色从 `STATUS_COLOUR` 取。渲染器不解析散文，卡片不会和工具返回说两种话。
 
+## 修订（2026-12-07）：快捷键也放走正在运行的 `pretty_task_bg_wait`
+
+第三种「在等」的调用是 `pretty_task_bg_wait`：它不拥有任务，只是订阅已有任务的结束。快捷键现在把它和前台命令、`wait: true` 调用一起计数；三者合计恰好一条时才开编辑器，多于一条仍只提示、不替用户挑。
+
+- **释放语义**：`pretty_task_bg_wait` 把自己的释放句柄注册到 process store；按键先发 steer 消息，再中止这次等待。任务本身不动，输出文件、面板行和结束通知都照常。
+- **回执**：工具结果在原有取消信息后加一句 `The shortcut let this wait go; the tasks are still running.`，不伪造 `↪ moved to bg-…`——没有任何任务被移动。
+- **边界**：编辑器 Esc 取消整次操作，等待继续；留空回车只放走、不发消息。没有改道卡片，也不打开 ADR-0026 的静默窗，因为没有任务被移走。
+- **不改 `DetachedResult`**：它描述的是一次改道，`bg_wait` 没有改道；新的结果种类只在快捷键内部区分，工具结果仍是原来的取消形状。
+
 ## 相关
 
 - 术语与派生记录的关系：[`GLOSSARY.md`](../../GLOSSARY.md)（`Detached`、`Process task`、`Fire`、`Step`）
