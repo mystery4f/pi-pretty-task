@@ -32,6 +32,7 @@ import {
   type StopOutcome,
   startProcess,
 } from "./supervisor.js";
+import { WaitGate } from "./wait-gate.js";
 
 export type { TaskScope };
 
@@ -432,13 +433,13 @@ export class ProcessTasks {
    * key press pulls (ADR-0025). It lives beside the runs instead of on a session,
    * because a key press must count them without loading every session first.
    */
-  private readonly blocked = new Map<string, BlockedCall>();
+  private readonly blocked: WaitGate<BlockedCall>;
   /**
    * The `pretty_task_bg_wait` calls currently holding a turn, keyed by tool call id.
    * Like `blocked`, this holds only the release a key press pulls; cleanup is the
    * caller's finally (ADR-0020, revision 2026-12-07).
    */
-  private readonly waits = new Map<string, WaitingCall>();
+  private readonly waits: WaitGate<WaitingCall>;
   private readonly killGraceMs: number | undefined;
   private readonly killConfirmMs: number | undefined;
   private outputCapBytes: number;
@@ -459,6 +460,8 @@ export class ProcessTasks {
     this.platform = options.platform ?? process.platform;
     this.env = options.env;
     this.now = options.now ?? Date.now;
+    this.blocked = new WaitGate<BlockedCall>(() => this.now());
+    this.waits = new WaitGate<WaitingCall>(() => this.now());
     // Required, not defaulted: a second hub would load the same directory into a
     // second map, and whichever saved last would erase the other's records.
     this.hub = options.sessions;
@@ -1074,86 +1077,62 @@ export class ProcessTasks {
     // shortcut can never pull a handle nobody is holding.
     const key = blockedKey(scope.sessionId, id);
     const startedAt = this.now();
+    let drop: (() => void) | undefined;
     let stop: WaitStop;
     try {
       stop = await this.holdTurn(session, id, {
         ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
         ...(options.signal === undefined ? {} : { signal: options.signal }),
         expose: (release) => {
-          this.blocked.set(key, { taskId: id, startedAt, release });
+          drop = this.blocked.add(key, { taskId: id, startedAt, release });
         },
       });
     } finally {
-      this.blocked.delete(key);
+      drop?.();
     }
-    return { view: this.view(session, task), stop, afterSeconds: this.waitedSeconds(startedAt) };
+    return {
+      view: this.view(session, task),
+      stop,
+      afterSeconds: this.blocked.secondsSince(startedAt),
+    };
   }
 
   /** How many calls are blocked right now, across every session of this instance. */
   blockedCount(): number {
-    return this.blocked.size;
-  }
-
-  /** Whole seconds a wait has lasted, rounded the way a detach's `afterSeconds` is. */
-  private waitedSeconds(startedAt: number): number {
-    return Math.max(0, Math.round((this.now() - startedAt) / 1000));
+    return this.blocked.count();
   }
 
   /**
-   * Let exactly one blocked call's wait go. None answers `nothing`; more than one
-   * answers `ambiguous` and acts on none, because picking one out of several is the
-   * mistake ADR-0020 refuses. A release that finds the wait already over answers
-   * `nothing` too: there is nothing left to let go.
+   * Let exactly one blocked call's wait go (ADR-0025). See `WaitGate.releaseOne`
+   * for the zero/many rule both kinds of wait share.
    */
   releaseBlocked(): BlockedRelease {
-    if (this.blocked.size === 0) return { kind: "nothing" };
-    if (this.blocked.size > 1) return { kind: "ambiguous", waiting: this.blocked.size };
-    const entries = [...this.blocked.entries()];
-    const only = entries[0];
-    if (only === undefined) return { kind: "nothing" };
-    const [key, call] = only;
-    if (!call.release()) return { kind: "nothing" };
-    // The `finally` above runs on the next microtask, and the key that let this one
-    // go may come again before it does; dropping the entry here keeps the count
-    // honest for that press instead of answering `ambiguous` about a spent handle.
-    this.blocked.delete(key);
+    const outcome = this.blocked.releaseOne();
+    if (outcome.kind !== "released") return outcome;
     return {
       kind: "released",
-      taskId: call.taskId,
-      afterSeconds: this.waitedSeconds(call.startedAt),
+      taskId: outcome.waiter.taskId,
+      afterSeconds: outcome.afterSeconds,
     };
   }
 
   /** Register a running wait so the shortcut can find and release it (ADR-0020). */
   registerWait(key: string, ids: readonly string[], release: () => boolean): () => void {
-    this.waits.set(key, { ids: [...ids], startedAt: this.now(), release });
-    return () => {
-      const current = this.waits.get(key);
-      if (current?.release === release) this.waits.delete(key);
-    };
+    return this.waits.add(key, { ids: [...ids], startedAt: this.now(), release });
   }
 
   /** How many `pretty_task_bg_wait` calls are holding a turn right now. */
   waitCount(): number {
-    return this.waits.size;
+    return this.waits.count();
   }
 
   /** Let exactly one running wait go; same zero/many rule as `releaseBlocked`. */
   releaseWait(): WaitRelease {
-    if (this.waits.size === 0) return { kind: "nothing" };
-    if (this.waits.size > 1) return { kind: "ambiguous", waiting: this.waits.size };
-    const entries = [...this.waits.entries()];
-    const only = entries[0];
-    if (only === undefined) return { kind: "nothing" };
-    const [key, call] = only;
-    if (!call.release()) return { kind: "nothing" };
-    this.waits.delete(key);
-    return {
-      kind: "released",
-      ids: call.ids,
-      afterSeconds: this.waitedSeconds(call.startedAt),
-    };
+    const outcome = this.waits.releaseOne();
+    if (outcome.kind !== "released") return outcome;
+    return { kind: "released", ids: outcome.waiter.ids, afterSeconds: outcome.afterSeconds };
   }
+
   /**
    * Stop one task and everything its command started. Undefined means the
    * session has no such task; every other case is an answer, including a task
