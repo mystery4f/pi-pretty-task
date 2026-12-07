@@ -66,10 +66,39 @@ async function waitForStatus(
   id: string,
   ...statuses: string[]
 ): Promise<TaskDetails> {
-  await waitFor(`task ${id} to be ${statuses.join(" or ")}`, async () => {
-    const details = await status(harness, id);
-    return statuses.includes(details.status);
-  });
+  try {
+    await waitFor(`task ${id} to be ${statuses.join(" or ")}`, async () => {
+      const details = await status(harness, id);
+      return statuses.includes(details.status);
+    });
+  } catch (error) {
+    const details: TaskDetails = await status(harness, id).catch((failure) => ({
+      id,
+      name: id,
+      kind: "unknown",
+      status: `unreadable: ${String(failure)}`,
+    }));
+    const queue = await harness
+      .call("pretty_task_bg_status", { id })
+      .then(resultText)
+      .catch((failure) => `status failed: ${String(failure)}`);
+    const stepIds = details.steps ?? [id];
+    const outputs = await Promise.all(
+      stepIds.map(async (stepId) => ({
+        id: stepId,
+        logs: await harness
+          .call("pretty_task_bg_logs", { id: stepId, lines: 20 })
+          .then(resultText)
+          .catch((failure) => `logs failed: ${String(failure)}`),
+      })),
+    );
+    throw new Error(
+      `${String(error)}\nqueue:\n${queue}\nsteps:\n${outputs
+        .map((step) => `${step.id}:\n${step.logs}`)
+        .join("\n")}`,
+      { cause: error },
+    );
+  }
   return status(harness, id);
 }
 
