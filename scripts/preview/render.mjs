@@ -85,16 +85,18 @@ function buildSettingsSnapshot() {
     env: { PI_PRETTY_TASK_MAX_RUNNING_TASKS: "6" },
     projectDir,
     agentDir,
-    // The page lists the keys of one platform, and the committed text has to be the same
-    // wherever it is rendered: the Windows list is the one the images carry. Passing it
-    // through here keeps the real platform deciding how a command would be spawned.
-    platform: "win32",
+    platform: process.platform,
     probe: () => true,
   });
   // The page prints both file paths: a temp directory there would be noise a reader
   // cannot reproduce, so what it shows are the paths the other previews already use.
   return {
     ...snapshot,
+    // The page lists the keys of one platform, and the committed text has to be the same
+    // wherever it is rendered: the Windows list is the one the images carry. Only that
+    // list is pinned — the snapshot above was resolved on the real platform, so its shell
+    // policy is what a reader there would actually get.
+    platform: "win32",
     templatePaths: {
       // Not `path.join`: on Windows it would turn the POSIX home into backslashes.
       projectFile: `${HOME}/.pi/pretty-task.json`,
