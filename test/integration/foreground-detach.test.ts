@@ -242,7 +242,10 @@ describe("foreground takeover", () => {
     expect(Date.now() - started).toBeGreaterThanOrEqual(900);
     expect(text).toContain("building the site");
     expect(text).toContain("↪ moved to");
-    expect(text).toContain("held the front for 1s");
+    // The whole seconds are the runner's wall clock, not the assertion's subject: a loaded
+    // CI runner reaches the 1 s deadline at 1.5 s and rounds to 2. The sentence and its
+    // trigger are what the reader needs; the count is checked on the card below.
+    expect(text).toMatch(/it had held the front for \d+s, so the foreground timeout moved it/);
     expect(text).not.toContain("ctrl+shift+b");
     expect((result.structuredContent as { exit_code: number }).exit_code).toBe(0);
 
