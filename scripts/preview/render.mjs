@@ -85,7 +85,10 @@ function buildSettingsSnapshot() {
     env: { PI_PRETTY_TASK_MAX_RUNNING_TASKS: "6" },
     projectDir,
     agentDir,
-    platform: process.platform,
+    // The page lists the keys of one platform, and the committed text has to be the same
+    // wherever it is rendered: the Windows list is the one the images carry. Passing it
+    // through here keeps the real platform deciding how a command would be spawned.
+    platform: "win32",
     probe: () => true,
   });
   // The page prints both file paths: a temp directory there would be noise a reader
