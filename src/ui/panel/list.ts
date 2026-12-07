@@ -8,21 +8,13 @@
 
 import type { ThemeColor } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import type { ChainTask, CmdLoopTask, Task } from "../../tasks/base/task.js";
+import type { CmdLoopTask } from "../../tasks/base/task.js";
 import { STATUS_COLOUR } from "../status-colour.js";
-import {
-  dotColour,
-  exitText,
-  FIRE_COLOUR,
-  FIRE_MARK,
-  guardWord,
-  kindWord,
-  nameColour,
-  rightText,
-  signalWord,
-  stepColour,
-} from "./format.js";
+import { stepRecord } from "./chain-steps.js";
+import { foreign } from "./foreign.js";
+import { dotColour, FIRE_COLOUR, FIRE_MARK, nameColour, stepColour } from "./format.js";
 import { fittedFooter, LIST_KEYS, pad } from "./keys.js";
+import { badgeWords, exitText, kindWord, rightText } from "./kinds.js";
 import {
   ID_COLUMN_WIDTH,
   listWindow,
@@ -30,6 +22,7 @@ import {
   type PanelTab,
   type PanelTaskView,
   STRIP_CELLS,
+  selectedIndex,
   TAB_EMPTY,
   TAB_TITLE,
 } from "./model.js";
@@ -283,13 +276,12 @@ export function listRow(
   // nothing and a process wakes nobody, and their numbers mean different things.
   const kind = highlight(panel, kindWord(task.kind), "muted", lit("kind"));
   const status = highlight(panel, pad(task.status, 11), STATUS_COLOUR[task.status], lit("status"));
-  const exit = exitText(task) === "" ? "" : theme.fg("dim", ` ${exitText(task)}`);
-  // A raised signal rides beside the status word: the loop is running, and the
-  // check has something outstanding (ADR-0018).
-  const signal = signalWord(task) === "" ? "" : theme.fg("warning", ` ${signalWord(task)}`);
-  // A refusing prompt loop is still running, so its gate rides beside the status
-  // the way a signal does (ADR-0033).
-  const guard = guardWord(task) === "" ? "" : theme.fg("warning", ` ${guardWord(task)}`);
+  const exitPlain = exitText(task);
+  // A raised signal or a closed gate rides beside the status word: the row is live,
+  // and something about it is outstanding (ADR-0018, ADR-0033).
+  const badges = badgeWords(task);
+  const badgeThemed = badges.map((word) => theme.fg("warning", ` ${word}`)).join("");
+  const badgePlain = badges.map((word) => ` ${word}`).join("");
   // A hit in a word the row does not print still finds the row; the row names
   // the word instead of leaving the reader to guess why it is here.
   const notePlain = match?.hidden === true ? ` via ${match.field}` : "";
@@ -305,15 +297,13 @@ export function listRow(
       ? highlight(panel, namePlain, nameColour(task), lit("name"))
       : `${chain.themed}${" ".repeat(Math.max(0, nameRoom - visibleWidth(chain.plain)))}`;
   const growth = panel.growthText(row);
-  const headPlain = ` ${pointer} ${dot} ${name} ${id}${tag} ${separator} ${kind} ${status}${exit}${signal}${guard}${note} `;
+  const exit = exitPlain === "" ? "" : theme.fg("dim", ` ${exitPlain}`);
+  const headPlain = ` ${pointer} ${dot} ${name} ${id}${tag} ${separator} ${kind} ${status}${exit}${badgeThemed}${note} `;
   // The numbers get the room the head leaves, minus one space of gap, so they can
   // shed their least important parts instead of pushing the row past the border.
   // The room is measured on the bare cells: a theme adds markup, and only the
   // characters a reader sees should cost a number its place.
-  const headCells = ` ${selected ? "›" : " "} ● ${namePlain} ${pad(
-    task.id,
-    ID_COLUMN_WIDTH,
-  )}${tagPlain} · ${kindWord(task.kind)} ${pad(task.status, 11)}${exitText(task) === "" ? "" : ` ${exitText(task)}`}${signalWord(task) === "" ? "" : ` ${signalWord(task)}`}${guardWord(task) === "" ? "" : ` ${guardWord(task)}`}${notePlain} `;
+  const headCells = ` ${selected ? "›" : " "} ● ${namePlain} ${pad(task.id, ID_COLUMN_WIDTH)}${tagPlain} · ${kindWord(task.kind)} ${pad(task.status, 11)}${exitPlain === "" ? "" : ` ${exitPlain}`}${badgePlain}${notePlain} `;
   const right = theme.fg(
     "dim",
     rightText(
@@ -367,21 +357,6 @@ export function fireStrip(panel: PanelView, task: CmdLoopTask, room: number): st
     cells.reduce((total, cell) => total + cell.plain.length, 0) + Math.max(0, cells.length - 1);
   while (cells.length > 0 && fitted() > room) cells = cells.slice(1);
   return cells.map((cell) => cell.themed).join(" ");
-}
-
-/** The record a chain step id names, or undefined while its record is missing. */
-export function stepRecord(panel: PanelView, id: string): Task | undefined {
-  // Both stores are searched: a chain `o` brought in still has to name its steps,
-  // and those records live in the session that owns it (ticket #27).
-  return [...panel.allRows, ...panel.otherRows].find((row) => row.task.id === id)?.task;
-}
-
-/** Which step a chain is on, in words a reader does not have to decode a cursor for. */
-export function chainPlace(_panel: PanelView, task: ChainTask): string {
-  if (task.steps.length === 0) return "no step queued";
-  if (task.cursor >= task.steps.length)
-    return `${String(task.steps.length)} of ${String(task.steps.length)} done`;
-  return `step ${String(task.cursor + 1)} of ${String(task.steps.length)}`;
 }
 
 /**
@@ -493,11 +468,4 @@ export function highlight(
   return themed;
 }
 
-export function selectedIndex(panel: PanelView): number {
-  return panel.rows.findIndex((row) => row.task.id === panel.selectedId);
-}
-
 /** True for a row `o` brought in from another session: readable, never writable. */
-export function foreign(panel: PanelView, row: PanelTaskView | undefined): boolean {
-  return row?.sessionId !== undefined && row.sessionId !== panel.source.sessionId;
-}

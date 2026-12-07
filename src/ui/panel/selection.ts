@@ -7,7 +7,7 @@
  */
 import { formatBytes } from "../../tasks/base/format.js";
 import type { Task } from "../../tasks/base/task.js";
-import { stepRecord } from "./list.js";
+import { stepRecord } from "./chain-steps.js";
 import { listWindow, type PanelTaskView } from "./model.js";
 import { bestMatchFirst, mostRecentlyChangedFirst } from "./order.js";
 import { bestFieldMatch, type RowMatch } from "./query.js";

@@ -15,7 +15,6 @@ import {
   missedText,
   nextFireText,
 } from "./format.js";
-import { renderList } from "./list.js";
 import { LIST_VISIBLE_ROWS, type PanelTaskView } from "./model.js";
 import { block, detailRows, field, fitFields, sessionField, updatedText } from "./render-parts.js";
 import type { PanelView } from "./view.js";
@@ -28,7 +27,8 @@ export function renderCommandLoopDetail(
 ): string[] {
   const theme = panel.theme;
   const task = row.task;
-  if (task.kind !== "cmd-loop") return renderList(panel, width);
+  // The dispatcher only picks this renderer for its own kind.
+  if (task.kind !== "cmd-loop") return [];
   const colour = STATUS_COLOUR[task.status];
   const envCount = Object.keys(task.env ?? {}).length;
   const variables = `${String(envCount)} variable${envCount === 1 ? "" : "s"}`;

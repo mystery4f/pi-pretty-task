@@ -6,9 +6,9 @@
 
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { formatClockTime, formatDuration } from "../../tasks/base/format.js";
+import { foreign } from "./foreign.js";
 import { promptBody } from "./format.js";
 import { pad } from "./keys.js";
-import { foreign } from "./list.js";
 import {
   DETAIL_FIELD_RESERVE,
   DETAIL_MIN_OUTPUT_LINES,

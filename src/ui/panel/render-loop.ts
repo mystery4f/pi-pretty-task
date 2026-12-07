@@ -9,7 +9,6 @@ import { formatClockTime, formatDuration } from "../../tasks/base/format.js";
 import { guardText } from "../../tasks/base/task.js";
 import { STATUS_COLOUR } from "../status-colour.js";
 import { failureStreak, firesText, iterationLine, iterationsText, nextFireText } from "./format.js";
-import { renderList } from "./list.js";
 import { LIST_VISIBLE_ROWS, type PanelTaskView } from "./model.js";
 import {
   block,
@@ -26,7 +25,8 @@ import type { PanelView } from "./view.js";
 export function renderLoopDetail(panel: PanelView, row: PanelTaskView, width: number): string[] {
   const theme = panel.theme;
   const task = row.task;
-  if (task.kind !== "prompt-loop") return renderList(panel, width);
+  // The dispatcher only picks this renderer for its own kind.
+  if (task.kind !== "prompt-loop") return [];
   const colour = STATUS_COLOUR[task.status];
   const streak = failureStreak(task);
   // A prompt loop's fire can fail once the provider gives up on its turn, and the

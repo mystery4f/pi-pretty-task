@@ -5,11 +5,10 @@
  */
 
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { formatClockTime, formatDuration } from "../../tasks/base/format.js";
+import { formatBytes, formatClockTime, formatDuration } from "../../tasks/base/format.js";
 import { STATUS_COLOUR } from "../status-colour.js";
-import { formatSize } from "./format.js";
 import { fittedFooter, PROCESS_KEYS } from "./keys.js";
-import { renderList } from "./list.js";
+import type { PanelTaskView } from "./model.js";
 import {
   block,
   detailRows,
@@ -22,10 +21,10 @@ import {
 } from "./render-parts.js";
 import type { PanelView } from "./view.js";
 
-export function renderProcessDetail(panel: PanelView, width: number): string[] {
+export function renderProcessDetail(panel: PanelView, row: PanelTaskView, width: number): string[] {
   const theme = panel.theme;
-  const row = panel.detailRow();
-  if (row === undefined || row.task.kind !== "process") return renderList(panel, width);
+  // The dispatcher only picks this renderer for its own kind.
+  if (row.task.kind !== "process") return [];
   const task = row.task;
   const colour = STATUS_COLOUR[task.status];
   // Facts in the order a stuck run is diagnosed — what it is, whether it still
@@ -47,7 +46,7 @@ export function renderProcessDetail(panel: PanelView, width: number): string[] {
     block(panel, "Command", task.command),
     task.cwd === undefined ? [] : block(panel, "CWD", task.cwd),
     block(panel, "Output", task.outputPath),
-    field(panel, "Size", formatSize(row)),
+    field(panel, "Size", formatBytes(row.outputBytes)),
     field(panel, "Started", formatClockTime(task.createdAt)),
     task.pid === undefined ? [] : field(panel, "PID", String(task.pid)),
   ];

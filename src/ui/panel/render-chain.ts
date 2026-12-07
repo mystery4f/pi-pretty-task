@@ -7,9 +7,9 @@
 import { truncateToWidth } from "@earendil-works/pi-tui";
 import { formatClockTime, formatDuration } from "../../tasks/base/format.js";
 import { STATUS_COLOUR } from "../status-colour.js";
+import { chainPlace, stepRecord } from "./chain-steps.js";
 import { STEP_MARK, stepColour } from "./format.js";
 import { pad } from "./keys.js";
-import { chainPlace, renderList, stepRecord } from "./list.js";
 import { LIST_VISIBLE_ROWS, type PanelTaskView } from "./model.js";
 import { block, detailRows, field, fitFields, sessionField, updatedText } from "./render-parts.js";
 import type { PanelView } from "./view.js";
@@ -22,7 +22,8 @@ import type { PanelView } from "./view.js";
 export function renderChainDetail(panel: PanelView, row: PanelTaskView, width: number): string[] {
   const theme = panel.theme;
   const task = row.task;
-  if (task.kind !== "chain") return renderList(panel, width);
+  // The dispatcher only picks this renderer for its own kind.
+  if (task.kind !== "chain") return [];
   const colour = STATUS_COLOUR[task.status];
   const done = task.steps.filter((id) => stepRecord(panel, id)?.status === "completed").length;
   const groups: string[][] = [

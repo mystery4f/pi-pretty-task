@@ -6,7 +6,8 @@
  */
 
 import type { Task } from "../../tasks/base/task.js";
-import { kindWord } from "./format.js";
+import type { SearchWord } from "./kind.js";
+import { PAGE_KINDS } from "./kinds.js";
 import { QUERY_MAX_LENGTH } from "./model.js";
 
 /**
@@ -111,31 +112,28 @@ function fuzzyMatch(text: string, needle: string): FieldMatch | undefined {
   return { positions, score: scorePositions(text, positions) };
 }
 
-/**
- * The one hidden word a row's own text does not show: a prompt loop's prompt or a
- * command's text. A chain has none, so the reader never needs to find one.
- */
-function hiddenWord(task: Task): SearchField[] {
-  if (task.kind === "prompt-loop") {
-    return [{ field: "prompt", text: task.prompt, bonus: HIDDEN_BONUS, hidden: true }];
-  }
-  if (task.kind === "cmd-loop" || task.kind === "process") {
-    return [{ field: "command", text: task.command, bonus: HIDDEN_BONUS, hidden: true }];
-  }
-  return [];
-}
+/** What a hit in each kind of word is worth, and whether the row prints the word. */
+const WORD_RULES = {
+  // A chain's row shows the step names it queues, so those are words in plain sight
+  // (ADR-0012); a prompt or a command is a word the row never prints.
+  step: { bonus: STEP_BONUS, hidden: false },
+  command: { bonus: HIDDEN_BONUS, hidden: true },
+  prompt: { bonus: HIDDEN_BONUS, hidden: true },
+} satisfies Record<SearchWord["field"], { bonus: number; hidden: boolean }>;
 
-/**
- * A chain has no command of its own: its row shows the step names it queues, so
- * those are words the reader can see and search for (ADR-0012).
- */
-function stepWord(step: { name: string; index: number }): SearchField {
+/** One of a kind's own words, scored by what kind of word it is. */
+function wordField(
+  word: SearchWord,
+  steps: readonly { name: string; index: number }[],
+): SearchField {
+  const rule = WORD_RULES[word.field];
+  const step = word.field === "step" ? steps.find((one) => one.name === word.text) : undefined;
   return {
-    field: "step",
-    text: step.name,
-    bonus: STEP_BONUS,
-    hidden: false,
-    stepIndex: step.index,
+    field: word.field,
+    text: word.text,
+    bonus: rule.bonus,
+    hidden: rule.hidden,
+    ...(step === undefined ? {} : { stepIndex: step.index }),
   };
 }
 
@@ -155,17 +153,17 @@ export function bestFieldMatch(
   // The kind word is the one the row prints, so searching `proc` finds the
   // processes the reader can see and searching `llm` finds the prompt loops; the
   // status word is the string the row colours.
-  const kind = kindWord(task.kind);
+  const page = PAGE_KINDS[task.kind];
+  const words = page.searchWords(task, steps).map((word) => wordField(word, steps));
   // A chain with a queue spends its name column on the steps, so its own name is
-  // no longer a word the row prints.
-  const nameHidden = task.kind === "chain" && task.steps.length > 0;
+  // no longer a word the row prints; the words the row does print keep their place.
   const fields: SearchField[] = [
-    { field: "name", text: task.name, bonus: NAME_BONUS, hidden: nameHidden },
+    { field: "name", text: task.name, bonus: NAME_BONUS, hidden: !page.namePrinted(task) },
     { field: "id", text: task.id, bonus: ID_BONUS, hidden: false },
-    ...hiddenWord(task),
+    ...words.filter((word) => word.hidden),
     { field: "status", text: task.status, bonus: STATUS_BONUS, hidden: false },
-    { field: "kind", text: kind, bonus: STATUS_BONUS, hidden: false },
-    ...(task.kind === "chain" ? steps.map(stepWord) : []),
+    { field: "kind", text: page.word, bonus: STATUS_BONUS, hidden: false },
+    ...words.filter((word) => !word.hidden),
   ];
   let best: RowMatch | undefined;
   for (const field of fields) {

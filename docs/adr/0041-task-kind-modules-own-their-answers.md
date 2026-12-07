@@ -53,6 +53,7 @@
 - 新增一种 kind：两个文件加两行注册；漏一处是编译错误，不是运行时漏判。
 - ADR-0036 里那 26 处与面板 25 处的清单，在面板层 PR 落地后作废（清单背后的决策仍然有效）。
 - 工具侧 describe（`process/tools.ts`、`loop/tools.ts`）仍按 kind 判别，留在第二轮。
+- 面板层落地时发现两处必须先拆开，才能让表的 import 方向无环：详情渲染器原先把 `renderList` 当兜底，而它在分派保证 kind 与行都存在之后不可达，于是渲染器改成收行、不再回落；`chain-steps.ts`、`foreign.ts`、`actions.ts`（`k`/`a`/`R`/`c` 与尾部滚动）以及挪进 `model.ts` 的 `selectedIndex` 都因此抽出来，它们原先住在 `list.ts`／`input.ts` 里，而那两处现在都要 import 表。
 
 ## 手动动作
 

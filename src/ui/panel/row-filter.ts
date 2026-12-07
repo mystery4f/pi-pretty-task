@@ -6,6 +6,7 @@
  */
 
 import type { Task } from "../../tasks/base/task.js";
+import { PAGE_KINDS } from "./kinds.js";
 import type { PanelFilter, PanelTab } from "./model.js";
 
 /**
@@ -15,15 +16,8 @@ import type { PanelFilter, PanelTab } from "./model.js";
  * kind that has children, so the other two kinds are roots by construction.
  */
 export function inTab(task: Task, tab: PanelTab): boolean {
-  // pi-lens-ignore: switch-without-default -- exhaustive over the closed tab union; a default would hide a new tab from the compiler
-  switch (tab) {
-    case "processes":
-      return task.kind === "process" && task.parentId === undefined;
-    case "loops":
-      return task.kind === "prompt-loop" || task.kind === "cmd-loop";
-    case "chains":
-      return task.kind === "chain";
-  }
+  const page = PAGE_KINDS[task.kind];
+  return page.tab === tab && page.isRoot(task);
 }
 
 /**

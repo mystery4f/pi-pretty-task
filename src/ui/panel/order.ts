@@ -6,6 +6,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 import type { Task } from "../../tasks/base/task.js";
+import { PAGE_KINDS } from "./kinds.js";
 import type { PanelTaskView } from "./model.js";
 import type { RowMatch } from "./query.js";
 
@@ -33,7 +34,5 @@ export function bestMatchFirst(
 
 /** The newest fire a loop has recorded; a process has none, so its detail opens on the tail. */
 export function newestFire(task: Task | undefined): number | undefined {
-  if (task?.kind === "prompt-loop") return task.iterations.at(-1)?.fire;
-  if (task?.kind === "cmd-loop") return task.fireHistory.at(-1)?.fire;
-  return undefined;
+  return task === undefined ? undefined : PAGE_KINDS[task.kind].newestFire?.(task);
 }

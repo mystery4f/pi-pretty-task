@@ -328,3 +328,11 @@ export const TAB_EMPTY = {
  * owns. One wording for `k`, `a` and `R`, so the rule reads the same wherever met.
  */
 export const READ_ONLY = "another session's task is read-only here";
+
+/** The row the cursor is on, as an index into the page's rows; -1 when it points nowhere. */
+export function selectedIndex(panel: {
+  readonly rows: readonly PanelTaskView[];
+  readonly selectedId: string | undefined;
+}): number {
+  return panel.rows.findIndex((row) => row.task.id === panel.selectedId);
+}

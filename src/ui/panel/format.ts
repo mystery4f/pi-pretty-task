@@ -7,7 +7,7 @@
  */
 
 import type { ThemeColor } from "@earendil-works/pi-coding-agent";
-import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+import { truncateToWidth } from "@earendil-works/pi-tui";
 import {
   fireLabel,
   formatBytes,
@@ -21,7 +21,6 @@ import type {
   LoopBase,
   PromptLoopTask,
   Task,
-  TaskKind,
   TaskStatus,
 } from "../../tasks/base/task.js";
 import {
@@ -36,11 +35,6 @@ import type { PromptPreview } from "../../tasks/loop/prompt-file.js";
 import { STATUS_COLOUR } from "../status-colour.js";
 import { DETAIL_OUTPUT_LINES, type PanelTaskView } from "./model.js";
 
-/** Size column: output bytes for a process task; a loop task has no output file. */
-export function formatSize(row: PanelTaskView): string {
-  return row.task.kind === "process" ? formatBytes(row.outputBytes) : "—";
-}
-
 /** Whitespace-free lines of an output tail, newest last. */
 export function tailLines(text: string, count: number): string[] {
   const lines = text.split("\n").filter((line) => line.trim().length > 0);
@@ -52,16 +46,6 @@ export function dotColour(task: Task): ThemeColor {
   if (task.status === "running") return STATUS_COLOUR.running;
   if (task.status === "paused") return STATUS_COLOUR.paused;
   return task.status === "completed" ? "dim" : STATUS_COLOUR[task.status];
-}
-
-/** Exit column: a process has a code, a loop has fires instead, a chain has steps. */
-export function exitText(task: Task): string {
-  if (task.kind === "prompt-loop") return "";
-  if (task.kind === "chain") return "";
-  // A command loop carries the code of its newest fire; the fires themselves are
-  // rows in its detail (ADR-0015).
-  const code = task.kind === "cmd-loop" ? task.lastExitCode : task.exitCode;
-  return code === undefined ? "" : `exit ${String(code)}`;
 }
 
 /**
@@ -85,87 +69,6 @@ export function retryText(retry: IterationRetry): string {
 export function openRetry(task: PromptLoopTask): IterationRetry | undefined {
   const newest = task.iterations[task.iterations.length - 1];
   return newest?.status === "running" ? newest.retry : undefined;
-}
-
-/**
- * Right-hand numbers: a process reports runtime, output size and how long ago it last
- * changed; a loop its fires, schedule and the same age. Recency sits on the right so a
- * row that just moved to the top says why (ADR-0010).
- */
-// pi-lens-ignore: no-flag-argument -- the flag swaps one cell's text; a second function would repeat the whole layout
-export function rightText(
-  row: PanelTaskView,
-  now: number,
-  room = Number.POSITIVE_INFINITY,
-  foreign = false,
-): string {
-  const task = row.task;
-  const elapsed = formatDuration(row.elapsedMs);
-  const age = ` · ${formatDuration(Math.max(0, now - task.updatedAt))} ago`;
-  // Another session's row is here to be read, not managed: the tag that names its
-  // session already costs the row width, so its numbers are the runtime and the age,
-  // and the runtime alone still fits a narrow terminal (ticket #27).
-  if (foreign) {
-    const candidates = [`${elapsed}${age}`, elapsed];
-    // No candidate fits: the row keeps the room and drops the numbers, because a
-    // number drawn past the border costs more than a missing one (ticket #34).
-    return candidates.find((candidate) => visibleWidth(candidate) <= room) ?? "";
-  }
-  if (task.kind === "process") {
-    // The numbers give way in the order they matter: the age first, then the size,
-    // and the runtime last, so a narrow terminal still says how long it ran. The
-    // row is never wrapped and never pushed past its border (ADR-0015).
-    const size = formatSize(row);
-    const candidates = [`${elapsed} ${size}${age}`, `${elapsed} ${size}`, elapsed];
-    return candidates.find((candidate) => visibleWidth(candidate) <= room) ?? "";
-  }
-  if (task.kind === "chain") {
-    // A chain reports its place in the queue: the step it is on, and how many it holds.
-    // The steps' own bytes and exit codes read on the step lines of its detail.
-    const at = Math.min(task.cursor + 1, task.steps.length);
-    const place = `${String(at)}/${String(task.steps.length)}`;
-    // The elapsed time and the queue's place outrank the age, which goes first on a
-    // narrow row, so a chain still says where it is when the numbers must give way.
-    const candidates = [`${elapsed} · ${place}${age}`, `${elapsed} · ${place}`, place, elapsed];
-    return candidates.find((candidate) => visibleWidth(candidate) <= room) ?? "";
-  }
-  // A loop has no exit code and no bytes: it reports the fires it made and how
-  // long until the next one, which is the whole question while it is running. A
-  // failure streak sits next to the count, and the wait it pushed out is labelled
-  // a backoff so the two read together (ADR-0017).
-  const streak = failureStreak(task);
-  // The streak without its separator, so it can stand alone once the count is gone.
-  const streakText = streak === 0 ? "" : `${String(streak)} failed`;
-  const failed = streakText === "" ? "" : ` · ${streakText}`;
-  // A turn pi is retrying is the loudest thing the row can say about right now: a
-  // fire that spent three attempts on a busy provider is not an ordinary slow one
-  // (ticket #47). Only prompt loops wake a model, so only they can be retrying.
-  const retry = task.kind === "prompt-loop" ? openRetry(task) : undefined;
-  const retrying = retry === undefined ? "" : ` · ${retryText(retry)}`;
-  const state = `${elapsed} · ${firesText(task)} fires${failed}${retrying}`;
-  const backingOff = streak > 0 ? " (backoff)" : "";
-  const next =
-    row.untilNextFireMs === undefined
-      ? undefined
-      : ` · next ${formatDuration(row.untilNextFireMs)}`;
-  // The state the ticket asks the row to carry is the streak, the retry and the
-  // backoff, so the age gives way first, then the word marking the wait a backoff,
-  // then the wait itself, and then the fire count. The streak outlives the count: a
-  // row that kept `4 fires` and dropped `2 failed` would make a failing loop read as
-  // a working one at the very width a reader is skimming, so it is the last thing to
-  // go — and a row too narrow even for it drops the numbers instead of crossing the
-  // border (ADR-0015, spec story 10, tickets #34 and #50).
-  const fires = `${firesText(task)} fires`;
-  const keep = streakText === "" ? fires : streakText;
-  const candidates = [
-    `${state}${next ?? ""}${backingOff}${age}`,
-    `${state}${next ?? ""}${backingOff}`,
-    ...(next === undefined ? [] : [`${state}${next}`, state]),
-    `${fires}${failed}${retrying}`,
-    `${keep}${retrying}`,
-    keep,
-  ];
-  return candidates.find((candidate) => visibleWidth(candidate) <= room) ?? "";
 }
 
 /** Name colour, as the replaced panel had it: the ending decides, not the kind. */
@@ -230,21 +133,6 @@ export function failureStreak(task: Task): number {
     return task.consecutiveFailures ?? 0;
   }
   return 0;
-}
-
-/** A raised signal on a command loop: the check has something outstanding (ADR-0018). */
-export function signalWord(task: Task): string {
-  return task.kind === "cmd-loop" && task.signalRaised === true ? "⚑ signal" : "";
-}
-
-/**
- * A prompt loop whose gate keeps refusing (ADR-0033). The loop is running and its
- * schedule is fine; the gate is simply closed, so the badge rides beside the status
- * rather than replacing it.
- */
-export function guardWord(task: Task): string {
-  const refusals = task.kind === "prompt-loop" ? (task.consecutiveRefusals ?? 0) : 0;
-  return refusals > 0 ? "⏸ guard" : "";
 }
 
 /** Fires that never ran because the previous one still was, appended to the count. */
@@ -441,25 +329,6 @@ export function callTopFor(
 export function singleLine(text: string, maxLength: number): string {
   const oneLine = text.replace(/\s*\n\s*/g, " ").trim();
   return truncateToWidth(oneLine, Math.max(1, maxLength), "…", false);
-}
-
-/**
- * Short kind word printed in a row. Search uses the same word, so a reader who
- * sees `llm` can type `llm` and find that row.
- */
-export function kindWord(kind: TaskKind): "proc" | "llm" | "cmd" | "chn" {
-  // pi-lens-ignore: switch-without-default -- exhaustive over the closed kind union; a default would hide a new kind from the compiler
-  switch (kind) {
-    case "process":
-      return "proc";
-    case "prompt-loop":
-      return "llm";
-    case "cmd-loop":
-      return "cmd";
-    case "chain":
-      // The word a reader types to find a chain once the panel gives it a tab (#27).
-      return "chn";
-  }
 }
 
 /**

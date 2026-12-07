@@ -38,6 +38,7 @@ import {
 import { renderDetail, renderIterationDetail } from "./detail.js";
 import { frame } from "./frame.js";
 import { handlePanelInput } from "./input.js";
+import { PAGE_KINDS } from "./kinds.js";
 import { renderList } from "./list.js";
 import {
   DEFAULT_PANEL_FILTER,
@@ -239,9 +240,11 @@ export class TasksPanel implements Component, PanelView {
     this.keepSelection();
     if (this.mode === "detail") {
       // A process refreshes the output it follows; a loop refreshes the prompt
-      // file a fire may have rewritten. Both are reads of the outside world.
-      if (this.following && this.detailRow()?.task.kind === "process") await readTail(this);
-      if (this.detailRow()?.task.kind === "prompt-loop") await readPrompt(this);
+      // file a fire may have rewritten. Both are reads of the outside world, and
+      // each kind's page says which read it needs.
+      const shown = this.detailRow();
+      const page = shown === undefined ? undefined : PAGE_KINDS[shown.task.kind];
+      if (page?.read !== undefined) await page.read(this);
     }
     if (this.mode === "iteration") {
       const open = this.detailRow();
