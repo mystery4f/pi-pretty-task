@@ -1,5 +1,9 @@
 # Wiki Update Log
 
+## 2026-12-08
+
+- **observe**: {"relevance":"medium","slug":"obs-2026-12-08-readme-不再写环境变量配置-configuration-md-保留为历史参考","title":"README 不再写环境变量配置，configuration.md 保留为历史参考"}
+
 ## 2026-12-07
 
 - **retro**: {"category":"devops","slug":"preview-golden-pins-the-environment-not-just-keys","title":"面板预览金样要钉环境，不只是键名"}

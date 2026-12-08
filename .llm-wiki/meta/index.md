@@ -321,6 +321,7 @@
 - [[sources/obs-2026-12-06-pi-pretty-task-v1-10-0]] — Observation: pi-pretty-task v1.10.0 发布：点分快捷键与按键录制 *(created: 2026-12-06)*
 - [[sources/obs-2026-12-06-rtk-npm-run-lint-eslint-biome]] — Observation: rtk 把 npm run lint 改写为 ESLint 包装器，biome 仓库里输出变假报错 *(created: 2026-12-06)*
 - [[sources/obs-2026-12-07-loop-scheduler]] — Observation: 命名决策：loop 一名保留，不改 scheduler *(created: 2026-12-07)*
+- [[sources/obs-2026-12-08-readme-不再写环境变量配置-configuration-md-保留为历史参考]] — Observation: README 不再写环境变量配置，configuration.md 保留为历史参考 *(created: 2026-12-08)*
 - [[sources/panel-input-branch-nested-passes-tests-live-dead]] — 按键分支放错位置：测试全绿、实际不生效 *(created: 2026-12-06)*
 - [[sources/pi-extension-not-loaded-diagnosis-load-check]] — Diagnosing a pi extension that is installed but not loaded *(created: 2026-11-29)*
 - [[sources/pi-extension-stale-instance-unhandled-rejection]] — pi 扩展实例失效后的 sendMessage 抛出会杀死进程 *(created: 2026-11-24)*
@@ -373,4 +374,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-07T10:45:12.725Z* | *Total pages: 358*
+*Last updated: 2026-12-08T16:51:03.256Z* | *Total pages: 359*

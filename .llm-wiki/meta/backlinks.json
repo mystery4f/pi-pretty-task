@@ -1158,6 +1158,7 @@
   "sources/obs-2026-12-06-pi-pretty-task-v1-10-0": [],
   "sources/obs-2026-12-06-rtk-npm-run-lint-eslint-biome": [],
   "sources/obs-2026-12-07-loop-scheduler": [],
+  "sources/obs-2026-12-08-readme-不再写环境变量配置-configuration-md-保留为历史参考": [],
   "sources/panel-input-branch-nested-passes-tests-live-dead": [],
   "sources/pi-extension-not-loaded-diagnosis-load-check": [],
   "sources/pi-extension-stale-instance-unhandled-rejection": [],
@@ -1184,7 +1185,8 @@
   "sources/pi-tool-args-validation-and-session-record-visibility": [],
   "sources/preview-golden-pins-the-environment-not-just-keys": [],
   "sources/preview-images-drift-judged-by-text-not-pixels": [
-    "sources/ci-red-on-rounded-wall-clock-in-message"
+    "sources/ci-red-on-rounded-wall-clock-in-message",
+    "sources/preview-golden-pins-the-environment-not-just-keys"
   ],
   "sources/preview-pipeline-title-undefined-spread": [],
   "sources/preview-rerun-shifts-untouched-images": [],
