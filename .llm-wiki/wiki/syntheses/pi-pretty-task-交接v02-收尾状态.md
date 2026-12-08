@@ -123,4 +123,4 @@ GitHub 是通过 `HTTPS_PROXY=http://mcr:4444` 恢复的（早前 `gh` 与 `curl
 - `scripts/preview/preview.mjs` 与 `dump.mjs` 被 import 不再整轮重渲染（`scripts/main-guard.mjs` 的 `isMain`）。
 - `.githooks/pre-commit` 加了未跟踪文件检查：`src`/`test` 下有未 `git add` 的新文件且同时暂存了改动时拒绝提交。
 - 已发布 1.11.1（npm + GitHub Release），`publish` 与 `verify` 两个工作流全绿；版本号只在实际发布时改，不要提前 bump。
-- 两个工具面问题记在 issue #69：billion-context 的 `acp_status` / `search_context` 在 codemode 里乱码，改直调；pi-lens 在 `render-loop.ts` / `render-command-loop.ts` 留下的陈旧 blocker 无法用 `lens_diagnostic_mark` 退掉（拿不到精确行号与规则名），以 tsc 与 biome 为准。
+- 两个工具面问题记在上游仓库，不进本仓库的 issue tracker（#69 已关）：billion-context 的 `acp_status` / `search_context` 在 codemode 里乱码，改直调（ranxianglei/billion-context#8422）；pi-lens 在 `render-loop.ts` / `render-command-loop.ts` 留下的陈旧 blocker 无法用 `lens_diagnostic_mark` 退掉，以 tsc 与 biome 为准（apmantza/pi-lens#5932）。
