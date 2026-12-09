@@ -18,7 +18,12 @@ import {
   finishedTaskMessage,
   TASK_FINISHED_CUSTOM_TYPE,
 } from "../../src/ui/notification.js";
-import { createHarness, type Harness, type SentMessage } from "../support/extension-harness.js";
+import {
+  createHarness,
+  type Harness,
+  resultText,
+  type SentMessage,
+} from "../support/extension-harness.js";
 import { killTree, makeTempDir, waitFor, writeScript } from "../support/processes.js";
 
 interface TaskDetails {
@@ -85,6 +90,43 @@ describe("finished-task notice", () => {
     // Exactly one: a task that ends must not report itself twice.
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(harness.messages).toHaveLength(1);
+  });
+
+  it("stays silent when a blocking run already reported the ending", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const command = await writeScript(dir.path, "quiet.js", "console.log('done');\n");
+    const harness = createHarness({ cwd: dir.path, sessionId: "session-notice-waited" });
+
+    const result = await harness.call("pretty_task_bg_run", { command, wait: true });
+    expect((result.details as TaskDetails).status).toBe("completed");
+
+    // The tool answer carried the ending; a second wake would only repeat it (ADR-0027).
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(harness.messages).toHaveLength(0);
+  });
+
+  it("still wakes the session when the wait ran out before the ending", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const command = await writeScript(
+      dir.path,
+      "slow.js",
+      "setTimeout(() => console.log('slow done'), 1500);\n",
+    );
+    const harness = createHarness({ cwd: dir.path, sessionId: "session-notice-deadline" });
+
+    const result = await harness.call("pretty_task_bg_run", {
+      command,
+      wait: true,
+      waitSeconds: 1,
+    });
+    const details = result.details as TaskDetails;
+    if (details.pid !== undefined) spawned.push(details.pid);
+    expect(resultText(result)).toContain("still running");
+
+    const notice = await waitForNotice(harness);
+    expect(notice.customType).toBe("task-finished");
   });
 
   it("carries name, id, kind, status, duration, exit code and the trailing output", async () => {

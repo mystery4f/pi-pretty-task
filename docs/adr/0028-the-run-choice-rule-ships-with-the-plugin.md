@@ -69,7 +69,7 @@
 ## 不变的东西
 
 - ADR-0025 / ADR-0027 的机制不动：四种等待结束方式、`waitSeconds` 只结束等待、`ctrl+shift+b` 放走调用，全部照旧。
-- 默认值不动：不写 `waitSeconds` 的 `wait: true` 仍然无上限。这条 ADR 只规定「何时该选它」，不改变「选了之后默认等多久」。
+- 默认值：不写 `waitSeconds` 的 `wait: true` 曾无上限，2026-12-10 由 [ADR-0045](0045-a-blocking-run-has-a-default-bound.md) 改为缺省 120 秒。这条 ADR 只规定「何时该选它」。
 - 规则不写进任何 AGENTS.md：它属于插件，不属于某一台机器的配置。
 
 ## 修订 2026-11-30：描述消融，规则只留一份

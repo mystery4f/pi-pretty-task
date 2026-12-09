@@ -31,6 +31,9 @@ export const MAX_TIMEOUT_MS = 2_147_483_647;
 /** Default wait for `pretty_task_bg_wait`, in seconds. */
 export const DEFAULT_WAIT_SECONDS = 60;
 
+/** Default bound on a blocking `pretty_task_bg_run` wait, in seconds. */
+export const DEFAULT_HOLD_SECONDS = 120;
+
 /**
  * Longest wait a call may hold the turn for: `pretty_task_bg_wait`'s window and a
  * blocking run's `waitSeconds` share it. A wait holds the turn, so its bound is much
@@ -70,12 +73,13 @@ export function parseWaitSeconds(seconds: number | undefined): number {
 }
 
 /**
- * Turn a blocking call's `waitSeconds` into milliseconds, or explain why it is not
- * usable. Absent is the caller's business: leaving the parameter out means no deadline
- * at all (ADR-0027), never this function's default — `DEFAULT_WAIT_SECONDS` belongs to
- * `pretty_task_bg_wait`, where an absent bound still has to be bounded.
+ * Turn a blocking run's `waitSeconds` into milliseconds, or explain why it is not
+ * usable. Absent means `DEFAULT_HOLD_SECONDS`: a blocking run always carries a
+ * bound, so a wait that guessed too small answers with where the task got to
+ * instead of holding the turn (ADR-0027).
  */
-export function parseHoldSeconds(seconds: number): number {
+export function parseHoldSeconds(seconds: number | undefined): number {
+  if (seconds === undefined) return DEFAULT_HOLD_SECONDS * 1000;
   const timeoutMs = Math.round(seconds * 1000);
   if (!Number.isFinite(seconds) || seconds <= 0 || seconds > MAX_WAIT_SECONDS || timeoutMs < 1) {
     throw new RangeError(

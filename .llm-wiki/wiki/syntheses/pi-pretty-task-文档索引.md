@@ -2,7 +2,7 @@
 type: synthesis
 title: pi-pretty-task 文档索引
 created: 2026-11-13
-updated: 2026-12-07
+updated: 2026-12-10
 ---
 
 # pi-pretty-task 文档索引
@@ -50,7 +50,7 @@ updated: 2026-12-07
 | [0024 Loop 的提示词落盘，路径由 id 派生](../../docs/adr/0024-loop-prompt-lands-on-disk.md) | 提示词从记录里的冻结字符串改为 `.pi/tasks/<session>/<loop-id>.prompt.md`：地址只由 loop id 派生、任何工具都不收路径参数（AI 侧没有路径权力）、插件只在创建、显式改写与重建三处写、每发读一次、读失败重建后照常触发；记录上的 `prompt` 降为 seed 兼重建源 |
 | [0025 阻塞式 run 在调用里等任务结束](../../docs/adr/0025-blocking-run-waits-inside-the-call.md) | `wait: true` 仍是一条真 process task（第一毫秒起有记录、进面板、计入 `maxRunningTasks`），所以等待是 `session.waiters` 上多一个监听者，不复制 `foreground.ts` 的 `runs`；Esc 只结束等待、`timeoutSeconds` 照旧杀整棵树；只在结束时给一次回答（不流 `onUpdate`）；`after` + `wait` 直接拒；`ctrl+shift+b` 移出覆盖开关，按「前台 + 阻塞」合计数、恰好一条才动手 |
 | [0026 改道之后的一分钟里拒绝再起前台命令](../../docs/adr/0026-a-detach-closes-the-door-for-a-minute.md) | 模型只读得到三条通道：卡片 `appendEntry` 读不到、回执 `detachedNotice` 当次就读到、`sendNotice` 要开一轮；所以提醒用「拒绝」承载——改道后 60 s 内 `wait: true` 与前臺命令直接被拒、拒绝文案即提醒，回执末尾也加一句；任务记录补 `detached: { trigger, heldSeconds }`，补上 14 条只有 `origin` 的记录 |
-| [0027 `waitSeconds` 给阻塞调用一个自己的期限](../../docs/adr/0027-waitseconds-bounds-the-blocking-call.md) | 新参数叫 `waitSeconds` 而不是 `timeoutSeconds`（后者在 `bg_run` 上是杀树）；缺省仍无上限；到点复用 `WaitStop` 的 `deadline`，不给 `trigger` 加第四项；三条回执三句话、`stop` 为 `ended`/`aborted`/`deadline`/`released`；上限复用 `MAX_WAIT_SECONDS`（600）；只走 `holdTurn` 已有的 `timeoutMs` 接缝 |
+| [0027 `waitSeconds` 给阻塞调用一个自己的期限](../../docs/adr/0027-waitseconds-bounds-the-blocking-call.md) | 新参数叫 `waitSeconds` 而不是 `timeoutSeconds`（后者在 `bg_run` 上是杀树）；缺省曾无上限（2026-12-10 由 [0045](../../docs/adr/0045-a-blocking-run-has-a-default-bound.md) 改为 120 秒）；到点复用 `WaitStop` 的 `deadline`，不给 `trigger` 加第四项；三条回执三句话、`stop` 为 `ended`/`aborted`/`deadline`/`released`；上限复用 `MAX_WAIT_SECONDS`（600）；只走 `holdTurn` 已有的 `timeoutMs` 接缝 |
 | [0028 起命令前的三选一随插件一起装好](../../docs/adr/0028-the-run-choice-rule-ships-with-the-plugin.md) | 实测 4.0% 的 run 带 `wait: true`、33.5% 的 run 后面跟着本可在 run 里等掉的 `bg_wait`；四格（`wait` + `waitSeconds` / 真后台 / `bash` / 起一次 + `follow`）写成编译期常量进 `promptGuidelines`，不写 AGENTS.md；只在常量上注入以保缓存，`bg_wait` 命中上一次 run 时追加一行纠偏；判据是 `scripts/wait-stats.mjs` 的 `wait: true` 占比与 run→wait 相邻率 |
 | [0029 配置落入 `pretty-task.json` 与面板配置视图，环境变量冻结为最高覆盖层](../../docs/adr/0029-settings-in-config-files-and-panel.md) | 复用项目与全局两层 `pretty-task.json`，顶层并列 `"settings"` 与 `"templates"`（十个字段一一对应冻结的十个 `PI_PRETTY_TASK_*` 环境变量，未来不再新增环境变量）；按 `env` > `project` > `agent` > `default` 四层合成，`(*Shell, *ShellPath)` 同层成对、跨层整组覆盖；`readSettings()` 对坏 JSON / 坏 `"settings"` 严格抛错阻断；`/tasks` 面板按 `s` 进 `mode = "settings"`，支持切换 `project`/`agent` 作用域、显示来源标记、经 `writeAtomic` 无损保留 `"templates"`，六项热更新即时生效、`adoptForeground` 与 `retentionDays` 标注 `requires /reload`。2026-11-30 两段修订：模板每次调用重读（描述保持加载快照，`TemplateResolver`）；面板能看模板、存模板、删模板（设置页列模板 + `d` 删、详情页 `S` 存，新写入器 `writeTemplateFile` 镜像 `writeSettingsFile`，同名拒绝、不存 cwd） |
 | [0030 `pretty_task_bg_wait` 支持多任务 `ids` 与 `mode: "all" \| "any"`](../../docs/adr/0030-wait-accepts-multiple-task-ids.md) | `pretty_task_bg_wait` 只接受 `ids`（1–20 个）（同日修订移除单数 `id`，残留 `id` 显式拒绝）及 `mode: "all" \| "any"`（默认 `"all"`），共用同一 `timeoutSeconds` 截止窗口；基于 `holdTurn` 与 `session.waiters` 实现并在 `any` 触发或 Esc 中断时立即释放其余全部监听器；多任务完成态按已完成任务数均分 16 KiB 输出尾部预算，遇 Chain id 整次拒绝并指路当前步骤 |
@@ -67,6 +67,7 @@ updated: 2026-12-07
 | [0042 配置归 `config`：文件只有一个写者，进程的东西回到进程模块](../../docs/adr/0042-config-owns-the-file-and-each-half-has-one-owner.md) | `src/tasks/base/settings.ts` 1210 行反向 import 了 `process/limits`、`shell`、`templates`，`pretty-task.json` 有两个解析器与两个写者。搬到 `src/config/settings.ts`（只留四层解析与 `"settings"` 半区），模板半区整体归 `src/tasks/process/templates.ts`，两半共用的文档层下沉 `src/tasks/base/config-document.ts`，面板词表回 `src/ui/panel/settings-view.ts`，进程上限常量回 `process/limits.ts`；层序写死 entry → ui → config → tasks → base |
 | [0043 等待门：谁在等、怎么放人，只写一处](../../docs/adr/0043-the-wait-gate-owns-who-waits.md) | `ProcessTasks` 的八个等待协调方法里，`blocked`（阻塞运行）与 `waits`（`pretty_task_bg_wait`）各写了一遍「零个 nothing、多个 ambiguous、一个才放」与整秒取整。抽出 `src/tasks/process/wait-gate.ts` 的 `WaitGate<T>`（`add` 返回按身份匹配的摘除句柄、`count`、`secondsSince`、`releaseOne`）；`ProcessTasks` 保留两个门并把答案映射成 `BlockedRelease`（说 taskId）与 `WaitRelease`（说 ids），等待本身（`waitMany`/`holdTurn`/`awaitRun`）留在原处；`index.ts` 的四个直接调用留给候选四 |
 | [0044 组合根只接线：放人策略搬出 `index.ts`](../../docs/adr/0044-the-composition-root-only-wires.md) | 评审列出的候选四在实测后只剩一块真策略：`RELEASE_MESSAGE_TITLE`、`STEER_WAIT_MS`、`STEER_POLL_MS`、`LetGoOutcome`、`LetGoOptions`、`sendSteer`、`letOneGo`（原 `src/index.ts:156-305`），搬进 `src/entry/release.ts`，输入是 `ForegroundRunner`、`ProcessTasks` 与三个回调，不碰 `ExtensionAPI`。通知块、唤醒投递、状态行、retry 计数留在根里，因为它们已经是 `createTerminalNotifications`／`wakes.flush`／`publishStatus`／`iterations.recordAttempt` 的接线 |
+| [0045 阻塞等待有缺省上限，正在等的任务不重复唤醒](../../docs/adr/0045-a-blocking-run-has-a-default-bound.md) | `wait: true` 不写 `waitSeconds` 时原本无上限，注入文本又要求 `estimate + 60` 与四条前置条件；实测 4 天内 16 次「先起、隔一步再 `bg_wait`」，同期 `WAIT_AFTER_RUN_NUDGE` 出现 27 次仍不改。改为 `DEFAULT_HOLD_SECONDS = 120`（`parseHoldSeconds(undefined)` 返回 `120_000`），注入文本改成「结果就是下一步 → `wait: true`；还有别的活 → 不传 wait」两条分支；`ProcessTasks.finish` 在 `settleWaiters` 前记录 `awaited`，`onFinish` 据此跳过重复的 `task-finished` 通知 |
 
 ## 工具链与代码风格
 

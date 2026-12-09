@@ -361,13 +361,15 @@ export function createExtension(
     survivedRetryMs: options.survivedRetryMs,
     supervise: options.supervise,
     // The store does not await the announcement; a notice outlives the task.
-    onFinish: (view) => {
+    onFinish: (view, awaited) => {
       // Published first, and only here: the store awaited the write before
       // calling this, so a listener reading the record finds the ending (issue
       // #23). A fire's child task is a task too, and ends the same way.
       publishTaskFinished(events, view);
       if (view.task.parentId === undefined) {
-        void notifyTaskFinished(sendNotice, view).catch(reportNoticeFailure);
+        // A blocking call's own answer already carries the ending: waking the model
+        // again would repeat what it just read (ADR-0027).
+        if (!awaited) void notifyTaskFinished(sendNotice, view).catch(reportNoticeFailure);
       } else if (view.task.fire === undefined) {
         // A chain's step ended: the queue reads the step's own record and starts the
         // next one, or fails the chain and skips what was left (ADR-0013). The step

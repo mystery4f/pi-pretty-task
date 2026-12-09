@@ -66,7 +66,7 @@ describe("the run description", () => {
     // parameters' own business, and how several runs relate is the usage spec's
     // (ADR-0032): a second copy here is a second place to drift.
     expect(runTool().description).toBe(
-      "Run a command in the background and return a task id at once, without waiting.",
+      "Run a command in the background. Without `wait` it returns a task id at once; with it, the ending.",
     );
   });
 

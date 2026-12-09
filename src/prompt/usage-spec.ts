@@ -24,7 +24,8 @@ These tools run a command in the background and wake this session on a schedule.
 
 pretty_task_bg_run — start
 - A command that ends in seconds is a bash call; do not give it a task record.
-- Start it, do this turn's other work, and come back, unless the command ends by itself, its result is the next step, it ends within 600 seconds, and nothing else is left: then wait: true with waitSeconds = estimate + 60.
+- Its result is the next step: wait: true, and this call answers with the ending or with how far it got.
+- More work to start in this turn: omit wait; the task's ending wakes the session.
 - Start in parallel. Commands that share no output directory, port or lock go out in the same turn, not one turn apart; serialise only what contends.
 - A command that needs an earlier result goes behind that task with after, not between turns.
 

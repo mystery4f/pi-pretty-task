@@ -19,10 +19,12 @@ import {
 } from "../../src/config/settings.js";
 import {
   DEFAULT_FOLLOW_SECONDS,
+  DEFAULT_HOLD_SECONDS,
   DEFAULT_WAIT_SECONDS,
   MAX_FOLLOW_SECONDS,
   MAX_WAIT_SECONDS,
   parseFollowSeconds,
+  parseHoldSeconds,
   parseWaitSeconds,
 } from "../../src/tasks/process/limits.js";
 import { createHarness, type Harness, resultText } from "../support/extension-harness.js";
@@ -226,6 +228,12 @@ describe("the wait bound", () => {
     expect(parseWaitSeconds(undefined)).toBe(60_000);
     expect(parseWaitSeconds(0.3)).toBe(300);
     expect(parseWaitSeconds(MAX_WAIT_SECONDS)).toBe(600_000);
+  });
+
+  it("gives a blocking run a default bound instead of no deadline", () => {
+    expect(DEFAULT_HOLD_SECONDS).toBe(120);
+    expect(parseHoldSeconds(undefined)).toBe(120_000);
+    expect(parseHoldSeconds(0.5)).toBe(500);
   });
 
   it("rejects a wait outside the bound", () => {

@@ -127,12 +127,12 @@ function runParameterShape(release: ShortcutKey) {
     wait: Type.Optional(
       Type.Boolean({
         default: false,
-        description: `Keep this call open until the command ends, then answer with its output tail, exit code and kill reason instead of a task id. One answer at the end; nothing streams, and the panel shows the same output. Esc ends the wait and leaves the task running; \`${release.keyId}\` moves it to the background, with no exit code. Cannot be combined with \`after\`. Refused for a minute after a detach.`,
+        description: `Keep this call open until the command ends or \`waitSeconds\` runs out, then answer with its output tail, exit code and kill reason instead of a task id. One answer at the end; nothing streams, and the panel shows the same output. Esc ends the wait and leaves the task running; \`${release.keyId}\` moves it to the background, with no exit code. Cannot be combined with \`after\`. Refused for a minute after a detach.`,
       }),
     ),
     waitSeconds: Type.Optional(
       Type.Number({
-        description: `How long this call may wait, in seconds (1–600), with \`wait: true\`. Absent means no limit: the call waits for the command, Esc or \`${release.keyId}\`. Reaching the deadline ends only the wait; the task keeps running, unlike \`timeoutSeconds\`, which stops it. Refused without \`wait: true\`.`,
+        description: `How long this call may wait, in seconds (1–600), with \`wait: true\`. Absent means 120 seconds: the call then answers with how far it got, and the task keeps running. Reaching the deadline ends only the wait, unlike \`timeoutSeconds\`, which stops it. Refused without \`wait: true\`.`,
       }),
     ),
   });
@@ -444,7 +444,7 @@ const RELOAD_NOTE =
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 const RUN_DESCRIPTION =
-  "Run a command in the background and return a task id at once, without waiting.";
+  "Run a command in the background. Without `wait` it returns a task id at once; with it, the ending.";
 
 /**
  * `template`'s description carrying the names this load accepts, because an
@@ -752,7 +752,7 @@ export function processTaskTools(
         );
       }
       let holdTimeoutMs: number | undefined;
-      if (params.waitSeconds !== undefined) {
+      if (params.wait === true) {
         try {
           holdTimeoutMs = parseHoldSeconds(params.waitSeconds);
         } catch (error) {
@@ -929,7 +929,7 @@ export function processTaskTools(
           {
             type: "text",
             text: [
-              `Started background task ${task.id} (${task.name}).`,
+              `Started background task ${task.id} (${task.name}). It wakes this session when it ends.`,
               "",
               describeTask(view),
               "",

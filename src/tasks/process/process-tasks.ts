@@ -291,7 +291,7 @@ export interface ProcessTasksOptions {
    * the final status was written. Announcing the task — a session message, a
    * panel refresh — is the caller's business, so this store stays silent.
    */
-  onFinish?: (view: ProcessTaskView) => void;
+  onFinish?: (view: ProcessTaskView, awaited: boolean) => void;
   /** Shared session loader; one instance is passed to every kind of store. */
   sessions: TaskSessions;
   /**
@@ -450,7 +450,7 @@ export class ProcessTasks {
   private readonly survivedRetryMs: number;
   /** How often a follow read looks at the output file while it waits. */
   private readonly followPollMs: number;
-  private readonly onFinish: ((view: ProcessTaskView) => void) | undefined;
+  private readonly onFinish: ((view: ProcessTaskView, awaited: boolean) => void) | undefined;
   /** The shell every task starts in, resolved once so a bad config fails at load. */
   private shellPolicy: ShellPolicy;
 
@@ -1289,11 +1289,14 @@ export class ProcessTasks {
     }
     // A wait is released only after the final status is in the record: the
     // caller's view has to be the end it was waiting for, exit code and all.
+    // A blocking call holds this task open, so its answer carries the ending: the
+    // wake must not repeat what that call is already delivering (ADR-0027).
+    const awaited = (session.waiters.get(task.id)?.size ?? 0) > 0;
     this.settleWaiters(session, task.id);
     // The record reaches the disk before the notice leaves: a reader who restarts
     // the session right after the notice has to find the same ending on disk.
     void this.persist(session).then(() => {
-      this.onFinish?.(this.view(session, task));
+      this.onFinish?.(this.view(session, task), awaited);
     });
   }
 
