@@ -13,7 +13,7 @@
 import { mkdir, readFile, stat, unlink } from "node:fs/promises";
 import { dirname } from "node:path";
 
-import { tempPathFor, writeAtomic } from "../base/atomic.js";
+import { writeAtomic } from "../base/atomic.js";
 import { loopPromptPath } from "../base/runtime-state.js";
 import type { PromptLoopTask } from "../base/task.js";
 
@@ -74,9 +74,8 @@ export async function writePromptText(
  */
 export async function removePromptText(directory: string, loopId: string): Promise<void> {
   const path = loopPromptPath(directory, loopId);
-  // The temp file too: a write that failed before its rename leaves one behind.
+  // No temp file to sweep: a write that failed already removed its own (atomic.ts).
   await removeQuietly(path);
-  await removeQuietly(tempPathFor(path));
 }
 
 async function removeQuietly(path: string): Promise<void> {

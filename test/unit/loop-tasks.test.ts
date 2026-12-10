@@ -9,7 +9,7 @@ import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { tempPathFor } from "../../src/tasks/base/atomic.js";
+import { setTempPathForTest } from "../../src/tasks/base/atomic.js";
 import { loopPromptPath, sessionTaskDirectory } from "../../src/tasks/base/runtime-state.js";
 import type { PromptLoopTask } from "../../src/tasks/base/task.js";
 import { TaskSessions } from "../../src/tasks/base/task-sessions.js";
@@ -22,6 +22,7 @@ import { makeTempDir } from "../support/processes.js";
 const directories: Array<{ dispose(): Promise<void> }> = [];
 
 afterEach(async () => {
+  setTempPathForTest(undefined);
   await Promise.all(directories.splice(0).map((directory) => directory.dispose()));
 });
 
@@ -1204,7 +1205,9 @@ describe("prompt file", () => {
     const path = promptPath(task, created.task.id);
     // A directory where the atomic write's temp file belongs: the write fails and
     // the target keeps exactly the text it had.
-    await mkdir(tempPathFor(path));
+    const blocked = `${path}.blocked`;
+    await mkdir(blocked);
+    setTempPathForTest(() => blocked);
 
     const updated = await task.loops.update({
       ...task.scope,

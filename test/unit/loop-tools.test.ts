@@ -8,7 +8,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { tempPathFor } from "../../src/tasks/base/atomic.js";
+import { setTempPathForTest } from "../../src/tasks/base/atomic.js";
 import {
   loopPromptPath,
   sessionTaskDirectory,
@@ -46,6 +46,7 @@ interface LoopDetails {
 const cleanup: Array<() => Promise<void>> = [];
 
 afterEach(async () => {
+  setTempPathForTest(undefined);
   while (cleanup.length > 0) await cleanup.pop()?.();
 });
 
@@ -533,7 +534,9 @@ describe("loop tools", () => {
       created.id,
     );
     // A directory where the atomic write's temp file belongs: the write cannot land.
-    await mkdir(tempPathFor(path));
+    const blocked = `${path}.blocked`;
+    await mkdir(blocked);
+    setTempPathForTest(() => blocked);
 
     const updated = await task.harness.call("pretty_task_loop_update", {
       id: created.id,
