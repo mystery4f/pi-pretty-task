@@ -111,3 +111,4 @@
 {"slug":"preview-golden-pins-the-environment-not-just-keys","title":"面板预览金样要钉环境，不只是键名","category":"devops","timestamp":"2026-12-07T10:45:12.547Z","kind":"retro"}
 {"slug":"obs-2026-12-08-readme-不再写环境变量配置-configuration-md-保留为历史参考","title":"README 不再写环境变量配置，configuration.md 保留为历史参考","relevance":"medium","timestamp":"2026-12-08T16:51:03.202Z","kind":"observe"}
 {"page_type":"synthesis","title":"pi-pretty-task 交接：结束一条记录的设计（待签字）","path":"syntheses/pi-pretty-task-交接结束一条记录的设计待签字","timestamp":"2026-12-10T04:20:26.805Z","kind":"ensure_page"}
+{"slug":"reload-handover-live-verification-method","title":"重载交接的真机验证方法：别边测边改 src","category":"pi-pretty-task","timestamp":"2026-12-10T09:44:32.842Z","kind":"retro"}

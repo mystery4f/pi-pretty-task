@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-10T07:05:09.823Z",
+  "last_updated": "2026-12-10T09:44:32.903Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -2894,6 +2894,15 @@
       "created": "2026-11-28",
       "updated": "2026-11-28"
     },
+    "sources/reload-handover-live-verification-method": {
+      "type": "source",
+      "title": "重载交接的真机验证方法：别边测边改 src",
+      "category": "pi-pretty-task",
+      "status": "insight",
+      "slug": "reload-handover-live-verification-method",
+      "created": "2026-12-10",
+      "updated": "2026-12-10"
+    },
     "sources/renaming-a-release-same-version-npm-burns-the-number": {
       "type": "source",
       "title": "撤销发布同号重发：GitHub 可以，npm 的版本号永不放开",
@@ -3029,7 +3038,7 @@
     },
     "syntheses/pi-pretty-task-交接结束一条记录的设计待签字": {
       "type": "synthesis",
-      "title": "pi-pretty-task 交接：结束一条记录的设计（待签字）",
+      "title": "pi-pretty-task 交接：结束一条记录（已实施，lifecycle 模块）",
       "tags": [
         "handoff",
         "pi-pretty-task",
@@ -3054,7 +3063,7 @@
     },
     "syntheses/pi-pretty-task-交接重载不打断后台任务的设计待签字": {
       "type": "synthesis",
-      "title": "pi-pretty-task 交接：重载不打断后台任务的设计（待签字）",
+      "title": "pi-pretty-task 交接：重载不打断后台任务（已实施，ADR-0046）",
       "tags": [
         "handoff",
         "pi-pretty-task",

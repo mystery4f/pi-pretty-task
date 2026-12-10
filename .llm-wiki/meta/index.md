@@ -338,6 +338,7 @@
 - [[sources/preview-pipeline-title-undefined-spread]] — pi-preview writePage spread title:undefined over default *(created: 2026-11-28)*
 - [[sources/preview-rerun-shifts-untouched-images]] — A full preview re-render rewrites images nothing changed *(created: 2026-11-27)*
 - [[sources/preview-settings-frame-from-real-readsettings]] — pi-preview settings frame built from a real readSettings snapshot *(created: 2026-11-28)*
+- [[sources/reload-handover-live-verification-method]] — 重载交接的真机验证方法：别边测边改 src *(created: 2026-12-10)*
 - [[sources/renaming-a-release-same-version-npm-burns-the-number]] — 撤销发布同号重发：GitHub 可以，npm 的版本号永不放开 *(created: 2026-12-06)*
 - [[sources/session-record-not-source-is-the-evidence]] — What the model saw is in the session record, not the source *(created: 2026-11-27)*
 - [[sources/settings-view-env-warning-truncated-at-106]] — pi-pretty-task settings view env warning truncated at 106 columns *(created: 2026-11-28)*
@@ -368,12 +369,12 @@
 - [[syntheses/相似插件对比]] — 相似插件对比 *(created: 2026-12-03)*
 - [[syntheses/pi-background-tasks-源码调研]] — pi-background-tasks 源码调研 *(created: 2026-11-13)*
 - [[syntheses/pi-loop-源码调研]] — pi-loop 源码调研 *(created: 2026-11-13)*
-- [[syntheses/pi-pretty-task-交接结束一条记录的设计待签字]] — pi-pretty-task 交接：结束一条记录的设计（待签字） *(created: 2026-12-10)*
-- [[syntheses/pi-pretty-task-交接重载不打断后台任务的设计待签字]] — pi-pretty-task 交接：重载不打断后台任务的设计（待签字） *(created: 2026-12-10)*
+- [[syntheses/pi-pretty-task-交接结束一条记录的设计待签字]] — pi-pretty-task 交接：结束一条记录（已实施，lifecycle 模块） *(created: 2026-12-10)*
+- [[syntheses/pi-pretty-task-交接重载不打断后台任务的设计待签字]] — pi-pretty-task 交接：重载不打断后台任务（已实施，ADR-0046） *(created: 2026-12-10)*
 - [[syntheses/pi-pretty-task-交接v02-收尾状态]] — pi-pretty-task 交接：v0.2 收尾状态 *(created: 2026-11-15)*
 - [[syntheses/pi-pretty-task-文档索引]] — pi-pretty-task 文档索引 *(created: 2026-11-13)*
 - [[syntheses/release-1-0-0-publish-support]] — pi-pretty-task 1.0.0 发布支持落地记录 *(created: 2026-11-16)*
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-10T07:05:09.823Z* | *Total pages: 361*
+*Last updated: 2026-12-10T09:44:32.903Z* | *Total pages: 362*

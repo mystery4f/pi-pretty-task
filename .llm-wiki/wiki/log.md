@@ -2,6 +2,7 @@
 
 ## 2026-12-10
 
+- **retro**: {"category":"pi-pretty-task","slug":"reload-handover-live-verification-method","title":"重载交接的真机验证方法：别边测边改 src"}
 - **ensure\_page**: {"page_type":"synthesis","path":"syntheses/pi-pretty-task-交接结束一条记录的设计待签字","title":"pi-pretty-task 交接：结束一条记录的设计（待签字）"}
 
 ## 2026-12-08

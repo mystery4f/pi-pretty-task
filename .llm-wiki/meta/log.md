@@ -341,3 +341,6 @@
 ## [2026-12-10T04:20:26.805Z] ensure_page
 - page_type: "synthesis", title: "pi-pretty-task 交接：结束一条记录的设计（待签字）", path: "syntheses/pi-pretty-task-交接结束一条记录的设计待签字"
 
+## [2026-12-10T09:44:32.842Z] retro
+- slug: "reload-handover-live-verification-method", title: "重载交接的真机验证方法：别边测边改 src", category: "pi-pretty-task"
+

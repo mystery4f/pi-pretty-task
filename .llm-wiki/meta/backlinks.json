@@ -1192,6 +1192,7 @@
   "sources/preview-pipeline-title-undefined-spread": [],
   "sources/preview-rerun-shifts-untouched-images": [],
   "sources/preview-settings-frame-from-real-readsettings": [],
+  "sources/reload-handover-live-verification-method": [],
   "sources/renaming-a-release-same-version-npm-burns-the-number": [],
   "sources/session-record-not-source-is-the-evidence": [],
   "sources/settings-view-env-warning-truncated-at-106": [],
@@ -1229,7 +1230,9 @@
   "syntheses/pi-pretty-task-交接结束一条记录的设计待签字": [
     "syntheses/pi-pretty-task-交接重载不打断后台任务的设计待签字"
   ],
-  "syntheses/pi-pretty-task-交接重载不打断后台任务的设计待签字": [],
+  "syntheses/pi-pretty-task-交接重载不打断后台任务的设计待签字": [
+    "sources/reload-handover-live-verification-method"
+  ],
   "syntheses/pi-pretty-task-文档索引": [
     "sources/adr-dated-status-and-index-guard",
     "sources/await-state-not-bytes-in-process-tests",
