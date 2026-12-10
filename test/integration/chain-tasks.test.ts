@@ -288,13 +288,14 @@ describe("chain tasks", () => {
       STEP_NAME: "three",
     });
     const ended = await waitForChain(before, scope, second.chainId, "completed");
-    // The status flips in memory before the write lands; the ending notice comes
-    // after it, so waiting for the notice is waiting for the chain to be on disk.
-    await waitFor("the chain's end to reach the disk", () =>
-      before.chainEndings.some(
-        (view) => view.task.id === second.chainId && view.task.status === "completed",
-      ),
-    );
+    // A restart is only meaningful once the ending reached the file: persistence is
+    // best effort, so the ending notice proves a write was attempted, not that this
+    // record is on disk (a write that runs out of retries is dropped in silence).
+    // Wait on the file itself, through a read that adopts no session.
+    await waitFor("the chain's final record to reach the disk", async () => {
+      const peeked = await before.sessions.read(scope);
+      return peeked.tasks.get(second.chainId)?.status === "completed";
+    });
 
     // A restart is a set of fresh stores over the same state directory.
     const after = makeStores();
