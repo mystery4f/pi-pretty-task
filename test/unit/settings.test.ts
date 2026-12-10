@@ -903,27 +903,28 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     // reader never sees in full.
     const initialScreen = panel.render(106).join("\n");
     // Provenance badges for all four sources are rendered
-    expect(initialScreen).toContain("[env]");
-    expect(initialScreen).toContain("[project]");
-    expect(initialScreen).toContain("[agent]");
-    expect(initialScreen).toContain("[default]");
-    // Live vs requires /reload boundaries are rendered
-    expect(initialScreen).toContain("requires /reload");
-    expect(initialScreen).toContain("live");
+    // The value column is colour-coded by provenance, and the selected row's
+    // description spells out where its value comes from (ADR-0047).
+    expect(initialScreen).toContain("from default");
+    // The selected row's description says whether the change is live or needs /reload.
+    expect(initialScreen).toContain("applies immediately");
     expect(isReloadRequiredSetting("adoptForeground")).toBe(true);
     expect(isReloadRequiredSetting("retentionDays")).toBe(true);
     expect(isReloadRequiredSetting("maxRunningTasks")).toBe(false);
-    // Env shadow badge is shown on notify
-    // The row carries a short `⚠ env` tag and the detail line names the variable; the
-    // long tag was cut at 106 columns, hiding the very name a reader needs to unset.
-    expect(initialScreen).toContain("⚠ env");
+    // The env badge sits on the row; the selected row's detail names the variable.
     // Move the cursor to `notify`: only the selected row prints its detail line
     await pressTo("notify");
     await panel.settle();
     const notifyScreen = panel.render(106).join("\n");
+    expect(notifyScreen).toContain("from env (PI_PRETTY_TASK_NOTIFY)");
     expect(notifyScreen).toMatch(
       /⚠ PI_PRETTY_TASK_NOTIFY is set in process\.env: project edits save but stay inactive\./,
     );
+
+    // A reload-only key says so in its detail line when it is selected.
+    await pressTo("shortcuts.tasks");
+    await panel.settle();
+    expect(panel.render(106).join("\n")).toContain("applies after /reload");
 
     // Then to `adoptForeground`
     await pressTo("adoptForeground");
@@ -946,10 +947,10 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
       adoptForeground: "on",
     });
 
-    // Move up to `maxRunningTasks` and press `d` to clear it from project file;
+    // Move up to `maxRunningTasks` and press alt+r to reset it in the project file;
     // it falls back to default (20) while `templates` remains intact
     await pressTo("maxRunningTasks");
-    panel.handleInput("d");
+    panel.handleInput("\u001br");
     await panel.settle();
 
     expect(current.maxRunningTasks).toBe(DEFAULT_MAX_RUNNING_TASKS);
@@ -1070,27 +1071,22 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     await panel.settle();
     expect(panel.mode).toBe("settings");
 
-    // ↓ past the last setting parks the cursor on the template list, which names each
-    // template and its command.
-    const settingCount = visibleSettingKeys(current).length;
-    for (let i = 0; i < settingCount; i += 1) panel.handleInput("\u001b[B");
+    // The TEMPLATES tab names each template and its command; `Tab` walks to it (ADR-0047).
+    while (panel.settingsTab !== "templates") panel.handleInput("\t");
     await panel.settle();
-    expect(panel.onTemplateList()).toBe(true);
+    expect(panel.settingsTab).toBe("templates");
     const screen = panel.render(106).join("\n");
-    expect(screen).toContain("TEMPLATES");
+    expect(screen).toContain("Templates");
     expect(screen).toContain("lint");
     expect(screen).toContain("npm run lint");
     expect(screen).toContain("test");
     expect(screen).toContain("npm test");
-    // A command wider than its column is cut with an ellipsis and still leaves a gap
-    // before `d remove`, so the two never read as one word.
-    const deployRow = panel.render(106).find((line) => line.includes("deploy"));
+    // A command wider than its column is cut with an ellipsis rather than pushing the row.
+    const deployRow = panel.render(80).find((line) => line.includes("deploy"));
     expect(deployRow).toContain("…");
-    expect(deployRow).toContain("  d remove");
-
-    // ↓ walks the templates, and `d` removes the one under the cursor from the target file.
+    // ↓ walks the templates, and alt+r removes the one under the cursor from the target file.
     panel.handleInput("\u001b[B");
-    panel.handleInput("d");
+    panel.handleInput("\u001br");
     await panel.settle();
     const after = JSON.parse(await readFile(paths.projectFile, "utf8")) as {
       settings?: unknown;
@@ -1232,12 +1228,18 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     expect(panel.notice).toBe("Templates are read-only in this view.");
     expect(panel.notice).toBe("Templates are read-only in this view.");
     // Without a writer the settings view has no template row to walk onto.
+    // Without a template writer the tab bar has no TEMPLATES entry, so `Tab` can never
+    // reach one and the cursor stays on settings.
     panel.handleInput("s");
     await panel.settle();
-    const settingCount = visibleSettingKeys(current).length;
-    for (let i = 0; i < settingCount + 2; i += 1) panel.handleInput("\u001b[B");
+    const tabsSeen = new Set<string>();
+    for (let i = 0; i < 8; i += 1) {
+      tabsSeen.add(panel.settingsTab);
+      panel.handleInput("\t");
+    }
     await panel.settle();
-    expect(panel.onTemplateList()).toBe(false);
+    expect(tabsSeen.has("templates")).toBe(false);
+    expect(panel.settingsQuery).toBe("");
   });
   it("writeTemplateFile saves the command without the task's absolute cwd", async () => {
     const dir = await makeTempDir();

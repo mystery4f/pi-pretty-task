@@ -23,16 +23,16 @@ import {
   activateSelectedSetting,
   cancelSettingEdit,
   captureShortcutKey,
-  clearSelectedSettingFromFile,
   clearSelectedTemplateFromFile,
   closeSettings,
   commitSettingEdit,
   enterSettingsDraft,
+  enterSettingsQuery,
   moveSettingsCursor,
-  moveTemplateCursor,
-  onTemplateList,
   openSettings,
+  resetSelectedSetting,
   saveDetailAsTemplate,
+  switchSettingsTab,
   toggleSettingsScope,
 } from "./config.js";
 import { renderDetail, renderIterationDetail } from "./detail.js";
@@ -50,6 +50,7 @@ import {
   type PanelTaskView,
   type PanelTerminal,
   panelHeightBudget,
+  type SettingsTab,
   type TasksPanelOptions,
 } from "./model.js";
 import {
@@ -182,8 +183,10 @@ export class TasksPanel implements Component, PanelView {
   settingsEditing = false;
   settingsCapturing = false;
   settingsDraft = "";
-  /** The template under the settings cursor; 0 is the first one, used once the cursor reaches the template list. */
-  templateIndex = 0;
+  /** The settings page's open tab (ADR-0047): ALL, one group, or TEMPLATES. */
+  settingsTab: SettingsTab = "all";
+  /** The settings search query; typed characters land here rather than acting as commands. */
+  settingsQuery = "";
   cachedSettings: Settings | undefined;
   cachedTemplates: TemplateCatalog | undefined;
   /** Bytes each task had at the previous refresh, so the list can show `+4.1KB ↑`. */
@@ -471,8 +474,22 @@ export class TasksPanel implements Component, PanelView {
     toggleSettingsScope(this);
   }
 
-  /** `↑` / `↓` in the settings view: move across the platform's setting keys. */
-  /** `↑` / `↓` in the settings view: settings first, then the template list (ADR-0029). */
+  /** `Tab` / `Shift+Tab` on the settings page: next or previous tab (ADR-0047). */
+  switchSettingsTab(delta: number): void {
+    switchSettingsTab(this, delta);
+  }
+
+  /** A printable character on the settings page: it is search text (ADR-0047). */
+  enterSettingsQuery(text: string): void {
+    enterSettingsQuery(this, text);
+  }
+
+  /** `alt+r` on the settings page: reset the selected setting to its default (or remove the selected template). */
+  resetSelectedSetting(): void {
+    resetSelectedSetting(this);
+  }
+
+  /** `↑` / `↓` on the settings page: walk the open tab's rows. */
   moveSettingsCursor(delta: number): void {
     moveSettingsCursor(this, delta);
   }
@@ -502,23 +519,11 @@ export class TasksPanel implements Component, PanelView {
     captureShortcutKey(this, data);
   }
 
-  /** `d` in the settings view: remove the selected setting from the active target file. */
-  clearSelectedSettingFromFile(): void {
-    clearSelectedSettingFromFile(this);
-  }
-
   /** The merged catalog the settings view lists; a read-only view shows none. */
   currentTemplates(): TemplateCatalog {
     return (
       this.cachedTemplates ?? this.source.templates?.() ?? { templates: new Map(), problems: [] }
     );
-  }
-  /** The cursor sits on the template list when it has walked past every setting row. */
-  onTemplateList(): boolean {
-    return onTemplateList(this);
-  }
-  moveTemplateCursor(delta: number): void {
-    moveTemplateCursor(this, delta);
   }
   saveDetailAsTemplate(): void {
     saveDetailAsTemplate(this);

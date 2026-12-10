@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-10T12:43:41.296Z",
+  "last_updated": "2026-12-10T17:16:50.981Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -3151,7 +3151,7 @@
       "type": "synthesis",
       "title": "pi-pretty-task 文档索引",
       "created": "2026-11-13",
-      "updated": "2026-12-10"
+      "updated": "2026-12-11"
     },
     "syntheses/release-1-0-0-publish-support": {
       "type": "synthesis",

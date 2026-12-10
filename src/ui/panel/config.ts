@@ -9,6 +9,7 @@
 import { isKittyProtocolActive, type KeyId, parseKey } from "@earendil-works/pi-tui";
 import {
   isShortcutSettingKey,
+  layerValue,
   readSettings,
   type SettingKey,
   type SettingsPatch,
@@ -16,73 +17,122 @@ import {
 import { parseShortcutKey, shortcutLabel } from "../../tasks/base/shortcut.js";
 import type { TemplatePatch } from "../../tasks/process/templates.js";
 import { messageOf } from "./format.js";
+import { QUERY_MAX_LENGTH } from "./model.js";
 import {
   formatSettingSavedNotice,
   initialDraftForSetting,
   isCycleSettingKey,
   nextCycledSettingPatch,
   parseDraftSettingPatch,
-  visibleSettingKeys,
+  settingKeysForTab,
+  settingsTabs,
 } from "./settings-view.js";
 import type { PanelHost } from "./view.js";
 
-/** `s` on the list: open the four-layer settings view (ADR-0029). */
+/** `s` on the list: open the settings page (ADR-0029), fresh at the ALL tab with no query. */
 export function openSettings(panel: PanelHost): void {
   panel.cachedSettings = panel.source.settings?.() ?? readSettings({ env: {} });
   panel.cachedTemplates = panel.source.templates?.();
-  panel.templateIndex = 0;
+  panel.settingsTab = "all";
+  panel.settingsQuery = "";
+  panel.settingsIndex = 0;
   panel.mode = "settings";
-  panel.settingsEditing = false;
-  panel.settingsCapturing = false;
-  panel.settingsDraft = "";
+  resetSettingEdit(panel);
   panel.notice = undefined;
   panel.paint();
 }
 
-/** `←` or `Esc` from the settings view: return to the task list. */
+/** `←` or `Esc` from the settings page: return to the task list. */
 export function closeSettings(panel: PanelHost): void {
-  panel.settingsEditing = false;
-  panel.settingsCapturing = false;
-  panel.settingsDraft = "";
+  resetSettingEdit(panel);
+  panel.settingsQuery = "";
   panel.mode = "list";
   panel.notice = undefined;
   panel.paint();
 }
 
-/** `t` or `Tab` in the settings view: switch the target file between project and agent. */
+/** `ctrl+t` on the settings page: switch the target file between project and agent. */
 export function toggleSettingsScope(panel: PanelHost): void {
   panel.settingsScope = panel.settingsScope === "project" ? "agent" : "project";
-  panel.settingsEditing = false;
-  panel.settingsCapturing = false;
-  panel.settingsDraft = "";
+  resetSettingEdit(panel);
   panel.notice = undefined;
   panel.paint();
 }
 
-/** `↑` / `↓` in the settings view: settings first, then the template list (ADR-0029). */
-export function moveSettingsCursor(panel: PanelHost, delta: number): void {
-  const keys = visibleSettingKeys(panel.currentSettings());
-  // Read-only sources show no template list, and neither does a file without templates.
-  if (panel.source.updateTemplates === undefined || panel.currentTemplates().templates.size === 0) {
-    if (keys.length === 0) return;
-    panel.settingsIndex = Math.min(keys.length - 1, Math.max(0, panel.settingsIndex + delta));
-  } else {
-    // Keys.length is the template-list row: a clamp, not a wrap, so the list is never skipped.
-    panel.settingsIndex = Math.min(keys.length, Math.max(0, panel.settingsIndex + delta));
-  }
-  if (panel.onTemplateList()) panel.templateIndex = 0;
+/**
+ * `Tab` / `Shift+Tab` on the settings page: move to the next or previous tab
+ * (ADR-0047). A tab switch restarts the cursor, because the rows belong to the
+ * tab that was open when they were listed.
+ */
+export function switchSettingsTab(panel: PanelHost, delta: number): void {
+  const tabs = settingsTabs(
+    panel.currentSettings().platform,
+    panel.source.updateTemplates !== undefined,
+  );
+  if (tabs.length === 0) return;
+  const current = tabs.findIndex((tab) => tab.id === panel.settingsTab);
+  const base = Math.max(current, 0);
+  const next = tabs[(((base + delta) % tabs.length) + tabs.length) % tabs.length];
+  if (next === undefined) return;
+  panel.settingsTab = next.id;
+  panel.settingsIndex = 0;
+  resetSettingEdit(panel);
+  panel.notice = undefined;
   panel.paint();
 }
 
-/** `Enter` in the settings view: cycle an enum/toggle key or open inline text edit. */
+/**
+ * Any printable character on the settings page: it is search text, never a command
+ * (ADR-0047). The cursor restarts so the first visible row is the selected one.
+ */
+export function enterSettingsQuery(panel: PanelHost, text: string): void {
+  panel.settingsQuery = text.slice(0, QUERY_MAX_LENGTH);
+  panel.settingsIndex = 0;
+  resetSettingEdit(panel);
+  panel.paint();
+}
+
+/** The rows the open tab shows after the search filter: the one list the cursor walks. */
+function visibleKeys(panel: PanelHost): readonly SettingKey[] {
+  return settingKeysForTab(panel.currentSettings(), panel.settingsTab, panel.settingsQuery);
+}
+
+function templateNames(panel: PanelHost): readonly string[] {
+  return [...panel.currentTemplates().templates.keys()];
+}
+
+/** Rows the open tab offers: the filtered settings, or the template names. */
+function rowCount(panel: PanelHost): number {
+  return panel.settingsTab === "templates"
+    ? templateNames(panel).length
+    : visibleKeys(panel).length;
+}
+
+/** `↑` / `↓` on the settings page: walk the open tab's rows, clamped at both ends. */
+export function moveSettingsCursor(panel: PanelHost, delta: number): void {
+  const count = rowCount(panel);
+  if (count === 0) return;
+  panel.settingsIndex = Math.min(count - 1, Math.max(0, panel.settingsIndex + delta));
+  panel.paint();
+}
+
+/** `Enter` on the settings page: cycle an enum/toggle row, or open its inline editor. */
 export function activateSelectedSetting(panel: PanelHost): void {
+  if (panel.settingsTab === "templates") {
+    // A template has nothing to edit; `alt+r` removes it.
+    panel.notify("alt+r removes the selected template.");
+    return;
+  }
   const settings = panel.currentSettings();
-  const keys = visibleSettingKeys(settings);
-  const key = keys[panel.settingsIndex];
+  const key = visibleKeys(panel)[panel.settingsIndex];
   if (key === undefined) return;
   if (isCycleSettingKey(key)) {
-    const patch = nextCycledSettingPatch(key, panel.settingsScope, settings);
-    applySettingPatch(panel, key, patch, false);
+    applySettingPatch(
+      panel,
+      key,
+      nextCycledSettingPatch(key, panel.settingsScope, settings),
+      false,
+    );
     return;
   }
   panel.settingsEditing = true;
@@ -107,7 +157,7 @@ export function activateSelectedSetting(panel: PanelHost): void {
  */
 export function captureShortcutKey(panel: PanelHost, data: string): void {
   const settings = panel.currentSettings();
-  const key = visibleSettingKeys(settings)[panel.settingsIndex];
+  const key = visibleKeys(panel)[panel.settingsIndex];
   if (key === undefined || !isShortcutSettingKey(key)) return;
   const pressed = parseKey(data);
   if (pressed === undefined) {
@@ -143,19 +193,16 @@ export function enterSettingsDraft(panel: PanelHost, draft: string): void {
   panel.paint();
 }
 
-/** `Esc` or `alt+q` while editing a setting value: discard the draft and stay in settings. */
+/** `Esc` or `alt+q` while editing a setting value: discard the draft and stay on the page. */
 export function cancelSettingEdit(panel: PanelHost): void {
-  panel.settingsEditing = false;
-  panel.settingsCapturing = false;
-  panel.settingsDraft = "";
+  resetSettingEdit(panel);
   panel.paint();
 }
 
-/** `Enter` while editing a setting value: validate and write the draft to the active target file. */
+/** `Enter` while editing a setting value: validate the draft and write it to the target file. */
 export function commitSettingEdit(panel: PanelHost): void {
   const settings = panel.currentSettings();
-  const keys = visibleSettingKeys(settings);
-  const key = keys[panel.settingsIndex];
+  const key = visibleKeys(panel)[panel.settingsIndex];
   if (key === undefined) return;
   if (panel.settingsCapturing && panel.settingsDraft.trim() === "") {
     // Enter with nothing recorded saves nothing: the row keeps the value it had.
@@ -164,19 +211,38 @@ export function commitSettingEdit(panel: PanelHost): void {
   }
   const cleared = panel.settingsDraft.trim() === "";
   const patch = parseDraftSettingPatch(key, panel.settingsDraft, panel.settingsScope, settings);
-  panel.settingsEditing = false;
-  panel.settingsCapturing = false;
-  panel.settingsDraft = "";
+  resetSettingEdit(panel);
   applySettingPatch(panel, key, patch, cleared);
 }
 
-/** `d` in the settings view: remove the selected setting from the active target file. */
-export function clearSelectedSettingFromFile(panel: PanelHost): void {
-  const settings = panel.currentSettings();
-  const keys = visibleSettingKeys(settings);
-  const key = keys[panel.settingsIndex];
+/**
+ * `alt+r` on the settings page: put the selected row back on its default by deleting
+ * the key from the target file, so it falls through to the next layer or to the
+ * built-in default (ADR-0047). It works while a value is being edited too — the draft
+ * is dropped, because the reader asked for the default instead of a value.
+ */
+export function resetSelectedSetting(panel: PanelHost): void {
+  if (panel.settingsTab === "templates") {
+    // The template tab has no defaults; its `alt+r` removes the template.
+    clearSelectedTemplateFromFile(panel);
+    return;
+  }
+  if (panel.settingsEditing) resetSettingEdit(panel);
+  const key = visibleKeys(panel)[panel.settingsIndex];
   if (key === undefined) return;
+  const scope = panel.settingsScope;
+  if (layerValue(panel.currentSettings().layers[scope], key) === undefined) {
+    panel.notice = `${key} is already using its default in the ${scope} file.`;
+    panel.paint();
+    return;
+  }
   applySettingPatch(panel, key, { [key]: undefined }, true);
+}
+
+function resetSettingEdit(panel: PanelHost): void {
+  panel.settingsEditing = false;
+  panel.settingsCapturing = false;
+  panel.settingsDraft = "";
 }
 
 function applySettingPatch(
@@ -201,17 +267,7 @@ function applySettingPatch(
     panel.paint();
   });
 }
-
-/** The cursor sits on the template list when it has walked past every setting row. */
-export function onTemplateList(panel: PanelHost): boolean {
-  return panel.settingsIndex >= visibleSettingKeys(panel.currentSettings()).length;
-}
-
-export function moveTemplateCursor(panel: PanelHost, delta: number): void {
-  const names = [...panel.currentTemplates().templates.keys()];
-  panel.templateIndex = Math.min(names.length - 1, Math.max(0, panel.templateIndex + delta));
-}
-
+/** `s` on the process detail saves a template, which the TEMPLATES tab then lists. */
 export function saveDetailAsTemplate(panel: PanelHost): void {
   const task = panel.detailRow()?.task;
   if (task === undefined) return;
@@ -232,7 +288,7 @@ export function saveDetailAsTemplate(panel: PanelHost): void {
 
 /** Removes the template under the cursor from the file the settings page is showing. */
 export function clearSelectedTemplateFromFile(panel: PanelHost): void {
-  const name = [...panel.currentTemplates().templates.keys()][panel.templateIndex];
+  const name = templateNames(panel)[panel.settingsIndex];
   if (name === undefined) return;
   applyTemplatePatch(panel, { name }, `removed "${name}"`);
 }

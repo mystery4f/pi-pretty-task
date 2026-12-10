@@ -74,7 +74,7 @@ List keys: `↑/↓` select, `Enter` open, `k` stop, `a` stop all, `f` cycle fil
 
 Detail keys: `↑/↓` scroll, `r` follow the log, `←` back to the list, `k` stop the one that is open, `R` rerun, `c` show the output path, `S` save the command as a template (named after the task id, without its `cwd`; a name the target file already has is refused), `1/2/3` pick a tab, `alt+q` close.
 
-Settings keys: `↑/↓` select a setting, `Enter` toggle or edit, `d` clear the setting from the target file, or — once `↓` has walked past the last setting onto the template list — remove the template under the cursor, `t` switch target file (`project` / `agent`), `←` back to the list, `alt+q` close.
+Settings keys: typing filters the list (it is never a command, so there is no `/` to press), `↑/↓` select a row, `Tab`/`Shift+Tab` walk the tabs (`All`, `Process`, `Notifications`, `Shell`, `Shortcuts`, `Templates`), `ctrl+t` switch target file (`project` / `agent`), `Enter` toggle a value or edit it, `alt+r` reset the selected setting to its default by deleting it from the target file (or remove the template under the cursor on `Templates`; works while editing too), `←`/`Esc` back to the list, `alt+q` close.
 
 ```text
 ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 tabs · / search · R rerun · a stop all · s settings · alt+q close
@@ -90,9 +90,9 @@ Search matches the name, the command and a loop's prompt at once, and keeps filt
 
 ![The search box with a query that hits: seven records narrowed to the ones whose command contains "run"](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-search.png)
 
-`s` opens the settings page on the same panel: every setting with the layer that owns it (`env`, `project`, `agent`, `default`), what the target file holds, and whether a change is live or needs `/reload`. A row shadowed by an environment variable says so, because a file edit there saves but never takes effect.
+`s` opens the settings page on the same panel: one line per setting — name and effective value, grouped under pill tabs — with a search band at the top. A value is coloured by where it came from. The selected row's description follows it: the four layers, the environment variable that owns the value, and a warning when one shadows the file, because a file edit there saves but never takes effect.
 
-![The settings page: eight settings with their source badge — one from env, one from project, two from agent, four from default — the project file's values beside them, and each row marked live or requires /reload; the selected row shows all four layers and the variable shadowing it](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-settings.png)
+![The settings page: pill tabs, a search band, rows grouped under PROCESS, NOTIFICATIONS & RETENTION, SHELL and SHORTCUTS, the selected row's description naming all four layers, whether the change applies now or after /reload, and the variable shadowing it](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-settings.png)
 
 With the panel closed, one line stands in for it: how many records are running, how many command loops have a raised signal, how many have ended, and the way back in. It is a widget (`PI_PRETTY_TASK` slot), so another extension cannot take the line, and it reprints after every change the extension makes.
 

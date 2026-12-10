@@ -27,23 +27,30 @@ export const PROCESS_KEYS: readonly string[] = [
   "↑/↓ · r follow · ← list · k stop · alt+q",
 ];
 
-/** The keys under the settings view, widest first (ADR-0029). */
+/** The keys under the settings page, widest first (ADR-0047). */
 export const SETTINGS_KEYS: readonly string[] = [
-  "↑/↓ · Enter edit/toggle · d clear setting / remove template · t target (project/agent) · ← list · alt+q close",
-  "↑/↓ · Enter edit · d clear · t target · ← list · alt+q close",
-  "↑/↓ · Enter · d clear · t target · ← list · alt+q",
+  "type to search · ↑/↓ · Enter edit/toggle · alt+r reset · Tab tabs · ctrl+t target · ←/Esc back · alt+q close",
+  "type to search · ↑/↓ · Enter edit · alt+r reset · Tab tabs · ctrl+t target · Esc back",
+  "↑/↓ · Enter edit · alt+r reset · Tab tabs · Esc back",
 ];
 
-/** The keys while typing an inline setting value in the settings view. */
+/** The keys under the settings page's TEMPLATES tab. */
+export const SETTINGS_TEMPLATE_KEYS: readonly string[] = [
+  "type to search · ↑/↓ · alt+r removes template · Tab tabs · ctrl+t target · ←/Esc back",
+  "↑/↓ · alt+r remove · Tab tab · ctrl+t target · Esc back",
+  "↑/↓ · alt+r remove · Tab tab · Esc back",
+];
+
 /** The keys while recording a shortcut key from the next press (ADR-0039). */
 export const SETTINGS_CAPTURE_KEYS: readonly string[] = [
   "press a key · Enter save · Esc cancel",
   "press a key · Enter save · Esc",
 ];
 
+/** The keys while typing an inline setting value in the settings view. */
 export const SETTINGS_EDIT_KEYS: readonly string[] = [
-  "type value · Enter save · Esc/alt+q cancel",
-  "type · Enter save · Esc cancel",
+  "type value · Enter save · alt+r reset · Esc/alt+q cancel",
+  "type · Enter save · alt+r reset · Esc cancel",
 ];
 
 /**

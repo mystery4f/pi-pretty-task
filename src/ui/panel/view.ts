@@ -13,7 +13,14 @@ import type { CmdLoopTask, FireRecord, PromptLoopTask } from "../../tasks/base/t
 import type { Iteration } from "../../tasks/loop/iteration.js";
 import type { PromptPreview } from "../../tasks/loop/prompt-file.js";
 import type { TemplateCatalog } from "../../tasks/process/templates.js";
-import type { PanelFilter, PanelMode, PanelSource, PanelTab, PanelTaskView } from "./model.js";
+import type {
+  PanelFilter,
+  PanelMode,
+  PanelSource,
+  PanelTab,
+  PanelTaskView,
+  SettingsTab,
+} from "./model.js";
 import type { RowMatch } from "./query.js";
 
 export interface PanelHost extends PanelView {
@@ -49,7 +56,10 @@ export interface PanelHost extends PanelView {
    */
   settingsCapturing: boolean;
   settingsDraft: string;
-  templateIndex: number;
+  /** Which tab of the settings page is open (ADR-0047). */
+  settingsTab: SettingsTab;
+  /** The settings search query: typed characters are always the query, never a command. */
+  settingsQuery: string;
   cachedSettings: Settings | undefined;
   cachedTemplates: TemplateCatalog | undefined;
   readonly lastBytes: Map<string, number>;
@@ -108,12 +118,12 @@ export interface PanelView {
   readonly settingsEditing: boolean;
   readonly settingsCapturing: boolean;
   readonly settingsDraft: string;
-  /** True while the settings cursor rests on the template list below the setting rows. */
-  readonly onTemplateList: () => boolean;
-  /** The merged catalog the settings view lists below the setting rows (ADR-0029). */
+  /** The settings page's open tab, which also decides what the cursor walks (ADR-0047). */
+  readonly settingsTab: SettingsTab;
+  /** The settings search query; every typed character lands here. */
+  readonly settingsQuery: string;
+  /** The merged catalog the settings page's TEMPLATES tab lists (ADR-0029). */
   readonly currentTemplates: () => TemplateCatalog;
-  /** The template under the cursor once `onTemplateList` is true. */
-  readonly templateIndex: number;
   currentSettings(): Settings;
   detailRow(): PanelTaskView | undefined;
   currentIteration(task: PromptLoopTask): Iteration | undefined;

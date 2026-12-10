@@ -258,6 +258,14 @@ export interface TasksPanelOptions {
 export type PanelMode = "list" | "detail" | "iteration" | "settings";
 
 /**
+ * The settings page's tabs (ADR-0047): every setting, one tab per group, and the
+ * templates the page can write. Declared here rather than beside the schema table
+ * so a renderer and the panel state can name the same type without importing the
+ * page that draws it.
+ */
+export type SettingsTab = "all" | "process" | "notify" | "shell" | "shortcuts" | "templates";
+
+/**
  * The panel's three pages (ADR-0012). Every record belongs to one page, and a child
  * record — a fire or a chain's step — belongs to none: it is read through its parent.
  */

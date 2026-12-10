@@ -18,6 +18,7 @@ import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import {
   settingGroups,
   settingKeysForPlatform,
+  settingKeysForTab,
   visibleSettingKeys,
 } from "../../src/ui/panel/settings-view.js";
 import { TasksPanel } from "../../src/ui/panel/tasks-panel.js";
@@ -80,7 +81,7 @@ describe("the settings page in groups", () => {
     expect(visibleSettingKeys(settings)).toEqual(settingKeysForPlatform("linux"));
   });
 
-  it("draws the headings and indents the rows under them without moving a column", () => {
+  it("shows a tab per group, a heading per group, and the effective value on each row", () => {
     const panel = makePanel(freshSettings(), []);
     panel.handleInput("s");
     const lines = panel.render(120);
@@ -88,16 +89,9 @@ describe("the settings page in groups", () => {
     for (const title of ["PROCESS", "NOTIFICATIONS & RETENTION", "SHELL", "SHORTCUTS"]) {
       expect(text).toContain(title);
     }
-    const header = lines.find((line) => line.includes("EFFECTIVE") && line.includes("SOURCE"));
-    expect(header).toBeDefined();
-    const valueColumn = (header as string).indexOf("EFFECTIVE");
-    const indented = lines.find((line) => line.includes("shortcuts.tasks"));
-    expect(indented).toBeDefined();
-    // The row is indented inside its own cell, so the value still starts on the header's
-    // column: indentation is a prefix, not a column shift.
-    expect((indented as string).slice(valueColumn, valueColumn + 12).trim()).toBe("Shift+↓");
-    const flatRow = lines.find((line) => line.includes("outputCapBytes"));
-    expect((flatRow as string).slice(valueColumn).trimStart().startsWith("20971520")).toBe(true);
+    // One line per setting: label on the left, effective value beside it (ADR-0047).
+    expect(lines.find((line) => line.includes("Panel shortcut"))).toContain("Shift+↓");
+    expect(lines.find((line) => line.includes("Output cap"))).toContain("20971520");
   });
 
   it("prints an ignored key above the table, where the file's owner sees it", () => {
@@ -111,10 +105,10 @@ describe("the settings page in groups", () => {
     panel.handleInput("s");
     const lines = panel.render(120);
     expect(lines.join("\n")).toContain("settings.notifyy was ignored");
-    // Above the table: a warning under ten rows is a warning nobody scrolls to.
-    expect(lines.findIndex((line) => line.includes("settings.notifyy"))).toBeLessThan(
-      lines.findIndex((line) => line.includes("EFFECTIVE")),
-    );
+    // Above the search line: a warning under ten rows is a warning nobody scrolls to.
+    const searchRow = lines.findIndex((line) => line.includes("│ > "));
+    expect(searchRow).toBeGreaterThan(-1);
+    expect(lines.findIndex((line) => line.includes("settings.notifyy"))).toBeLessThan(searchRow);
   });
 
   it("never lands the cursor on a heading", async () => {
@@ -237,5 +231,104 @@ describe("the file the page writes", () => {
     await writeSettingsFile(file, { "shortcuts.release": undefined }, { platform: "linux" });
     const twice = JSON.parse(await readFile(file, "utf8")) as { settings: Record<string, unknown> };
     expect(twice.settings?.shortcuts).toBeUndefined();
+  });
+});
+
+describe("the settings page's search, tabs and keys (ADR-0047)", () => {
+  it("treats a typed character as search text, never as a command", async () => {
+    const panel = makePanel(freshSettings(), []);
+    panel.handleInput("s");
+    await panel.settle();
+    // `t` used to switch the target file; it is a letter in the query now.
+    panel.handleInput("t");
+    await panel.settle();
+    expect(panel.settingsQuery).toBe("t");
+    expect(panel.settingsScope).toBe("project");
+    panel.handleInput("\u007f");
+    await panel.settle();
+    expect(panel.settingsQuery).toBe("");
+  });
+
+  it("filters the rows by key, label and summary", () => {
+    const settings = freshSettings();
+    expect(settingKeysForTab(settings, "all", "retention")).toEqual(["retentionDays"]);
+    expect(settingKeysForTab(settings, "all", "output cap")).toEqual(["outputCapBytes"]);
+    expect(settingKeysForTab(settings, "all", "nothing-matches-this")).toEqual([]);
+  });
+
+  it("walks tabs with Tab, switches the target file with ctrl+t and closes with Esc", async () => {
+    const panel = makePanel(freshSettings(), []);
+    panel.handleInput("s");
+    await panel.settle();
+    expect(panel.settingsTab).toBe("all");
+    panel.handleInput("\t");
+    expect(panel.settingsTab).toBe("process");
+    panel.handleInput("\t");
+    expect(panel.settingsTab).toBe("notify");
+    panel.handleInput("\u0014");
+    await panel.settle();
+    expect(panel.settingsScope).toBe("agent");
+    panel.handleInput("\u001b");
+    await panel.settle();
+    expect(panel.mode).toBe("list");
+  });
+
+  it("cycles a toggle with Enter and reports a key that is already the default", async () => {
+    const settings = freshSettings();
+    const writes: Array<Record<string, unknown>> = [];
+    const panel = makePanel(settings, writes);
+    panel.handleInput("s");
+    await panel.settle();
+    panel.settingsIndex = visibleSettingKeys(settings).indexOf("notify");
+    panel.handleInput("\r");
+    await panel.settle();
+    expect(writes.at(-1)).toEqual({ notify: "off" });
+    panel.handleInput("\u001br");
+    await panel.settle();
+    // The project file never held `notify`, so alt+r saves nothing and says so.
+    expect(writes).toHaveLength(1);
+    expect(panel.notice).toContain("already using its default");
+  });
+
+  it("resets a key to its default with alt+r, in the list and while editing", async () => {
+    const dir = await makeTempDir();
+    cleanups.push(dir.dispose.bind(dir));
+    const projectDir = join(dir.path, "project");
+    const agentDir = join(dir.path, "agent");
+    await mkdir(join(projectDir, ".pi"), { recursive: true });
+    await writeFile(
+      join(projectDir, ".pi", "pretty-task.json"),
+      `${JSON.stringify({ settings: { notify: "off", retentionDays: 7 } }, null, 2)}\n`,
+      "utf8",
+    );
+    const settings = readSettings({
+      env: {},
+      projectDir,
+      agentDir,
+      platform: "linux",
+      probe: () => true,
+    });
+    const writes: Array<Record<string, unknown>> = [];
+    const panel = makePanel(settings, writes);
+    panel.handleInput("s");
+    await panel.settle();
+
+    // From the selected row: the key leaves the project file and falls back to the default.
+    panel.settingsIndex = visibleSettingKeys(settings).indexOf("notify");
+    panel.handleInput("\u001br");
+    await panel.settle();
+    expect(writes.at(-1)).toEqual({ notify: undefined });
+    expect(panel.notice).toContain("Reset settings.notify");
+    expect(panel.notice).toContain("project");
+
+    // While editing: the draft is dropped and the reset still happens (no Esc first).
+    panel.settingsIndex = visibleSettingKeys(settings).indexOf("retentionDays");
+    panel.handleInput("\r");
+    panel.handleInput("30");
+    expect(panel.settingsEditing).toBe(true);
+    panel.handleInput("\u001br");
+    await panel.settle();
+    expect(panel.settingsEditing).toBe(false);
+    expect(writes.at(-1)).toEqual({ retentionDays: undefined });
   });
 });

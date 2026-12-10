@@ -18,6 +18,9 @@ import { listWindow } from "./model.js";
 import { pastedQuery, typedQuery } from "./query.js";
 import type { TasksPanel } from "./tasks-panel.js";
 
+/** Rows one PageUp/PageDown press moves on the settings page. */
+const SETTINGS_PAGE_ROWS = 8;
+
 export function handlePanelInput(panel: TasksPanel, data: string): void {
   if (panel.mode === "settings") {
     handleSettingsInput(panel, data);
@@ -63,6 +66,12 @@ function handleSettingsInput(panel: TasksPanel, data: string): void {
       panel.cancelSettingEdit();
       return;
     }
+    if (matchesKey(data, "alt+r")) {
+      // Reset works while editing too: the draft is discarded and the key is deleted
+      // from the target file, so no separate Esc is needed (ADR-0047).
+      panel.resetSelectedSetting();
+      return;
+    }
     if (matchesKey(data, "enter")) {
       panel.commitSettingEdit();
       return;
@@ -89,40 +98,65 @@ function handleSettingsInput(panel: TasksPanel, data: string): void {
     panel.done();
     return;
   }
-  if (matchesKey(data, "left") || matchesKey(data, "escape") || data === "s") {
+  if (matchesKey(data, "left") || matchesKey(data, "escape")) {
     panel.closeSettings();
     return;
   }
-  if (data === "1" || data === "2" || data === "3") {
-    const page = pageKey(data, panel.tab);
-    if (page !== undefined) panel.selectPage(page);
+  // The tab bar and the target file keep their own keys, because a printable character
+  // is always search text on this page (ADR-0047). `t`, `d`, `1`, `2`, `3` and `s` are
+  // therefore no longer commands here: they used to be, which is the ADR-0029 修订.
+  if (matchesKey(data, "tab")) {
+    panel.switchSettingsTab(1);
     return;
   }
-  if (data === "t" || matchesKey(data, "tab")) {
+  if (matchesKey(data, "shift+tab")) {
+    panel.switchSettingsTab(-1);
+    return;
+  }
+  if (matchesKey(data, "ctrl+t")) {
     panel.toggleSettingsScope();
     return;
   }
   if (matchesKey(data, "up")) {
-    // Inside the template list, ↑ walks templates and only leaves it from the first one.
-    if (panel.onTemplateList() && panel.templateIndex > 0) panel.moveTemplateCursor(-1);
-    else panel.moveSettingsCursor(-1);
+    panel.moveSettingsCursor(-1);
     return;
   }
   if (matchesKey(data, "down")) {
-    // The last setting hands ↓ over to the template list; inside it ↓ walks templates.
-    if (panel.onTemplateList() && panel.templateIndex < panel.currentTemplates().templates.size - 1)
-      panel.moveTemplateCursor(1);
-    else panel.moveSettingsCursor(1);
+    panel.moveSettingsCursor(1);
     return;
   }
-  if (matchesKey(data, "enter") || data === " ") {
+  if (matchesKey(data, "pageUp")) {
+    panel.moveSettingsCursor(-SETTINGS_PAGE_ROWS);
+    return;
+  }
+  if (matchesKey(data, "pageDown")) {
+    panel.moveSettingsCursor(SETTINGS_PAGE_ROWS);
+    return;
+  }
+  if (matchesKey(data, "enter")) {
     panel.activateSelectedSetting();
     return;
   }
-  if (data === "d" || data === "\x7f" || data === "\b") {
-    if (panel.onTemplateList()) panel.clearSelectedTemplateFromFile();
-    else panel.clearSelectedSettingFromFile();
+  if (matchesKey(data, "alt+r")) {
+    panel.resetSelectedSetting();
+    return;
   }
+  if (data === "\x7f" || data === "\b") {
+    panel.enterSettingsQuery(panel.settingsQuery.slice(0, -1));
+    return;
+  }
+  if (data === "\x15") {
+    // `ctrl+u` empties the query, the way the shell does.
+    panel.enterSettingsQuery("");
+    return;
+  }
+  const pasted = pastedQuery(data);
+  if (pasted !== undefined) {
+    panel.enterSettingsQuery(`${panel.settingsQuery}${pasted}`);
+    return;
+  }
+  const typed = typedQuery(data);
+  if (typed !== undefined) panel.enterSettingsQuery(`${panel.settingsQuery}${typed}`);
 }
 
 function handleListInput(panel: TasksPanel, data: string): void {

@@ -155,36 +155,39 @@
 │ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
-===== settings (30 rows) =====
+===== settings (33 rows) =====
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ SETTINGS · target: project (/home/mystery/work/storefront/.pi/pretty-task.json)                        │
 │ precedence: env > project (.pi/pretty-task.json) > agent (pretty-task.json) > default                  │
 │                                                                                                        │
-│ Target file (t): [project: .pi/pretty-task.json]  │   agent: /home/mystery/.pi/agent/pretty-task.json  │
-│ KEY                         EFFECTIVE             SOURCE    PROJECT FILE      APPLY                    │
-│ PROCESS                                                                                                │
-│   outputCapBytes            20971520 (20.0 MiB)   [default] —                 live                     │
-│ ▸ maxRunningTasks           6                     [env]     10                live · ⚠ env             │
-│   adoptForeground           off                   [default] —                 requires /reload         │
-│   foregroundTimeoutSeconds  120s                  [agent]   —                 live                     │
-│ NOTIFICATIONS & RETENTION                                                                              │
-│   notify                    off                   [project] off               live                     │
-│   retentionDays             14d                   [agent]   —                 requires /reload         │
-│ SHELL                                                                                                  │
-│   shell                     bash                  [default] —                 live                     │
-│   shellPath                 auto (default)        [default] —                 live                     │
-│ SHORTCUTS                                                                                              │
-│   shortcuts.tasks           Shift+↓               [default] —                 requires /reload         │
-│   shortcuts.release         Ctrl+Shift+B          [default] —                 requires /reload         │
-│ TEMPLATES                 command                                                                      │
-│   test                      npm test              d remove                                             │
-│   build                     npm run build         d remove                                             │
+│ All   Process   Notifications   Shell   Shortcuts                                                      │
 │                                                                                                        │
-│ maxRunningTasks (PI_PRETTY_TASK_MAX_RUNNING_TASKS) — Maximum concurrent running process tasks in one s…│
-│ Layers: env=6 · project=10 · agent=— · default=20                                                      │
-│ ⚠ PI_PRETTY_TASK_MAX_RUNNING_TASKS is set in process.env: project edits save but stay inactive.        │
+│ >                                                                                                      │
 │                                                                                                        │
-│ ↑/↓ · Enter edit · d clear · t target · ← list · alt+q close                                           │
+│────────────────────────────────────────────────────────────────────────────────────────────────────────│
+│PROCESS                                                                                                 │
+│ Output cap                         20971520 (20.0 MiB)                                                 │
+│ Max running tasks                  6                                                                   │
+│    Max running tasks — Maximum concurrent running process tasks in one session (children included).    │
+│    from env (PI_PRETTY_TASK_MAX_RUNNING_TASKS) · applies immediately                                   │
+│    env=6 · project=10 · agent=— · default=20                                                           │
+│    ⚠ PI_PRETTY_TASK_MAX_RUNNING_TASKS is set in process.env: project edits save but stay inactive.     │
+│ Adopt foreground commands          off                                                                 │
+│ Foreground detach timeout          120s                                                                │
+│                                                                                                        │
+│NOTIFICATIONS & RETENTION                                                                               │
+│ Terminal notification              off                                                                 │
+│ Retention                          14d                                                                 │
+│                                                                                                        │
+│SHELL                                                                                                   │
+│ Shell                              bash                                                                │
+│ Shell path                         auto (default)                                                      │
+│                                                                                                        │
+│SHORTCUTS                                                                                               │
+│ Panel shortcut                     Shift+↓                                                             │
+│ Release shortcut                   Ctrl+Shift+B                                                        │
+│                                                                                                        │
+│ type to search · ↑/↓ · Enter edit · alt+r reset · Tab tabs · ctrl+t target · Esc back                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ===== detach-card (15 rows) =====

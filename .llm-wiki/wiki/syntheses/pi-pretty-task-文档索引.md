@@ -2,7 +2,7 @@
 type: synthesis
 title: pi-pretty-task 文档索引
 created: 2026-11-13
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 
 # pi-pretty-task 文档索引
@@ -69,6 +69,7 @@ updated: 2026-12-10
 | [0044 组合根只接线：放人策略搬出 `index.ts`](../../docs/adr/0044-the-composition-root-only-wires.md) | 评审列出的候选四在实测后只剩一块真策略：`RELEASE_MESSAGE_TITLE`、`STEER_WAIT_MS`、`STEER_POLL_MS`、`LetGoOutcome`、`LetGoOptions`、`sendSteer`、`letOneGo`（原 `src/index.ts:156-305`），搬进 `src/entry/release.ts`，输入是 `ForegroundRunner`、`ProcessTasks` 与三个回调，不碰 `ExtensionAPI`。通知块、唤醒投递、状态行、retry 计数留在根里，因为它们已经是 `createTerminalNotifications`／`wakes.flush`／`publishStatus`／`iterations.recordAttempt` 的接线 |
 | [0045 阻塞等待有缺省上限，正在等的任务不重复唤醒](../../docs/adr/0045-a-blocking-run-has-a-default-bound.md) | `wait: true` 不写 `waitSeconds` 时原本无上限，注入文本又要求 `estimate + 60` 与四条前置条件；实测 4 天内 16 次「先起、隔一步再 `bg_wait`」，同期 `WAIT_AFTER_RUN_NUDGE` 出现 27 次仍不改。改为 `DEFAULT_HOLD_SECONDS = 120`（`parseHoldSeconds(undefined)` 返回 `120_000`），注入文本改成「结果就是下一步 → `wait: true`；还有别的活 → 不传 wait」两条分支；`ProcessTasks.finish` 在 `settleWaiters` 前记录 `awaited`，`onFinish` 据此跳过重复的 `task-finished` 通知 |
 | [0046 重载把运行时交给留下来的那份代码](../../docs/adr/0046-reload-hands-a-runtime-to-the-load-that-stays.md) | 旧实例只是作废、不是被杀：store 照写，盘上同一个 id 出现两个结局。交接槽放 `globalThis` 按会话分格，`session_start` 在读取磁盘前认领；只交进程侧，`rebind` 只换「结束以后通知谁」；`src/` 指纹不同就放手、按重启处理；失效实例的通知进槽，由认领方代发 |
+| [0047 设置页由一张 schema 表驱动：一行一项，输入即搜索](../../docs/adr/0047-the-settings-page-is-one-schema-table-and-typing-searches.md) | 文案、分组、循环行为原本散在四处，加一个键要改四处；五列表格在 100 列内只能放缩写。改为 `SETTING_SPECS` 一处说明全部（label/summary/control/values/group/platform），行 = 名称 + 生效值（来源用值的颜色表达、写在选中行说明里），样式照参考实现（药丸页签、整行搜索色带、说明紧贴选中行），页签是 `All` + 每组一页 + `Templates`，可打印字符一律进搜索；因此 `t`→`ctrl+t`、`d`→`alt+r`、`s`→`Esc`、`Space` 不再切换（ADR-0029 修订 2026-12-11） |
 
 ## 工具链与代码风格
 
