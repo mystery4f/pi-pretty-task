@@ -183,10 +183,8 @@ describe("LoopTasks", () => {
       taskId: running?.taskId ?? "",
       fire: 1,
       status: "failed",
-      exitCode: 2,
       outputPath: `${task.directory.path}/m1.log`,
-      outputBytes: 0,
-      durationMs: 5,
+      ending: { exitCode: 2, outputBytes: 0, durationMs: 5 },
     });
     const drifted = await task.loops.get(task.scope, id);
     expect(drifted?.task.nextFireAt).toBe(task.now + 14 * 60_000);
@@ -221,10 +219,8 @@ describe("LoopTasks", () => {
       taskId: running?.taskId ?? "",
       fire: 1,
       status: "failed",
-      exitCode: 1,
       outputPath: `${task.directory.path}/signal.log`,
-      outputBytes: 12,
-      durationMs: 8,
+      ending: { exitCode: 1, outputBytes: 12, durationMs: 8 },
     });
     expect(completed?.raised).toBe(true);
 
@@ -258,10 +254,8 @@ describe("LoopTasks", () => {
       taskId: task.started.at(-1)?.taskId ?? "",
       fire: -1,
       status: "failed",
-      exitCode: 3,
       outputPath: `${task.directory.path}/manual.log`,
-      outputBytes: 4,
-      durationMs: 3,
+      ending: { exitCode: 3, outputBytes: 4, durationMs: 3 },
     });
     const after = await task.loops.get(task.scope, id);
     if (after?.task.kind !== "cmd-loop") throw new Error("expected a command loop");

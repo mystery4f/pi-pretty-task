@@ -20,11 +20,12 @@ import {
   type ExtensionUIContext,
 } from "@earendil-works/pi-coding-agent";
 import { readSettings, type Settings, writeSettingsFile } from "./config/settings.js";
+import { dispatchEnding } from "./entry/endings.js";
 import { Handover, type HandoverSlot, type ParkedRuntime } from "./entry/handover.js";
 import { letOneGo, RELEASE_MESSAGE_TITLE, releaseAnswer, sendSteer } from "./entry/release.js";
 import { sourceFingerprint } from "./entry/source-fingerprint.js";
 import { attachUsageSection } from "./prompt/usage-spec.js";
-import { publishLoopFired, publishTaskFinished } from "./tasks/base/events.js";
+import { publishLoopFired } from "./tasks/base/events.js";
 import { fireLabel } from "./tasks/base/format.js";
 import { pruneSessions } from "./tasks/base/retention.js";
 import { sessionTaskDirectory, type TaskScope } from "./tasks/base/runtime-state.js";
@@ -46,8 +47,6 @@ import {
   detachedCardRenderer,
   LOOP_SIGNAL_CUSTOM_TYPE,
   type NoticeSender,
-  notifyLoopSignal,
-  notifyTaskFinished,
   renderLoopSignal,
   renderTaskFinished,
   TASK_DETACHED_ENTRY_TYPE,
@@ -274,13 +273,6 @@ export function createExtension(
     pi.sendMessage({ ...notice, display: true }, { deliverAs: "steer", triggerTurn: true });
   };
 
-  /** A notice that could not be delivered is a stderr line, never an ended pi. */
-  const reportNoticeFailure = (error: unknown): void => {
-    reportProblem(
-      `session notice failed: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  };
-
   /**
    * The shared bus, guarded by the same fact: `pi.events.emit` from an invalidated
    * instance throws, and a task's ending is exactly the announcement that lands
@@ -405,32 +397,22 @@ export function createExtension(
    * the handover speaks through the load that is going to stay (ADR-0046).
    */
   const onFinish = (view: ProcessTaskView, awaited: boolean): void => {
-    // Published first, and only here: the store awaited the write before
-    // calling this, so a listener reading the record finds the ending (issue
-    // #23). A fire's child task is a task too, and ends the same way.
-    publishTaskFinished(events, view);
-    if (view.task.parentId === undefined) {
-      // A blocking call's own answer already carries the ending: waking the model
-      // again would repeat what it just read (ADR-0027).
-      if (!awaited) void notifyTaskFinished(sendNotice, view).catch(reportNoticeFailure);
-    } else if (view.task.fire === undefined) {
-      // A chain's step ended: the queue reads the step's own record and starts the
-      // next one, or fails the chain and skips what was left (ADR-0013). The step
-      // itself stays silent; the chain speaks for it when the queue ends.
-      void chainTasks.advance(view).catch((error: unknown) => {
-        process.stderr.write(`pi-pretty-task: chain advance failed: ${String(error)}\n`);
-      });
-    } else {
-      // A fire ended: its outcome lands on the owning loop, and only a failed
-      // fire may speak (ADR-0014) — a healthy fire adds nothing to the transcript.
-      void finishFire(view).catch((error: unknown) => {
-        process.stderr.write(`pi-pretty-task: fire record failed: ${String(error)}\n`);
-      });
-    }
-    // The terminal is told about every ending, fire or not: it is not a transcript.
-    terminal.finished(view.task.name, view.task.status);
-    // A finished task changes the count, so the line is refreshed with it.
-    publishStatusLine();
+    // Every rule about what an ending means lives in `src/entry/endings.ts`; this
+    // root only says which handles it is decided against (ticket #72).
+    dispatchEnding(
+      {
+        events,
+        chains: chainTasks,
+        loops,
+        notice: sendNotice,
+        terminal,
+        statusLine: publishStatusLine,
+        report: reportProblem,
+        now,
+      },
+      view,
+      awaited,
+    );
   };
   const processTasks = new ProcessTasks({
     sessions,
@@ -487,49 +469,6 @@ export function createExtension(
       publishStatusLine();
     },
   });
-  /**
-   * Close one fire on its loop. The child record is the truth for exit code,
-   * duration and bytes; the loop keeps the history row and the failure backoff.
-   */
-  async function finishFire(view: ProcessTaskView): Promise<void> {
-    const { parentId, fire } = view.task;
-    if (parentId === undefined || fire === undefined) return;
-    const completed = await loops.completeFire({
-      parentId,
-      taskId: view.task.id,
-      fire,
-      status: view.task.status,
-      exitCode: view.task.exitCode,
-      outputPath: view.task.outputPath,
-      outputBytes: view.task.outputBytes,
-      durationMs: view.elapsedMs,
-      killReason: view.task.killReason,
-      error: view.task.error,
-      endedAt: view.task.endedAt,
-    });
-    if (completed === undefined) return;
-    if (completed.signalled) {
-      // A signal is the check speaking, not the loop breaking: it wakes once per
-      // raised condition, its schedule is untouched, and a repeat stays silent
-      // (ADR-0018). No failure vocabulary, so it never borrows the finish notice.
-      if (!completed.raised) return;
-      await notifyLoopSignal(sendNotice, {
-        id: completed.loop.id,
-        name: completed.loop.name,
-        command: completed.loop.command,
-        fire: completed.fire.fire,
-        exitCode: completed.fire.exitCode,
-        durationMs: completed.fire.durationMs ?? view.elapsedMs,
-        endedAt: completed.fire.endedAt ?? now(),
-        outputPath: view.task.outputPath,
-      }).catch(reportNoticeFailure);
-      return;
-    }
-    if (!completed.failed) return;
-    if (completed.loop.wakeOnFailure === false) return;
-    // The child is already named `loop #N`, which is the alias the notice shows.
-    await notifyTaskFinished(sendNotice, view).catch(reportNoticeFailure);
-  }
   for (const tool of processTaskTools(processTasks, chainTasks, resolveTemplates, {
     // The same minute the front is closed for: a `wait: true` call holds the turn
     // open exactly the way a foreground command and `pretty_task_bg_wait` do (ADR-0026).

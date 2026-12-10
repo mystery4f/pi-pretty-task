@@ -22,6 +22,7 @@ import { endRecord } from "../base/lifecycle.js";
 import { loopPromptPath, sessionTaskDirectory, type TaskScope } from "../base/runtime-state.js";
 import type {
   CmdLoopTask,
+  FireEnding,
   FireOutcome,
   FireRecord,
   KillReason,
@@ -100,6 +101,12 @@ export interface CommandFire {
   readonly scope: TaskScope;
 }
 
+/** The ending a process report always carries: both numbers, and the rest when it has them. */
+export type ReportedEnding = FireEnding & {
+  readonly durationMs: number;
+  readonly outputBytes: number;
+};
+
 /** What the process runner reports back when a fire's child ends. */
 export interface FireResult {
   /** The loop that owns the child. */
@@ -107,14 +114,11 @@ export interface FireResult {
   readonly taskId: string;
   readonly fire: number;
   readonly status: TaskStatus;
-  readonly exitCode?: number | null;
+  /** What the child reported, in the shape the history keeps (ticket #74). */
+  readonly ending: ReportedEnding;
+  /** Where the child wrote its output; a signal's report is read from here. */
   readonly outputPath: string;
-  readonly outputBytes: number;
-  readonly durationMs: number;
   readonly killReason?: KillReason;
-  readonly error?: string;
-  /** When the child ended; defaults to now. */
-  readonly endedAt?: number;
 }
 
 /** A fire that just got its outcome, for the caller that reports failures. */
@@ -1030,18 +1034,19 @@ export class LoopTasks {
       if (fire === undefined) return undefined;
 
       const at = this.now();
+      const { ending } = result;
       fire.outcome = this.fireOutcome(loop, result);
-      if (result.exitCode !== undefined && result.exitCode !== null) {
-        fire.exitCode = result.exitCode;
-      }
-      fire.endedAt = result.endedAt ?? at;
-      fire.durationMs = Math.max(0, result.durationMs);
-      fire.outputBytes = result.outputBytes;
-      if (result.error !== undefined) fire.error = result.error;
-
-      loop.lastExitCode = result.exitCode ?? null;
+      Object.assign(
+        fire,
+        definedFireEnding({
+          ...ending,
+          endedAt: ending.endedAt ?? at,
+          durationMs: Math.max(0, ending.durationMs),
+        }),
+      );
+      loop.lastExitCode = ending.exitCode ?? null;
       loop.lastOutputPath = result.outputPath;
-      loop.lastOutputBytes = result.outputBytes;
+      loop.lastOutputBytes = ending.outputBytes;
       loop.updatedAt = at;
 
       // A signal wakes once per raised condition, so the latch turns repeat
@@ -1346,9 +1351,9 @@ export class LoopTasks {
   private isSignal(loop: CmdLoopTask, result: FireResult): boolean {
     if (result.status === "completed" || result.killReason === "user") return false;
     const codes = loop.notifyExitCodes;
-    if (codes === undefined || result.exitCode === undefined) return false;
-    if (result.exitCode === null) return false;
-    return codes.includes(result.exitCode);
+    if (codes === undefined || result.ending.exitCode === undefined) return false;
+    if (result.ending.exitCode === null) return false;
+    return codes.includes(result.ending.exitCode);
   }
 
   /**
@@ -1436,4 +1441,15 @@ export class LoopTasks {
     if (task.kind === "prompt-loop") view.promptFile = loopPromptPath(directory, task.id);
     return view;
   }
+}
+
+/**
+ * The ending fields that are present. An absent one leaves the record as it was: a
+ * child that reported no exit code (a skip, a start that never returned) must not
+ * write `undefined` over a value already on disk.
+ */
+function definedFireEnding(ending: FireEnding): FireEnding {
+  return Object.fromEntries(
+    Object.entries(ending).filter(([, value]) => value !== undefined),
+  ) as FireEnding;
 }

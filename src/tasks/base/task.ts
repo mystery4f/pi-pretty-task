@@ -142,8 +142,27 @@ export type FireOutcome =
   | "skipped"
   | "interrupted";
 
+/**
+ * The fields an ended fire adds to its history row: what the child reported, in the
+ * one shape both sides use. A new field is stated here, supplied once in the ending
+ * dispatch's mapping, and read off the record — never copied from shape to shape
+ * (ticket #74).
+ */
+export interface FireEnding {
+  /** Epoch milliseconds the child process ended; absent while it runs or was skipped. */
+  endedAt?: number;
+  /** Process exit code; null when a signal ended the child. */
+  exitCode?: number | null;
+  /** Milliseconds from start to end of the child process. */
+  durationMs?: number;
+  /** Bytes the child wrote to its output file. */
+  outputBytes?: number;
+  /** Why the fire failed to start, when the process never ran. */
+  error?: string;
+}
+
 /** How one fire of a cmd loop ended, as the loop's history keeps it. */
-export interface FireRecord {
+export interface FireRecord extends FireEnding {
   /**
    * One-based fire number of the schedule, the same number the child process
    * carries. A fire started by hand is numbered from the negative side (`-1` is
@@ -155,19 +174,9 @@ export interface FireRecord {
   readonly at: number;
   /** Epoch milliseconds the child process started; absent for a skipped fire. */
   startedAt?: number;
-  /** Epoch milliseconds the child process ended; absent while it runs or was skipped. */
-  endedAt?: number;
   outcome: FireOutcome;
-  /** Process exit code; null when a signal ended the child. */
-  exitCode?: number | null;
-  /** Milliseconds from start to end of the child process. */
-  durationMs?: number;
-  /** Bytes the child wrote to its output file. */
-  outputBytes?: number;
   /** The child process task id; absent for a skipped fire and before a start returns. */
   taskId?: string;
-  /** Why the fire failed to start, when the process never ran. */
-  error?: string;
 }
 
 /**
