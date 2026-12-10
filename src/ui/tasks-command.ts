@@ -36,6 +36,7 @@ import {
   type PanelTaskView,
   TasksPanel,
 } from "./panel/tasks-panel.js";
+import { readScopeTasks } from "./scope-tasks.js";
 
 /**
  * The panel's door has two forms, and they are different kinds of thing:
@@ -174,15 +175,11 @@ export function panelSourceFor(
     async list() {
       // Children are listed too: the header counts them even when no page shows them
       // as a row, and a chain's detail resolves its steps by id (ADR-0014).
-      const [records, scheduled, queues] = await Promise.all([
-        processes.listAll(scope),
-        loops.list(scope),
-        chains.list(scope),
-      ]);
+      const read = await readScopeTasks({ processes, loops, chains }, scope);
       return [
-        ...records.map((view) => processRow(view)),
-        ...scheduled.map((view) => loopRow(view)),
-        ...queues.map((view) => chainRow(view)),
+        ...read.processes.map((view) => processRow(view)),
+        ...read.loops.map((view) => loopRow(view)),
+        ...read.chains.map((view) => chainRow(view)),
       ];
     },
     async others() {
@@ -199,17 +196,13 @@ export function panelSourceFor(
         if (sessionTaskDirectory(scope.cwd, entry.name) === mine) continue;
         try {
           const other: TaskScope = { cwd: scope.cwd, sessionId: entry.name };
-          const [records, scheduled, queues] = await Promise.all([
-            processes.listAll(other),
-            loops.list(other),
-            chains.list(other),
-          ]);
+          const read = await readScopeTasks({ processes, loops, chains }, other);
           // The session is part of the row from the start, never a tag spread on
           // afterwards: a borrowed record is read-only, and its row says whose it is.
           rows.push(
-            ...records.map((view) => processRow(view, entry.name)),
-            ...scheduled.map((view) => loopRow(view, entry.name)),
-            ...queues.map((view) => chainRow(view, entry.name)),
+            ...read.processes.map((view) => processRow(view, entry.name)),
+            ...read.loops.map((view) => loopRow(view, entry.name)),
+            ...read.chains.map((view) => chainRow(view, entry.name)),
           );
         } catch {
           // One unreadable session is not a reason to hide the rest.
@@ -366,15 +359,11 @@ export async function publishStatus(
   try {
     // Every record is counted, children included (ADR-0014): a fire that fails every
     // ten seconds has to show up in the line even though no page gives it a row.
-    const [records, scheduled, queues] = await Promise.all([
-      processes.listAll(scope),
-      loops.list(scope),
-      chains.list(scope),
-    ]);
+    const read = await readScopeTasks({ processes, loops, chains }, scope);
     const tasks = [
-      ...records.map((view) => view.task),
-      ...scheduled.map((view) => view.task),
-      ...queues.map((view) => view.task),
+      ...read.processes.map((view) => view.task),
+      ...read.loops.map((view) => view.task),
+      ...read.chains.map((view) => view.task),
     ];
     const hint = tasksHint(shortcuts);
     ui.setWidget(SUMMARY_KEY, tasks.length === 0 ? undefined : [statusLineText(tasks, hint)]);
