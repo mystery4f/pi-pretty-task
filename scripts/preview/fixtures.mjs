@@ -383,5 +383,5 @@ export const source = {
   },
   stop: async () => undefined,
   /** What pi is still waiting on: not a row, only the hint above the keys. */
-  foreground: () => inFront,
+  waiting: () => ({ foreground: inFront, blocked: 0, wait: 0 }),
 };
