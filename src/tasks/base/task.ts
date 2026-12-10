@@ -122,6 +122,14 @@ export interface ProcessTask extends TaskBase {
     readonly trigger: "shortcut" | "timeout" | "shutdown";
     readonly heldSeconds: number;
   };
+  /**
+   * Present exactly when the caller asked this task not to cross a reload
+   * (ticket #70). Absent means the default, `handover`: the load that stays may
+   * take the running process over (ADR-0046). `detach` means the tree is killed
+   * at the reload and the record ends there, so a one-shot that mutates the world
+   * never continues under a session it did not start in.
+   */
+  readonly onReload?: "detach";
 }
 
 /**

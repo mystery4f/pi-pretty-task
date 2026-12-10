@@ -97,6 +97,7 @@ describe("the registered tool names", () => {
 const DECLARED_DEFAULTS: ReadonlyArray<readonly [string, string, unknown]> = [
   ["pretty_task_bg_run", "shell", "default"],
   ["pretty_task_bg_run", "wait", false],
+  ["pretty_task_bg_run", "onReload", "handover"],
   ["pretty_task_bg_logs", "lines", DEFAULT_LOG_LINES],
   ["pretty_task_bg_logs", "timeoutSeconds", DEFAULT_FOLLOW_SECONDS],
   ["pretty_task_bg_wait", "mode", "all"],

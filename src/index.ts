@@ -764,6 +764,11 @@ export function createExtension(
     // running records as after a restart — visibly `interrupted` (ADR-0007).
     const released = await foreground.releaseAll();
     if (event.reason === "reload") {
+      // A task that asked not to cross a reload ends here, on both branches and
+      // before anything is parked: the arriving load never sees it running, so it
+      // never claims it, and the tree does not outlive the session it started in
+      // (#70).
+      await processTasks.endForReload();
       if (released) {
         // The stores are handed over, not let go of: the same code comes back for
         // them and keeps supervising the processes it started. Code that does not

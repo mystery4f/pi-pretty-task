@@ -30,6 +30,7 @@ Requires pi and Node >= 22.19. A local checkout works too: `pi install ./path/to
 | Stop it *and* its children, not just the parent pid | `pretty_task_bg_kill` |
 | Run something after another job succeeds, instead of now | `pretty_task_bg_run` with `after` |
 | Get a command's exit code and output tail in one call, without a second round trip | `pretty_task_bg_run` with `wait: true` |
+| Keep a one-shot from surviving a `/reload` | `pretty_task_bg_run` with `onReload: "detach"` |
 | Wake the agent on a schedule — interval or cron | `pretty_task_loop_create` |
 | Fire that wake once more, now, without moving the schedule | `pretty_task_loop_fire` |
 | Find out what that wake-up actually did | `pretty_task_loop_list` with an id |
@@ -112,6 +113,7 @@ A fourth card, `task-detached`, is a session entry rather than a message: it rec
 ```text
 pretty_task_bg_run    command: "npm run build", name: "build"
 pretty_task_bg_run    command: "npm test", wait: true, waitSeconds: 240
+pretty_task_bg_run    command: "node repair.js", onReload: "detach"
 pretty_task_bg_status id: "bg-4xq81"
 pretty_task_bg_logs   id: "bg-4xq81", follow: true
 pretty_task_bg_grep   id: "bg-4xq81", pattern: "error"
@@ -148,6 +150,8 @@ The key also works with the takeover off: the other waiting kinds are a [blockin
 ## A reload keeps them running
 `/reload` throws the extension away and builds it again; a background task is not part of that. The load that leaves hands its running tasks to the load that arrives, so a build started before a reload is still `running` after it, a queued step still starts, and the ending is announced once — by the code that stayed. A notice that could not be sent before the swap goes out from the new load. Only the code that built a runtime takes it over: when the extension's own files changed in between, the old runtime is let go instead, and the arriving load treats what it finds the way a restart does. [ADR-0046](docs/adr/0046-reload-hands-a-runtime-to-the-load-that-stays.md) has the mechanism.
 
+A command that must not survive a reload says so: `onReload: "detach"` ends it at the reload — the process tree is killed and the record is `killed` with `killReason: "shutdown"` and an error naming the reload — so a one-shot that rewrites files or hits a production endpoint never finishes under a session it did not start in. The default, `onReload: "handover"`, is the behaviour above.
+
 ## Waiting inside the call
 
 `pretty_task_bg_run` normally answers as soon as the process is running. With `wait: true` it stays open instead and answers when the command ends: the status, exit code and kill reason, then the last 200 lines of its output. Either way it is the same task — recorded, listed in the panel, counted against `maxRunningTasks` from the first millisecond — so nothing here waits for a record to appear first.
@@ -180,7 +184,7 @@ Two skills ship with the package and are offered by name: `pretty-task-unattende
 
 | Tool | What it answers |
 |---|---|
-| `pretty_task_bg_run` | Start a command, with `wait: true` to answer only when it ends; also starts a chain step with `after`, or a named template with `template` |
+| `pretty_task_bg_run` | Start a command, with `wait: true` to answer only when it ends; also starts a chain step with `after`, or a named template with `template`; `onReload: "detach"` ends it at a reload instead of handing it over |
 | `pretty_task_bg_status` | Status, elapsed time, working directory, kill reason |
 | `pretty_task_bg_logs` | The output tail, or `follow` for only what arrived since the last read |
 | `pretty_task_bg_grep` | Matching lines of the whole output file |

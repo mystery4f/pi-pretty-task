@@ -16,6 +16,13 @@
 - 重载后任务照跑、链照推进；同一件事只有一个结局，通知由留下来的那份发一次。
 - 代码变了就放手，被接管的记录按重启修复标成 `interrupted`——这是设计内行为，不是故障。
 - **有界等待**：2026-12-10 有一次 `session_shutdown` 里 `foreground.releaseAll()` 没有返回（后续三次重载都是 0 条前台命令、瞬时通过），未复现。修法不是继续等：`releaseAll` 现在最多等 5 秒，超时返回 `false`，关机路径不 park，改为 `handover.letGo` 让旧 store 停手；新实例把仍在 `running` 的记录按重启修复标成 `interrupted`（ADR-0007），所以「这次重载没有交接」在盘上是看得见的（[#76](https://github.com/mystery4f/pi-pretty-task/issues/76)）。
+## 增补：任务可以拒绝交接（[#70](https://github.com/mystery4f/pi-pretty-task/issues/70)，2026-12-10）
+上面写的是默认值，不是唯一值。会改动外部世界的命令（重写文件、打生产接口）不该在一份它没启动过的代码下跑完，所以 `pretty_task_bg_run` 收一个 `onReload`：
+- `handover`（默认，不写进记录）就是本文描述的全部行为。
+- `detach`：关机路径在 park 之前先调 `ProcessTasks.endForReload()`，走普通停止路径（`killReason: "shutdown"`）杀掉进程树，再把 `error` 写成点名 reload 的一句话。新载看到的是已结束的记录，不会认领、不会补发通知。
+- 停止失败（树没死）时记录同样写明，任务仍会被交接——这是停止的失败，不是开关的失败。
+- 链步骤继承排队它的那次调用的值；没有链级开关。`restart` 不受影响：重启修复照旧把在跑记录标成 `interrupted`。
+
 ## 相关
 - [ADR-0010](0010-task-recency-is-persisted.md)：`endedAt` 与 `updatedAt` 同一时刻
 - [ADR-0020](0020-foreground-command-detaches-to-a-task.md)：前台命令在关机时先落成任务

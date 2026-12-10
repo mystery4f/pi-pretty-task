@@ -37,6 +37,23 @@ import { WaitGate } from "./wait-gate.js";
 
 export type { TaskScope };
 
+/**
+ * What a reload does with a running task (ticket #70): `handover` is the default and
+ * what ADR-0046 already does — the load that arrives may take the process over;
+ * `detach` ends it at the reload, tree killed, and the record says so.
+ */
+export const ON_RELOAD_VALUES = ["handover", "detach"] as const;
+export type OnReload = (typeof ON_RELOAD_VALUES)[number];
+/** The value the code picks when a call leaves `onReload` out. */
+export const DEFAULT_ON_RELOAD: OnReload = "handover";
+
+/**
+ * What a detached-at-reload record carries as its error: the task did not fail and
+ * was not killed by the user, so neither word alone would explain the ending.
+ */
+export const RELOAD_DETACHED_ERROR =
+  "ended at reload: the task asked not to survive one (onReload: detach)";
+
 export interface StartProcessTaskInput extends TaskScope {
   command: string;
   name?: string;
@@ -65,6 +82,12 @@ export interface StartProcessTaskInput extends TaskScope {
   parentId?: string;
   /** One-based fire number of the owning loop; always given with `parentId`. */
   fire?: number;
+  /**
+   * What a reload does with this task: the default `handover` may carry it across
+   * (ADR-0046), `detach` ends it at the reload and kills the tree (ticket #70).
+   * Only `detach` is kept on the record; absent means handover.
+   */
+  onReload?: OnReload;
 }
 /** An id and an output file held for a command that runs in the foreground (ADR-0020). */
 export interface ForegroundReservation {
@@ -711,6 +734,7 @@ export class ProcessTasks {
       outputBytes: 0,
       ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
       ...(input.fire !== undefined ? { fire: input.fire } : {}),
+      ...(input.onReload === "detach" ? { onReload: "detach" as const } : {}),
       ...(reservation?.origin !== undefined ? { origin: reservation.origin } : {}),
       ...(reservation?.detached !== undefined ? { detached: reservation.detached } : {}),
     };
@@ -1204,6 +1228,31 @@ export class ProcessTasks {
       }
     }
     return results;
+  }
+
+  /**
+   * End every running task that asked not to cross a reload (ticket #70), before
+   * the runtime is parked. The stop goes through the ordinary path with the
+   * `shutdown` reason, so the record ends `killed` naming that reason; the reload
+   * sentence is written after it, because the stop clears `error` when a kill
+   * lands. A tree that survived the stop keeps running and says so — it will still
+   * be handed over, and the next load finds the note on the record.
+   */
+  async endForReload(): Promise<void> {
+    // pi-lens-ignore: no-single-promise-in-promise-methods -- a Map's values spread to one promise per session, not a single promise
+    const sessions = await Promise.all([...this.sessions.values()]);
+    for (const session of sessions) {
+      for (const task of [...session.tasks.values()]) {
+        if (task.kind !== "process" || task.onReload !== "detach") continue;
+        if (task.status !== "running" || !session.running.has(task.id)) continue;
+        const result = await this.stopRecord(session, task, { reason: "shutdown" });
+        task.error =
+          result.outcome === "tree-survived"
+            ? `${RELOAD_DETACHED_ERROR}; the tree survived the stop and still runs`
+            : RELOAD_DETACHED_ERROR;
+        await this.persist(session);
+      }
+    }
   }
 
   private async stopRecord(

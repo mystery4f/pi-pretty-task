@@ -54,6 +54,7 @@ import type {
   WaitTaskResult,
   WaitTasksMode,
 } from "./process-tasks.js";
+import { DEFAULT_ON_RELOAD, ON_RELOAD_VALUES } from "./process-tasks.js";
 import type { CommandTemplate } from "./templates.js";
 
 /** The nudge a matching `bg_wait` ends with: one line, so it cannot be read as general advice. */
@@ -76,7 +77,7 @@ function runParameterShape(release: ShortcutKey) {
     command: Type.Optional(
       Type.String({
         description:
-          "Shell command to run in the background. Omit it to use the command from `template`; a `command` here wins. It runs in the configured shell unless `shell` names another, so write it in that dialect. Output is stored as raw bytes.",
+          "Shell command to run in the background. Omit it to use the command from `template`; a `command` here wins. It runs in the configured shell unless `shell` names another. Output is stored as raw bytes.",
       }),
     ),
     template: Type.Optional(
@@ -87,7 +88,7 @@ function runParameterShape(release: ShortcutKey) {
     name: Type.Optional(
       Type.String({
         description:
-          "Short purpose of the task, not its command: why it runs, in a few words the panel can show. Example: `为 CI 生成 changelog`. Without it the task falls back to a label derived from the command.",
+          "Short purpose of the task, not its command: why it runs, in a few words the panel can show. Example: `为 CI 生成 changelog`. Absent, a label comes from the command.",
       }),
     ),
     timeoutSeconds: Type.Optional(
@@ -102,38 +103,48 @@ function runParameterShape(release: ShortcutKey) {
         {
           default: "default",
           description:
-            "Shell for this call: `default` follows the configured shell, the others name one. Windows has `cmd` and `bash`, POSIX has `bash` and `sh`; anything else is rejected. Syntax is not translated: in cmd `&` runs the next command in turn, in bash it backgrounds the left side.",
+            "Shell for this call: `default` follows the configured shell, the others name one. Windows has `cmd` and `bash`, POSIX has `bash` and `sh`; anything else is rejected. Syntax is not translated: `&` sequences in cmd, backgrounds in bash.",
         },
       ),
     ),
     cwd: Type.Optional(
       Type.String({
         description:
-          "Directory the command runs in. A relative path resolves against the session's working directory; the resolved absolute path is kept in the task record. The directory must already exist.",
+          "Directory the command runs in. A relative path resolves against the session's directory; the record keeps the absolute path. The directory must already exist.",
       }),
     ),
     env: Type.Optional(
       Type.Record(Type.String(), Type.String(), {
         description:
-          "Environment variables for this command only, merged over the extension's environment for the child. An empty string blanks a variable. Neither names nor values reach the task record or any tool's output.",
+          "Environment variables for this command only, merged over the extension's environment. An empty string blanks a variable. Neither names nor values reach the record or any output.",
       }),
     ),
     after: Type.Optional(
       Type.String({
         description:
-          "Queue this command behind a task instead of starting it now. Pass a task id to put it behind that task, or a chain id (`ch-…`) to add it to that queue, even while it runs. The step is recorded as `waiting` and starts only after the step ahead ended with exit 0; a step that fails leaves the ones behind it `skipped`. Only process tasks and chains can be queued behind.",
+          "Queue this command behind a task or chain instead of starting it now: a task id puts it behind that task, a chain id (`ch-…`) adds it to that queue, even while it runs. The step is recorded `waiting` and starts when the step ahead ends with exit 0; a step that fails leaves the ones behind `skipped`.",
       }),
     ),
     wait: Type.Optional(
       Type.Boolean({
         default: false,
-        description: `Keep this call open until the command ends or \`waitSeconds\` runs out, then answer with its output tail, exit code and kill reason instead of a task id. One answer at the end; nothing streams, and the panel shows the same output. Esc ends the wait and leaves the task running; \`${release.keyId}\` moves it to the background, with no exit code. Cannot be combined with \`after\`. Refused for a minute after a detach.`,
+        description: `Keep this call open until the command ends or \`waitSeconds\` runs out, then answer with its output tail, exit code and kill reason instead of a task id. One answer at the end; nothing streams. Esc ends the wait and leaves the task running; \`${release.keyId}\` moves it to the background, with no exit code. Cannot be combined with \`after\`. Refused for a minute after a detach.`,
       }),
     ),
     waitSeconds: Type.Optional(
       Type.Number({
-        description: `How long this call may wait, in seconds (1–600), with \`wait: true\`. Absent means 120 seconds: the call then answers with how far it got, and the task keeps running. Reaching the deadline ends only the wait, unlike \`timeoutSeconds\`, which stops it. Refused without \`wait: true\`.`,
+        description: `How long this call may wait (1–600 s) with \`wait: true\`. Absent means 120 seconds: the call then answers with how far it got, and the task keeps running. The deadline ends only the wait; \`timeoutSeconds\` stops the task. Refused without \`wait: true\`.`,
       }),
+    ),
+    // The values are generated from the code's own list, never typed twice.
+    onReload: Type.Optional(
+      Type.Union(
+        ON_RELOAD_VALUES.map((value) => Type.Literal(value)),
+        {
+          default: DEFAULT_ON_RELOAD,
+          description: `\`/reload\`: \`handover\` lets the arriving load take the running process over; \`detach\` kills the tree at the reload and ends the record there, naming the reload.`,
+        },
+      ),
     ),
   });
 }
@@ -435,7 +446,7 @@ function chainReport(view: ChainTaskView, steps: readonly (ProcessTaskView | und
   };
 }
 const RELOAD_NOTE =
-  "The names above are captured at load; every call re-reads the files, so a template added or changed since applies without /reload.";
+  "Names are captured at load; every call re-reads the files, so a template added or changed since applies without /reload.";
 /**
  * The one line the model picks this tool with, and nothing else: the template
  * names are a value of `template` and live in that parameter's description, and
@@ -784,6 +795,9 @@ export function processTaskTools(
             ...(params.shell === undefined ? {} : { shell: params.shell }),
             ...(workingDirectory === undefined ? {} : { workingDirectory }),
             ...(params.env === undefined ? {} : { env: params.env }),
+            ...(params.onReload === undefined || params.onReload === DEFAULT_ON_RELOAD
+              ? {}
+              : { onReload: params.onReload }),
           });
         } catch (error) {
           // A task of another kind, a chain that already ended, or an unknown id:
@@ -827,6 +841,9 @@ export function processTaskTools(
           ...(params.shell === undefined ? {} : { shell: params.shell }),
           ...(workingDirectory === undefined ? {} : { workingDirectory }),
           ...(params.env === undefined ? {} : { env: params.env }),
+          ...(params.onReload === undefined || params.onReload === DEFAULT_ON_RELOAD
+            ? {}
+            : { onReload: params.onReload }),
         });
       } catch (error) {
         // A shell this call cannot have, a shell that is not installed, or a

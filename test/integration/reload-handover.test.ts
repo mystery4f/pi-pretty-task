@@ -17,7 +17,7 @@ import { sessionTaskDirectory, taskRecordPath } from "../../src/tasks/base/runti
 import type { Task } from "../../src/tasks/base/task.js";
 import { TASK_FINISHED_CUSTOM_TYPE } from "../../src/ui/notification.js";
 import { createHarness, type Turn } from "../support/extension-harness.js";
-import { killTree, makeTempDir, waitFor, writeScript } from "../support/processes.js";
+import { isAlive, killTree, makeTempDir, waitFor, writeScript } from "../support/processes.js";
 
 const cleanup: Array<() => Promise<void>> = [];
 const spawned: number[] = [];
@@ -33,9 +33,14 @@ interface Details {
   readonly pid?: number;
 }
 
-async function onDisk(turn: Turn, id: string): Promise<Task | undefined> {
+async function onDisk(
+  turn: Turn,
+  id: string,
+): Promise<(Task & { killReason?: string }) | undefined> {
   const path = taskRecordPath(sessionTaskDirectory(turn.cwd, turn.sessionId));
-  const document = JSON.parse(await readFile(path, "utf8")) as { tasks: Task[] };
+  const document = JSON.parse(await readFile(path, "utf8")) as {
+    tasks: Array<Task & { killReason?: string }>;
+  };
   return document.tasks.find((record) => record.id === id);
 }
 
@@ -95,5 +100,49 @@ describe("a command running across a reload", () => {
     // nothing awaits a notice.
     expect(first.messages).toEqual([]);
     expect(first.problems).toEqual([]);
+  });
+
+  it("ends a task that asked not to cross, and the next load never claims it", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const command = await writeScript(dir.path, "endless.js", `setInterval(() => {}, 1000);\n`);
+    const turn: Turn = { cwd: dir.path, sessionId: "session-reload-detach" };
+    const slot: HandoverSlot<TaskRuntime> = new Map();
+    const handover: TaskHandoverOptions = { fingerprint: "code-a", slot };
+
+    const first = createHarness(turn, { handover });
+    await first.startSession(turn);
+    const started = await first.call("pretty_task_bg_run", {
+      name: "mutates the world",
+      command,
+      onReload: "detach",
+    });
+    const details = started.details as Details;
+    if (details.pid !== undefined) spawned.push(details.pid);
+
+    await first.shutdownSession(turn);
+
+    // The record ends at the reload itself, naming the reload, and the tree is gone
+    // before anything is parked.
+    const record = await onDisk(turn, details.id);
+    expect(record?.status).toBe("killed");
+    expect(record?.killReason).toBe("shutdown");
+    expect(record?.error).toContain("reload");
+    if (details.pid !== undefined) {
+      const pid = details.pid;
+      await waitFor("the tree to be gone", () => !isAlive(pid));
+    }
+
+    const second = createHarness(turn, { handover });
+    await second.startSession(turn);
+
+    // The arriving load reads the ending, not a task to supervise: no claim, no
+    // notice, no repair writing over the record.
+    expect((await second.call("pretty_task_bg_status", { id: details.id })).details).toMatchObject({
+      id: details.id,
+      status: "killed",
+    });
+    expect(second.messages).toEqual([]);
+    expect(second.problems).toEqual([]);
   });
 });
