@@ -111,3 +111,7 @@ _Avoid_: config, preferences, options, flags
 **Kind module**:
 一种 Task kind 在自己的文件里回答自己的问题。记录面是 `TaskKindRecord`：`decode` 从文件里读出一条记录，`repair` 收拾重启留下的「还在跑」，链另有 `settle` 一次看全表——它的结束取决于它持有的步骤。页面面是 `TaskKindPage`：行的词、详情页、详情里的输入。两张表都是 `Record<TaskKind, …>`，所以多一种 kind 是编译错误，而不是一份逐处的清单；一种 kind 的知识只许住在它的两个模块里，别处一律问表（ADR-0041）。
 _Avoid_: per-kind switch, kind handler, strategy, kind adapter
+
+**Ending**:
+一条 Task 的结局：状态落成六个结束词之一（`completed`、`failed`、`killed`、`interrupted`、`stopped`、`skipped`），`endedAt` 与 `updatedAt` 写同一个时刻（ADR-0010），loop 的记录同时不再有下次触发。结局只成立一次，先写下的那次为准：晚到的退出、第二次终止、重启后跑了两遍的修复，都改不动一条已结束的记录。落哪个词、为什么，由各自的 kind 判——退出码、谁终止的、哪一格失败——结局只负责写下这个结论，原因由 kind 附上，所以四种 kind 的结局是同一种写法。撤回只有一种情形：已 `completed` 的链又被追加了一格，链回到 `running`，结局与原因一并清掉；`failed`、`killed`、`interrupted` 的链不撤回。Fire 与 Iteration 各有自己的结局用词，不属于 Ending。
+_Avoid_: final state, terminal status, completion, closure
