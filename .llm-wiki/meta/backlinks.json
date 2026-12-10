@@ -440,7 +440,8 @@
     "sources/SRC-2026-12-03-002"
   ],
   "concepts/重启安全-orphaned-迭代收尾": [
-    "sources/SRC-2026-12-03-003"
+    "sources/SRC-2026-12-03-003",
+    "sources/detach-task-ending-notice-after-reload"
   ],
   "concepts/错过的槽位跳过": [
     "sources/SRC-2026-12-03-008"
@@ -1095,6 +1096,7 @@
   "sources/ci-red-on-rounded-wall-clock-in-message": [],
   "sources/css-inside-a-js-template-literal-has-no-syntax-check": [],
   "sources/delete-remote-branch-via-gh-api": [],
+  "sources/detach-task-ending-notice-after-reload": [],
   "sources/empty-command-string-outranks-template": [],
   "sources/filtering-guards-silently-shrink-their-own-scope": [],
   "sources/git-cat-file-full-sha-flake-multipack": [],
@@ -1197,8 +1199,10 @@
   "sources/preview-settings-frame-from-real-readsettings": [],
   "sources/reload-handover-live-verification-method": [],
   "sources/reload-runs-only-when-the-turn-is-idle": [],
+  "sources/rename-fanout-reaches-skills": [],
   "sources/renaming-a-release-same-version-npm-burns-the-number": [],
   "sources/session-record-not-source-is-the-evidence": [],
+  "sources/settings-detail-reserved-height": [],
   "sources/settings-view-env-warning-truncated-at-106": [],
   "sources/shortcut-release-bg-wait-is-wait-only": [],
   "sources/slow-suite-timings-not-workers": [

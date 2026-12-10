@@ -274,6 +274,7 @@
 - [[sources/ci-red-on-rounded-wall-clock-in-message]] — CI 红在取整后的墙钟数字被写进断言 *(created: 2026-12-07)*
 - [[sources/css-inside-a-js-template-literal-has-no-syntax-check]] — 模板字面量里的 CSS 没有语法检查，坏了只出一个丑图 *(created: 2026-11-27)*
 - [[sources/delete-remote-branch-via-gh-api]] — 删远端分支走 gh API，git push --delete 会被拦 *(created: 2026-11-15)*
+- [[sources/detach-task-ending-notice-after-reload]] — A detach task's ending must not notify the next load *(created: 2026-12-10)*
 - [[sources/empty-command-string-outranks-template]] — 空字符串 command 会压过 template 跑出假成功 *(created: 2026-11-30)*
 - [[sources/filtering-guards-silently-shrink-their-own-scope]] — 靠正则筛项的守卫会悄悄缩小自己的检查范围 *(created: 2026-11-27)*
 - [[sources/git-cat-file-full-sha-flake-multipack]] — git cat-file -e rejects a valid full SHA in a multi-pack repo *(created: 2026-11-25)*
@@ -343,8 +344,10 @@
 - [[sources/preview-settings-frame-from-real-readsettings]] — pi-preview settings frame built from a real readSettings snapshot *(created: 2026-11-28)*
 - [[sources/reload-handover-live-verification-method]] — 重载交接的真机验证方法：别边测边改 src *(created: 2026-12-10)*
 - [[sources/reload-runs-only-when-the-turn-is-idle]] — 重载只在回合空闲时执行 *(created: 2026-12-10)*
+- [[sources/rename-fanout-reaches-skills]] — A settings key rename must reach the pi-plugin skills *(created: 2026-12-10)*
 - [[sources/renaming-a-release-same-version-npm-burns-the-number]] — 撤销发布同号重发：GitHub 可以，npm 的版本号永不放开 *(created: 2026-12-06)*
 - [[sources/session-record-not-source-is-the-evidence]] — What the model saw is in the session record, not the source *(created: 2026-11-27)*
+- [[sources/settings-detail-reserved-height]] — Reserve the settings detail block height so the panel does not jitter *(created: 2026-12-10)*
 - [[sources/settings-view-env-warning-truncated-at-106]] — pi-pretty-task settings view env warning truncated at 106 columns *(created: 2026-11-28)*
 - [[sources/shortcut-release-bg-wait-is-wait-only]] — 快捷键放走 bg_wait 只中止等待，不搬任务 *(created: 2026-12-07)*
 - [[sources/slow-suite-timings-not-workers]] — 慢测试先治写死的时长，再谈并行度 *(created: 2026-11-15)*
@@ -381,4 +384,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-10T17:16:50.981Z* | *Total pages: 366*
+*Last updated: 2026-12-10T17:41:20.490Z* | *Total pages: 369*

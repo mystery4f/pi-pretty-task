@@ -356,3 +356,12 @@
 ## [2026-12-10T12:43:41.239Z] observe
 - slug: "obs-2026-12-10-reload-runtime-两次重载真机验收-70-detach-与默认交接", title: "reload_runtime 两次重载真机验收 #70 detach 与默认交接", relevance: "high"
 
+## [2026-12-10T17:41:09.634Z] retro
+- slug: "detach-task-ending-notice-after-reload", title: "A detach task's ending must not notify the next load", category: "bugfix"
+
+## [2026-12-10T17:41:15.201Z] retro
+- slug: "settings-detail-reserved-height", title: "Reserve the settings detail block height so the panel does not jitter", category: "design"
+
+## [2026-12-10T17:41:20.447Z] retro
+- slug: "rename-fanout-reaches-skills", title: "A settings key rename must reach the pi-plugin skills", category: "process"
+

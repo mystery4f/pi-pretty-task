@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-10T17:16:50.981Z",
+  "last_updated": "2026-12-10T17:41:20.490Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -1970,6 +1970,15 @@
       "created": "2026-11-15",
       "updated": "2026-11-15"
     },
+    "sources/detach-task-ending-notice-after-reload": {
+      "type": "source",
+      "title": "A detach task's ending must not notify the next load",
+      "category": "bugfix",
+      "status": "insight",
+      "slug": "detach-task-ending-notice-after-reload",
+      "created": "2026-12-10",
+      "updated": "2026-12-10"
+    },
     "sources/empty-command-string-outranks-template": {
       "type": "source",
       "title": "空字符串 command 会压过 template 跑出假成功",
@@ -2965,6 +2974,15 @@
       "created": "2026-12-10",
       "updated": "2026-12-10"
     },
+    "sources/rename-fanout-reaches-skills": {
+      "type": "source",
+      "title": "A settings key rename must reach the pi-plugin skills",
+      "category": "process",
+      "status": "insight",
+      "slug": "rename-fanout-reaches-skills",
+      "created": "2026-12-10",
+      "updated": "2026-12-10"
+    },
     "sources/renaming-a-release-same-version-npm-burns-the-number": {
       "type": "source",
       "title": "撤销发布同号重发：GitHub 可以，npm 的版本号永不放开",
@@ -2982,6 +3000,15 @@
       "slug": "session-record-not-source-is-the-evidence",
       "created": "2026-11-27",
       "updated": "2026-11-27"
+    },
+    "sources/settings-detail-reserved-height": {
+      "type": "source",
+      "title": "Reserve the settings detail block height so the panel does not jitter",
+      "category": "design",
+      "status": "insight",
+      "slug": "settings-detail-reserved-height",
+      "created": "2026-12-10",
+      "updated": "2026-12-10"
     },
     "sources/settings-view-env-warning-truncated-at-106": {
       "type": "source",

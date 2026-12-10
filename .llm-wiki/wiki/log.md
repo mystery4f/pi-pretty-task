@@ -2,6 +2,9 @@
 
 ## 2026-12-10
 
+- **retro**: {"category":"process","slug":"rename-fanout-reaches-skills","title":"A settings key rename must reach the pi-plugin skills"}
+- **retro**: {"category":"design","slug":"settings-detail-reserved-height","title":"Reserve the settings detail block height so the panel does not jitter"}
+- **retro**: {"category":"bugfix","slug":"detach-task-ending-notice-after-reload","title":"A detach task's ending must not notify the next load"}
 - **observe**: {"relevance":"high","slug":"obs-2026-12-10-reload-runtime-两次重载真机验收-70-detach-与默认交接","title":"reload_runtime 两次重载真机验收 #70 detach 与默认交接"}
 - **observe**: {"relevance":"high","slug":"obs-2026-12-10-70-onreload-detach-落的记录语义与-ci-顺序","title":"#70 onReload detach 落的记录语义与 CI 顺序"}
 - **observe**: {"relevance":"high","slug":"obs-2026-12-10-","title":"链重启用例的偶发失败与落盘等待的修正"}
