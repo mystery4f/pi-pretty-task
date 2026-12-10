@@ -132,6 +132,9 @@ updated: 2026-12-10
 ## 签字与进度
 
 - 2026-12-10 老板回「按推荐做」，五项全按推荐。
-- 第一块已本地提交、未推送（`49331f7`），等验收：`src/tasks/base/lifecycle.ts`（`endRecord`、`reopenRecord`、`EndedStatus`），直测 `test/unit/lifecycle.test.ts` 30 例，`error` 的声明从三个 kind 挪进 `TaskBase`。闸门退出码都是 0：`npm run check`、`npm run lint`、`npm run test:unit`（41 个文件 555 例）。还没有任何 kind 调用它。
-- 第二块未开始：各 kind 接入，`settleMissedTurns` 从 `src/tasks/chain/kind.ts` 导出，现有测试不动。
-- 第三块未开始：重启修复补写 `endedAt`、`test/unit/task-store.test.ts` 加断言、`GLOSSARY.md` 词条「Ending（结局）」。
+- 第一块已验收（`49331f7`，老板 2026-12-10 回「go」）：`src/tasks/base/lifecycle.ts`（`endRecord`、`reopenRecord`、`EndedStatus`），直测 `test/unit/lifecycle.test.ts` 30 例，`error` 的声明从三个 kind 挪进 `TaskBase`。
+- 第二块已本地提交、未推送（`10d162d`），等验收。接入点：进程的 `finish` 与重启修复；循环 10 处完成点与 3 处时间表解析失败；链的 `stop`、`end`、`revive`、重启 `settle` 与「结束后又追加」。`settleMissedTurns` 从 `src/tasks/chain/kind.ts` 导出，返回标了几格，运行中的链不碰。Task 记录上写 `endedAt` 的只剩 `src/tasks/base/lifecycle.ts`（`FireRecord` 与 Iteration 的结局不在本轮范围）。
+- 第二块与设计的两处出入。(1) `endRecord` / `reopenRecord` 的入参从 `Task` 改成结构类型 `EndingRecord`（`TaskBase` 的五个字段加可选的 `nextFireAt`），因为循环 store 传的是 `LoopBase`，它不在 `Task` 联合里。(2) `test/unit/task-store.test.ts` 有两条用例的夹具造出「`running` 却带 `endedAt`」的记录（真仓库写不出来），各加一行 `delete ….endedAt`，与同文件其它用例一致；这是「现有测试不动」唯一破例的地方。
+- 漂移修正随第二块落地：重启修复标 `stopped` 的 step 现在带 `endedAt`，`test/unit/task-store.test.ts` 那条断言已补。闸门退出码都是 0：`npm run check`、`npm run lint`、`npm run test`（65 个文件 793 例，单元加集成）。
+- 第三块只剩：`GLOSSARY.md` 词条「Ending（结局）」。
+- 待核实的线索，不在本轮范围：`stop` 先落盘「链被杀」再去停当前 step，两步之间崩溃的话，重启后 `settle` 只收拾 `running` 的链，仍 `waiting` 的格子没人标。
