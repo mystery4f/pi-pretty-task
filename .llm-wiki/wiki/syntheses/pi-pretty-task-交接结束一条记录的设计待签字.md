@@ -128,3 +128,10 @@ updated: 2026-12-10
 - 分三块交付验收，每块单独给看：base 模块加直测；各 kind 接入、现有测试不动；漂移修正加词表。
 - 闸门逐条跑、逐条看退出码：`npm run check`、`npm run lint`、`npm run test:unit`，再跑改到的集成测试文件。
 - 发布（版本号、tag、Release）仍等老板说走。
+
+## 签字与进度
+
+- 2026-12-10 老板回「按推荐做」，五项全按推荐。
+- 第一块已本地提交、未推送（`49331f7`），等验收：`src/tasks/base/lifecycle.ts`（`endRecord`、`reopenRecord`、`EndedStatus`），直测 `test/unit/lifecycle.test.ts` 30 例，`error` 的声明从三个 kind 挪进 `TaskBase`。闸门退出码都是 0：`npm run check`、`npm run lint`、`npm run test:unit`（41 个文件 555 例）。还没有任何 kind 调用它。
+- 第二块未开始：各 kind 接入，`settleMissedTurns` 从 `src/tasks/chain/kind.ts` 导出，现有测试不动。
+- 第三块未开始：重启修复补写 `endedAt`、`test/unit/task-store.test.ts` 加断言、`GLOSSARY.md` 词条「Ending（结局）」。
