@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-10T12:29:56.888Z",
+  "last_updated": "2026-12-10T12:43:41.296Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -2787,6 +2787,23 @@
       "relevance": "high",
       "observed_at": "2026-12-10T10:13:07.216Z",
       "source_context": "修复 ubuntu 偶发失败的链重启集成用例",
+      "created": "2026-12-10",
+      "updated": "2026-12-10"
+    },
+    "sources/obs-2026-12-10-reload-runtime-两次重载真机验收-70-detach-与默认交接": {
+      "type": "source",
+      "title": "Observation: reload_runtime 两次重载真机验收 #70 detach 与默认交接",
+      "tags": [
+        "pi-pretty-task",
+        "reload_runtime",
+        "onReload",
+        "acceptance"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-12-10-reload-runtime-两次重载真机验收-70-detach-与默认交接",
+      "relevance": "high",
+      "observed_at": "2026-12-10T12:43:41.235Z",
+      "source_context": "#70 onReload 真机验收",
       "created": "2026-12-10",
       "updated": "2026-12-10"
     },

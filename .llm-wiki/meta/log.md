@@ -353,3 +353,6 @@
 ## [2026-12-10T12:29:56.813Z] observe
 - slug: "obs-2026-12-10-70-onreload-detach-落的记录语义与-ci-顺序", title: "#70 onReload detach 落的记录语义与 CI 顺序", relevance: "high"
 
+## [2026-12-10T12:43:41.239Z] observe
+- slug: "obs-2026-12-10-reload-runtime-两次重载真机验收-70-detach-与默认交接", title: "reload_runtime 两次重载真机验收 #70 detach 与默认交接", relevance: "high"
+

@@ -1162,6 +1162,7 @@
   "sources/obs-2026-12-08-readme-不再写环境变量配置-configuration-md-保留为历史参考": [],
   "sources/obs-2026-12-10-70-onreload-detach-落的记录语义与-ci-顺序": [],
   "sources/obs-2026-12-10-chain-restart-disk-wait": [],
+  "sources/obs-2026-12-10-reload-runtime-两次重载真机验收-70-detach-与默认交接": [],
   "sources/panel-input-branch-nested-passes-tests-live-dead": [],
   "sources/pi-extension-not-loaded-diagnosis-load-check": [],
   "sources/pi-extension-stale-instance-unhandled-rejection": [],

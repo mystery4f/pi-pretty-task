@@ -68,6 +68,7 @@
 - [Observation: README 不再写环境变量配置，configuration.md 保留为历史参考](obs-2026-12-08-readme-%E4%B8%8D%E5%86%8D%E5%86%99%E7%8E%AF%E5%A2%83%E5%8F%98%E9%87%8F%E9%85%8D%E7%BD%AE-configuration-md-%E4%BF%9D%E7%95%99%E4%B8%BA%E5%8E%86%E5%8F%B2%E5%8F%82%E8%80%83.md)
 - [Observation: #70 onReload detach 落的记录语义与 CI 顺序](obs-2026-12-10-70-onreload-detach-%E8%90%BD%E7%9A%84%E8%AE%B0%E5%BD%95%E8%AF%AD%E4%B9%89%E4%B8%8E-ci-%E9%A1%BA%E5%BA%8F.md)
 - [Observation: 链重启用例的偶发失败与落盘等待的修正](obs-2026-12-10-chain-restart-disk-wait.md)
+- [Observation: reload_runtime 两次重载真机验收 #70 detach 与默认交接](obs-2026-12-10-reload-runtime-%E4%B8%A4%E6%AC%A1%E9%87%8D%E8%BD%BD%E7%9C%9F%E6%9C%BA%E9%AA%8C%E6%94%B6-70-detach-%E4%B8%8E%E9%BB%98%E8%AE%A4%E4%BA%A4%E6%8E%A5.md)
 - [按键分支放错位置：测试全绿、实际不生效](panel-input-branch-nested-passes-tests-live-dead.md)
 - [Diagnosing a pi extension that is installed but not loaded](pi-extension-not-loaded-diagnosis-load-check.md)
 - [pi 扩展实例失效后的 sendMessage 抛出会杀死进程](pi-extension-stale-instance-unhandled-rejection.md)

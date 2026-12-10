@@ -115,3 +115,4 @@
 {"slug":"reload-runs-only-when-the-turn-is-idle","title":"重载只在回合空闲时执行","category":"pi-core","timestamp":"2026-12-10T09:49:47.060Z","kind":"retro"}
 {"slug":"obs-2026-12-10-","title":"链重启用例的偶发失败与落盘等待的修正","relevance":"high","timestamp":"2026-12-10T10:13:07.219Z","kind":"observe"}
 {"slug":"obs-2026-12-10-70-onreload-detach-落的记录语义与-ci-顺序","title":"#70 onReload detach 落的记录语义与 CI 顺序","relevance":"high","timestamp":"2026-12-10T12:29:56.813Z","kind":"observe"}
+{"slug":"obs-2026-12-10-reload-runtime-两次重载真机验收-70-detach-与默认交接","title":"reload_runtime 两次重载真机验收 #70 detach 与默认交接","relevance":"high","timestamp":"2026-12-10T12:43:41.239Z","kind":"observe"}
