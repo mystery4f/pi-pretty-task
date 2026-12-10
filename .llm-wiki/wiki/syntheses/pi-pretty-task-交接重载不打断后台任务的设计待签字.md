@@ -22,7 +22,7 @@ updated: 2026-12-10
 
 # pi-pretty-task 交接：重载不打断后台任务的设计（待签字）
 
-来源：2026-12-10 现场验收「结束一条记录」重构（见 [[pi-pretty-task-交接结束一条记录的设计待签字]]）时撞出来的老毛病。老板原话「别急着复盘，这个重载老毛病，你也处理了」。本文是设计稿，**等签字，源码一行没动**。相关概念见 [[扩展重载资源转交]]，文档地图见 [[pi-pretty-task-文档索引]]。
+来源：2026-12-10 现场验收「结束一条记录」重构（见 [[pi-pretty-task-交接结束一条记录的设计待签字]]）时撞出来的老毛病。老板原话「别急着复盘，这个重载老毛病，你也处理了」。本文是设计稿，2026-12-10 老板回「可以」签字，四条全按推荐；进度见文末。相关概念见 [[扩展重载资源转交]]，文档地图见 [[pi-pretty-task-文档索引]]。
 
 ## 现象与证据（2026-12-10 实测）
 
@@ -47,15 +47,15 @@ updated: 2026-12-10
 
 ### 交接什么
 
-记录总线 `TaskSessions`（含每个会话在跑进程的监管者）加进程侧的两个 store：`ProcessTasks`、`ChainTasks`。循环（`LoopTasks`）、Iteration、唤醒桌、前台运行器、状态栏、终端通知照旧每次加载各建各的——循环的时间表本来就在盘上，旧实例的泵在 shutdown 时已经停了。
+记录总线 `TaskSessions` 加进程 store `ProcessTasks`。`ChainTasks` 不用交：它自己不存会话状态，只被进程 store 的 `onFinish` 推着走。循环（`LoopTasks`）、Iteration、唤醒桌、前台运行器、状态栏、终端通知照旧每次加载各建各的——循环的时间表本来就在盘上，旧实例的泵在 shutdown 时已经停了。
 
 ### 怎么交接
 
 - 新模块 `src/entry/handover.ts`，管一个进程内的交接槽，放在 `globalThis` 上（pi 每次重载都重新执行模块，模块级变量留不下来）。槽可以注入，测试传自己的。
 - 槽里放三样：这份运行时代码的指纹、运行时本身、窗口期攒下的通知。
-- 指纹 = 入口文件所在目录（`src/`）全部源文件的哈希。平时不算，只有槽里有东西时才算，所以平时零成本。
+- 指纹 = 入口文件所在目录（`src/`）全部源文件的哈希。每次加载算一次（79 个文件实测约 4 毫秒）：它是「这份运行时是哪份代码建的」的身份证，要跟着运行时一起入槽，所以不能等槽里有东西才算。
 - 旧实例收到 `session_shutdown` 且 reason 是 `reload`：把运行时放进槽，之后不再以「会话」的身份说话（现状：`pi` 句柄已失效，所有 `pi.*` 调用都被 `live` 挡掉）。
-- 新实例在工厂函数里：槽里有东西，算指纹。相同就**接管**——用它，不再新建；套用新配置（`ProcessTasks.updateSettings`）；把 `onFinish` 端口重新绑到自己；把攒下的通知补发。不同就**放手**旧运行时，新建一份。
+- 新实例在 `session_start` 里接管（pi 给工厂函数的句柄里没有会话身份，只有事件的 `ctx` 有）：槽里有本会话的东西，比指纹。相同就**接管**——新实例自己的记录总线和进程 store 把旧实例已加载的会话直接认成自己的（同一份记录、同一张在跑进程表），不再从盘加载；旧 store 不放手，继续给它启动的进程记结局，但它的 `onFinish` 绑到新实例，所以结局由新实例通知、链由新实例推进；套用新配置（`ProcessTasks.updateSettings`）；补发攒下的通知。不同就**放手**旧运行时，新建一份。
 - 接管后没有「加载」这一步，所以没有修复：在跑的任务还是 `running`，面板里照旧在跑。
 
 ### 代码变了：放手
@@ -85,7 +85,7 @@ updated: 2026-12-10
 
 ## 影响面
 
-- 预计改动：新文件 `src/entry/handover.ts`；`src/index.ts`（shutdown 处理与工厂函数）；`src/tasks/process/process-tasks.ts`（`onFinish` 可重绑、「放手」）；`src/tasks/chain/chain-tasks.ts`（`onFinish` 可重绑）；`test/support/extension-harness.ts`（注入交接槽）；新增测试。
+- 改动：新文件 `src/entry/handover.ts`、`src/entry/source-fingerprint.ts`；`src/tasks/base/task-sessions.ts`（`release` / `takeOver`）；`src/tasks/process/process-tasks.ts`（`release` / `takeOver` / `rebind`）；`src/index.ts`（shutdown 入槽、`session_start` 接管）；`test/support/extension-harness.ts`（注入指纹与交接槽）；新增测试。`ChainTasks` 不改。
 - 不改记录形状、不改工具文字、不改面板键位。
 - README 加一句「重载不打断在跑的后台任务」。这是用户要学的新能力，按小版本号走。
 
@@ -107,4 +107,7 @@ updated: 2026-12-10
 
 ## 签字与进度
 
-- 2026-12-10 设计稿写完，等签字。
+- 2026-12-10 设计稿写完。
+- 2026-12-10 老板回「可以」：四条全按推荐。
+- 2026-12-10 第一块提交 `b012641`（本地，未推送，等验收）：交接模块 `src/entry/handover.ts`、指纹 `src/entry/source-fingerprint.ts`、两个 store 的端口（`release` / `takeOver` / `rebind`），直测 17 条。闸门退出码：`npm run check` 0、`RTK_DISABLED=1 npm run lint` 0、`npm run test:unit` 0（44 个文件 577 条）。现有行为不变：组合根还没接。第二、三块未开始。
+- 实现时机制改了两处，四条决定和行为不变：接管发生在 `session_start` 而不是工厂函数；接管的办法是「认下旧实例已加载的会话，再把旧 store 的 `onFinish` 绑到新实例」，旧 store 不放手，进程的退出钩子不用重挂。
