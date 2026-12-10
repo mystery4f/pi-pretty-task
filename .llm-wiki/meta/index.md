@@ -339,6 +339,7 @@
 - [[sources/preview-rerun-shifts-untouched-images]] — A full preview re-render rewrites images nothing changed *(created: 2026-11-27)*
 - [[sources/preview-settings-frame-from-real-readsettings]] — pi-preview settings frame built from a real readSettings snapshot *(created: 2026-11-28)*
 - [[sources/reload-handover-live-verification-method]] — 重载交接的真机验证方法：别边测边改 src *(created: 2026-12-10)*
+- [[sources/reload-runs-only-when-the-turn-is-idle]] — 重载只在回合空闲时执行 *(created: 2026-12-10)*
 - [[sources/renaming-a-release-same-version-npm-burns-the-number]] — 撤销发布同号重发：GitHub 可以，npm 的版本号永不放开 *(created: 2026-12-06)*
 - [[sources/session-record-not-source-is-the-evidence]] — What the model saw is in the session record, not the source *(created: 2026-11-27)*
 - [[sources/settings-view-env-warning-truncated-at-106]] — pi-pretty-task settings view env warning truncated at 106 columns *(created: 2026-11-28)*
@@ -377,4 +378,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-10T09:44:32.903Z* | *Total pages: 362*
+*Last updated: 2026-12-10T09:49:47.107Z* | *Total pages: 363*

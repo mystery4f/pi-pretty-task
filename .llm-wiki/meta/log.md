@@ -344,3 +344,6 @@
 ## [2026-12-10T09:44:32.842Z] retro
 - slug: "reload-handover-live-verification-method", title: "重载交接的真机验证方法：别边测边改 src", category: "pi-pretty-task"
 
+## [2026-12-10T09:49:47.060Z] retro
+- slug: "reload-runs-only-when-the-turn-is-idle", title: "重载只在回合空闲时执行", category: "pi-core"
+

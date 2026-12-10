@@ -83,6 +83,7 @@
 - [A full preview re-render rewrites images nothing changed](preview-rerun-shifts-untouched-images.md)
 - [pi-preview settings frame built from a real readSettings snapshot](preview-settings-frame-from-real-readsettings.md)
 - [重载交接的真机验证方法：别边测边改 src](reload-handover-live-verification-method.md)
+- [重载只在回合空闲时执行](reload-runs-only-when-the-turn-is-idle.md)
 - [撤销发布同号重发：GitHub 可以，npm 的版本号永不放开](renaming-a-release-same-version-npm-burns-the-number.md)
 - [What the model saw is in the session record, not the source](session-record-not-source-is-the-evidence.md)
 - [pi-pretty-task settings view env warning truncated at 106 columns](settings-view-env-warning-truncated-at-106.md)

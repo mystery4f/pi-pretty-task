@@ -1193,6 +1193,7 @@
   "sources/preview-rerun-shifts-untouched-images": [],
   "sources/preview-settings-frame-from-real-readsettings": [],
   "sources/reload-handover-live-verification-method": [],
+  "sources/reload-runs-only-when-the-turn-is-idle": [],
   "sources/renaming-a-release-same-version-npm-burns-the-number": [],
   "sources/session-record-not-source-is-the-evidence": [],
   "sources/settings-view-env-warning-truncated-at-106": [],

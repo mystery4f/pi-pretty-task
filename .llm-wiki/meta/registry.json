@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-10T09:44:32.903Z",
+  "last_updated": "2026-12-10T09:49:47.107Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -2900,6 +2900,15 @@
       "category": "pi-pretty-task",
       "status": "insight",
       "slug": "reload-handover-live-verification-method",
+      "created": "2026-12-10",
+      "updated": "2026-12-10"
+    },
+    "sources/reload-runs-only-when-the-turn-is-idle": {
+      "type": "source",
+      "title": "重载只在回合空闲时执行",
+      "category": "pi-core",
+      "status": "insight",
+      "slug": "reload-runs-only-when-the-turn-is-idle",
       "created": "2026-12-10",
       "updated": "2026-12-10"
     },
