@@ -338,3 +338,6 @@
 ## [2026-12-08T16:51:03.202Z] observe
 - slug: "obs-2026-12-08-readme-不再写环境变量配置-configuration-md-保留为历史参考", title: "README 不再写环境变量配置，configuration.md 保留为历史参考", relevance: "medium"
 
+## [2026-12-10T04:20:26.805Z] ensure_page
+- page_type: "synthesis", title: "pi-pretty-task 交接：结束一条记录的设计（待签字）", path: "syntheses/pi-pretty-task-交接结束一条记录的设计待签字"
+

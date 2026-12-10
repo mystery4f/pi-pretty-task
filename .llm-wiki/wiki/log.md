@@ -1,5 +1,9 @@
 # Wiki Update Log
 
+## 2026-12-10
+
+- **ensure\_page**: {"page_type":"synthesis","path":"syntheses/pi-pretty-task-交接结束一条记录的设计待签字","title":"pi-pretty-task 交接：结束一条记录的设计（待签字）"}
+
 ## 2026-12-08
 
 - **observe**: {"relevance":"medium","slug":"obs-2026-12-08-readme-不再写环境变量配置-configuration-md-保留为历史参考","title":"README 不再写环境变量配置，configuration.md 保留为历史参考"}

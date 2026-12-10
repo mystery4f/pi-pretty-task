@@ -110,3 +110,4 @@
 {"slug":"ci-red-on-rounded-wall-clock-in-message","title":"CI 红在取整后的墙钟数字被写进断言","category":"testing","timestamp":"2026-12-07T10:11:24.808Z","kind":"retro"}
 {"slug":"preview-golden-pins-the-environment-not-just-keys","title":"面板预览金样要钉环境，不只是键名","category":"devops","timestamp":"2026-12-07T10:45:12.547Z","kind":"retro"}
 {"slug":"obs-2026-12-08-readme-不再写环境变量配置-configuration-md-保留为历史参考","title":"README 不再写环境变量配置，configuration.md 保留为历史参考","relevance":"medium","timestamp":"2026-12-08T16:51:03.202Z","kind":"observe"}
+{"page_type":"synthesis","title":"pi-pretty-task 交接：结束一条记录的设计（待签字）","path":"syntheses/pi-pretty-task-交接结束一条记录的设计待签字","timestamp":"2026-12-10T04:20:26.805Z","kind":"ensure_page"}

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-08T16:51:03.256Z",
+  "last_updated": "2026-12-10T04:20:26.862Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -3027,11 +3027,36 @@
       "created": "2026-11-15",
       "updated": "2026-11-24"
     },
+    "syntheses/pi-pretty-task-交接结束一条记录的设计待签字": {
+      "type": "synthesis",
+      "title": "pi-pretty-task 交接：结束一条记录的设计（待签字）",
+      "tags": [
+        "handoff",
+        "pi-pretty-task",
+        "architecture-review"
+      ],
+      "aliases": [
+        "结束一条记录的设计",
+        "候选一设计稿",
+        "架构评审第三轮交接"
+      ],
+      "recall_triggers": [
+        "结束一条记录",
+        "endRecord",
+        "手抄三件套",
+        "endedAt updatedAt",
+        "settleMissedTurn",
+        "没轮到的步骤",
+        "架构评审 2026-12-10"
+      ],
+      "created": "2026-12-10",
+      "updated": "2026-12-10"
+    },
     "syntheses/pi-pretty-task-文档索引": {
       "type": "synthesis",
       "title": "pi-pretty-task 文档索引",
       "created": "2026-11-13",
-      "updated": "2026-12-07"
+      "updated": "2026-12-10"
     },
     "syntheses/release-1-0-0-publish-support": {
       "type": "synthesis",
