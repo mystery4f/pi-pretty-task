@@ -67,7 +67,14 @@ export interface TaskBase {
    */
   updatedAt: number;
   /** Epoch milliseconds; absent while the task is still running. */
+  /** Epoch milliseconds; absent while the task is still running. */
   endedAt?: number;
+  /**
+   * Why the task ended abnormally, when that is known. A process also uses it while it
+   * is still running, for a stop that could not end it: a kill that lost to a
+   * surviving tree says so here instead of leaving the record silently `running`.
+   */
+  error?: string;
 }
 
 /**
@@ -86,12 +93,6 @@ export interface ProcessTask extends TaskBase {
   exitCode?: number | null;
   /** Bytes written to the output file so far. */
   outputBytes: number;
-  /**
-   * Why the task ended abnormally, when that is known — or, while it is still
-   * running, why a stop could not end it: a kill that lost to a surviving tree
-   * says so here instead of leaving the record silently `running`.
-   */
-  error?: string;
   /** Present exactly when the task was killed, naming who asked for the kill. */
   killReason?: KillReason;
   /**
@@ -238,8 +239,6 @@ export interface LoopBase extends TaskBase {
   missedFires?: number;
   /** Consecutive failed fires; drives the schedule's failure backoff and resets on success. */
   consecutiveFailures?: number;
-  /** Why the schedule stopped abnormally, when that is known. */
-  error?: string;
 }
 /**
  * An prompt loop: a schedule that wakes the assistant with a stored prompt
@@ -356,8 +355,6 @@ export interface ChainTask extends TaskBase {
    * queue has run out, which is what makes a finished chain `completed`.
    */
   cursor: number;
-  /** Why the chain failed, when a step of it did. */
-  error?: string;
   /**
    * Present exactly when the chain was killed, naming who asked. A chain the user
    * stops is ended the way a killed process is — its own steps say where it stopped
