@@ -1,6 +1,6 @@
 ---
 type: synthesis
-title: pi-pretty-task 交接：结束一条记录的设计（待签字）
+title: pi-pretty-task 交接：结束一条记录（已实施，lifecycle 模块）
 tags:
   - handoff
   - pi-pretty-task
@@ -21,7 +21,7 @@ created: 2026-12-10
 updated: 2026-12-10
 ---
 
-# pi-pretty-task 交接：结束一条记录的设计（待签字）
+# pi-pretty-task 交接：结束一条记录（已实施，lifecycle 模块）
 
 第三轮架构评审（技能 `improve-codebase-architecture`，2026-12-10）的交接页。评审报告是本机临时目录里的 `architecture-review-20261210-1157.html`，不入库，内容收在第一节。老板授权代选（「我累了，你看着弄」），于是选了首推的第一条；本文是它的设计稿，**等签字，源码一行没动**。更早的交接见 [[pi-pretty-task-交接v02-收尾状态]]，文档地图见 [[pi-pretty-task-文档索引]]。
 
@@ -138,3 +138,5 @@ updated: 2026-12-10
 - 漂移修正随第二块落地：重启修复标 `stopped` 的 step 现在带 `endedAt`，`test/unit/task-store.test.ts` 那条断言已补。闸门退出码都是 0：`npm run check`、`npm run lint`、`npm run test`（65 个文件 793 例，单元加集成）。
 - 第三块只剩：`GLOSSARY.md` 词条「Ending（结局）」。
 - 待核实的线索，不在本轮范围：`stop` 先落盘「链被杀」再去停当前 step，两步之间崩溃的话，重启后 `settle` 只收拾 `running` 的链，仍 `waiting` 的格子没人标。
+- 2026-12-10 第三块落地（`280630d`，`GLOSSARY.md` 的 **Ending** 词条），本轮三块全部完成。
+- 2026-12-10 收尾：这一轮的成果随 1.13.0 一起发（与重载交接同版本）；验收结论「过」——`endRecord` 是唯一的结局写者，`endedAt` 只在 `src/tasks/base/lifecycle.ts` 里写，重启后 step 的时长不再继续增长。
