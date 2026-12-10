@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-10T10:13:07.419Z",
+  "last_updated": "2026-12-10T12:29:56.888Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -2754,7 +2754,25 @@
       "created": "2026-12-08",
       "updated": "2026-12-08"
     },
-    "sources/obs-2026-12-10-": {
+    "sources/obs-2026-12-10-70-onreload-detach-落的记录语义与-ci-顺序": {
+      "type": "source",
+      "title": "Observation: #70 onReload detach 落的记录语义与 CI 顺序",
+      "tags": [
+        "pi-pretty-task",
+        "reload",
+        "onReload",
+        "tool-text",
+        "preview-fixtures"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-12-10-70-onreload-detach-落的记录语义与-ci-顺序",
+      "relevance": "high",
+      "observed_at": "2026-12-10T12:29:56.808Z",
+      "source_context": "处理评审票 #70/#75 与收尾",
+      "created": "2026-12-10",
+      "updated": "2026-12-10"
+    },
+    "sources/obs-2026-12-10-chain-restart-disk-wait": {
       "type": "source",
       "title": "Observation: 链重启用例的偶发失败与落盘等待的修正",
       "tags": [
@@ -2765,7 +2783,7 @@
         "atomic-write"
       ],
       "status": "observation",
-      "slug": "obs-2026-12-10-",
+      "slug": "obs-2026-12-10-chain-restart-disk-wait",
       "relevance": "high",
       "observed_at": "2026-12-10T10:13:07.216Z",
       "source_context": "修复 ubuntu 偶发失败的链重启集成用例",

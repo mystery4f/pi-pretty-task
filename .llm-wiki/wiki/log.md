@@ -2,6 +2,7 @@
 
 ## 2026-12-10
 
+- **observe**: {"relevance":"high","slug":"obs-2026-12-10-70-onreload-detach-落的记录语义与-ci-顺序","title":"#70 onReload detach 落的记录语义与 CI 顺序"}
 - **observe**: {"relevance":"high","slug":"obs-2026-12-10-","title":"链重启用例的偶发失败与落盘等待的修正"}
 - **retro**: {"category":"pi-core","slug":"reload-runs-only-when-the-turn-is-idle","title":"重载只在回合空闲时执行"}
 - **retro**: {"category":"pi-pretty-task","slug":"reload-handover-live-verification-method","title":"重载交接的真机验证方法：别边测边改 src"}

@@ -350,3 +350,6 @@
 ## [2026-12-10T10:13:07.219Z] observe
 - slug: "obs-2026-12-10-", title: "链重启用例的偶发失败与落盘等待的修正", relevance: "high"
 
+## [2026-12-10T12:29:56.813Z] observe
+- slug: "obs-2026-12-10-70-onreload-detach-落的记录语义与-ci-顺序", title: "#70 onReload detach 落的记录语义与 CI 顺序", relevance: "high"
+
