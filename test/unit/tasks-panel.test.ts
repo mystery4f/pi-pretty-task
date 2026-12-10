@@ -449,7 +449,9 @@ describe("task list", () => {
 
 describe("the command in front", () => {
   it("names the shortcut above the keys while pi waits on one", async () => {
-    const source = Object.assign(new FakeSource(), { foreground: () => 1 });
+    const source = Object.assign(new FakeSource(), {
+      waiting: () => ({ foreground: 1, blocked: 0, wait: 0 }),
+    });
     const { panel, drawn } = openPanel(source, () => 13_000);
     await panel.settle();
 
@@ -462,7 +464,9 @@ describe("the command in front", () => {
 
   it("says how many are waiting, and draws nothing when none is", async () => {
     let inFront = 2;
-    const source = Object.assign(new FakeSource(), { foreground: () => inFront });
+    const source = Object.assign(new FakeSource(), {
+      waiting: () => ({ foreground: inFront, blocked: 0, wait: 0 }),
+    });
     const { panel, drawn } = openPanel(source, () => 13_000);
     await panel.settle();
     expect(drawn()).toContain("2 commands in front");
@@ -488,19 +492,38 @@ describe("the command in front", () => {
   it("advertises the key for blocked calls alone, and counts both kinds together", async () => {
     // Since ADR-0025 the key also lets a blocked call go, and that has nothing to do
     // with the takeover being on — so the hint no longer needs a foreground count.
-    const source = Object.assign(new FakeSource(), { blocked: () => 1 });
+    const source = Object.assign(new FakeSource(), {
+      waiting: () => ({ foreground: 0, blocked: 1, wait: 0 }),
+    });
     const blockedOnly = openPanel(source, () => 13_000);
     await blockedOnly.panel.settle();
     expect(blockedOnly.drawn()).toContain("1 blocked call");
     expect(blockedOnly.drawn()).toContain(`${SHORTCUTS.release.label} lets it go`);
     blockedOnly.panel.dispose();
 
-    const both = Object.assign(new FakeSource(), { foreground: () => 1, blocked: () => 2 });
+    const both = Object.assign(new FakeSource(), {
+      waiting: () => ({ foreground: 1, blocked: 2, wait: 0 }),
+    });
     const mixed = openPanel(both, () => 13_000);
     await mixed.panel.settle();
     expect(mixed.drawn()).toContain("1 command in front, 2 blocked calls");
     expect(mixed.drawn()).toContain(`${SHORTCUTS.release.label} lets one go`);
     mixed.panel.dispose();
+  });
+
+  it("counts a bg_wait, which the hint never showed before", async () => {
+    // The hint used to add up two kinds by hand, so a turn held by `pretty_task_bg_wait`
+    // showed no hint at all even though the release key lets it go (ticket #71).
+    const source = Object.assign(new FakeSource(), {
+      waiting: () => ({ foreground: 0, blocked: 0, wait: 1 }),
+    });
+    const { panel, drawn } = openPanel(source, () => 13_000);
+    await panel.settle();
+
+    expect(drawn()).toContain("1 running wait");
+    expect(drawn()).toContain(`${SHORTCUTS.release.label} lets it go`);
+
+    panel.dispose();
   });
 });
 

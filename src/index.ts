@@ -21,7 +21,7 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import { readSettings, type Settings, writeSettingsFile } from "./config/settings.js";
 import { Handover, type HandoverSlot, type ParkedRuntime } from "./entry/handover.js";
-import { letOneGo, RELEASE_MESSAGE_TITLE, sendSteer } from "./entry/release.js";
+import { letOneGo, RELEASE_MESSAGE_TITLE, releaseAnswer, sendSteer } from "./entry/release.js";
 import { sourceFingerprint } from "./entry/source-fingerprint.js";
 import { attachUsageSection } from "./prompt/usage-spec.js";
 import { publishLoopFired, publishTaskFinished } from "./tasks/base/events.js";
@@ -34,11 +34,12 @@ import { Iterations, retryBudget } from "./tasks/loop/iterations.js";
 import { type LoopFire, LoopTasks } from "./tasks/loop/loop-tasks.js";
 import { loopTaskTools } from "./tasks/loop/tools.js";
 import { WakeDesk } from "./tasks/loop/wake-desk.js";
-import { describeDetach, ForegroundRunner } from "./tasks/process/foreground.js";
+import { ForegroundRunner } from "./tasks/process/foreground.js";
 import { ProcessTasks, type ProcessTaskView } from "./tasks/process/process-tasks.js";
 import type { RunningProcess, StartProcessOptions } from "./tasks/process/supervisor.js";
 import { loadTemplates, writeTemplateFile } from "./tasks/process/templates.js";
 import { processTaskTools, type TemplateResolver } from "./tasks/process/tools.js";
+import { countWaiting } from "./tasks/process/waiting.js";
 import { LOOP_WAKE_CUSTOM_TYPE, renderLoopWake, sendLoopWake } from "./ui/loop-wake.js";
 import {
   type DetachedTaskDetails,
@@ -546,8 +547,9 @@ export function createExtension(
     processTasks,
     loops,
     chainTasks,
-    () => foreground.live().length,
-    () => processTasks.blockedCount(),
+    // One counter for every kind of waiting call: the release key and the panel's
+    // hint read the same numbers (ticket #71).
+    () => countWaiting(foreground, processTasks),
     {
       settings: (cwd) => {
         settings = readCurrentSettings(cwd);
@@ -620,45 +622,32 @@ export function createExtension(
           editor: () => ctx.ui.editor(RELEASE_MESSAGE_TITLE),
           ...(idle ? { sendAfterRelease: send } : { sendBeforeRelease: send }),
         });
-        if (outcome.kind === "cancelled") return;
-        if (outcome.kind === "blocked") {
+        // The policy answers what was let go and what the press says; this root only
+        // wires the effects (ticket #71).
+        const answer = releaseAnswer(outcome);
+        if (answer.kind === "blocked") {
           // Releasing a blocked call frees the front exactly like a detach does, so it
           // closes the same minute: the next `wait: true` call is refused with the
           // reminder instead of rebuilding the situation (ADR-0026).
-          foreground.window.note(outcome.result);
+          foreground.window.note(answer.result);
           // A blocked call has no runner to announce it, so the press draws the card
           // here. Without it the press would leave nothing the user can see: the tool
           // result goes to the model, and the record it released looks like any other.
           if (live) {
             pi.appendEntry<DetachedTaskDetails>(TASK_DETACHED_ENTRY_TYPE, {
-              id: outcome.result.taskId,
-              trigger: outcome.result.trigger,
-              afterSeconds: outcome.result.afterSeconds,
+              id: answer.result.taskId,
+              trigger: answer.result.trigger,
+              afterSeconds: answer.result.afterSeconds,
             });
             publishStatusLine();
           }
           return;
         }
-        if (outcome.kind === "wait") {
-          ctx.ui.notify(
-            `Let the wait for ${outcome.ids.join(", ")} go; the task${outcome.ids.length === 1 ? " is" : "s are"} still running.`,
-            "info",
-          );
+        if (answer.kind === "notice") {
+          ctx.ui.notify(answer.text, "info");
           return;
         }
-        // A successful foreground detach announces itself from the runner, so this press
-        // only reports what could not happen; two toasts for one press read as two events,
-        // and the runner's line is the one that also reaches a deadline.
-        if (outcome.messageSent && outcome.result.kind === "nothing") {
-          ctx.ui.notify(
-            "The message was sent, but the call ended before it could be released.",
-            "info",
-          );
-          return;
-        }
-        if (outcome.result.kind !== "detached") {
-          ctx.ui.notify(describeDetach(outcome.result), "warning");
-        }
+        if (answer.kind === "warning") ctx.ui.notify(answer.text, "warning");
       } finally {
         releaseEditorOpen = false;
       }

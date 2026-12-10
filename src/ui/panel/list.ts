@@ -9,6 +9,7 @@
 import type { ThemeColor } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { CmdLoopTask } from "../../tasks/base/task.js";
+import { waitingHint } from "../../tasks/process/waiting.js";
 import { STATUS_COLOUR } from "../status-colour.js";
 import { stepRecord } from "./chain-steps.js";
 import { foreign } from "./foreign.js";
@@ -194,23 +195,13 @@ export function listFooter(_panel: PanelView, room: number): string {
 
 /**
  * The line above the keys when pi is waiting on something this extension can let
- * go: a foreground command, a blocked call, or both. Absent for a source that
- * cannot see either, and for zero: the panel never draws an empty hint.
+ * go. The counts and the words come from the release policy's own counter, so a
+ * kind of waiting added there shows up here without a second edit (ticket #71).
  */
 export function foregroundHint(panel: PanelView): string | undefined {
-  const inFront = panel.source.foreground?.() ?? 0;
-  const blocked = panel.source.blocked?.() ?? 0;
-  if (inFront <= 0 && blocked <= 0) return undefined;
-  const front = inFront === 1 ? "1 command in front" : `${String(inFront)} commands in front`;
-  // A foreground run is not a task yet and a blocked call is: the wording keeps
-  // that difference visible while the key count stays one number (ADR-0025).
-  // The key is the one this load bound, spelled for a person: a hint that named the
-  // package default would send a reader pressing a key nothing listens for (ADR-0037).
-  const release = panel.source.shortcuts.release.label;
-  if (blocked <= 0) return `↪ ${front} · ${release} moves it to the background`;
-  const held = blocked === 1 ? "1 blocked call" : `${String(blocked)} blocked calls`;
-  if (inFront <= 0) return `↪ ${held} · ${release} lets it go`;
-  return `↪ ${front}, ${held} · ${release} lets one go`;
+  const counts = panel.source.waiting?.();
+  if (counts === undefined) return undefined;
+  return waitingHint(counts, panel.source.shortcuts.release.label);
 }
 
 /** The box around the rows: the header sits above it, the keys inside the bottom. */

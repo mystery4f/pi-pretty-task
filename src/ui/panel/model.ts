@@ -16,6 +16,7 @@ import type { Shortcuts } from "../../tasks/base/shortcut.js";
 import type { Task } from "../../tasks/base/task.js";
 import type { PromptPreview } from "../../tasks/loop/prompt-file.js";
 import type { TemplateCatalog, TemplatePatch } from "../../tasks/process/templates.js";
+import type { WaitingCounts } from "../../tasks/process/waiting.js";
 
 /** Output lines the detail view shows at once. */
 /** Output lines a tall panel's detail window shows at once. */
@@ -201,17 +202,12 @@ export interface PanelSource {
    */
   rerun?(id: string): Promise<PanelTaskView | undefined>;
   /**
-   * How many commands pi is still waiting on in this session. They are not tasks
-   * yet, so they have no row: the hint above the keys is their only trace, and it
-   * names the shortcut that moves one away (ADR-0020).
+   * Every kind of waiting call this extension can let go of, counted by the release
+   * policy's own counter (ticket #71). A foreground command has no row yet and a
+   * blocked call has one; the hint above the keys is where both are counted. Absent
+   * when the source cannot see any of them, and the hint then draws nothing.
    */
-  foreground?(): number;
-  /**
-   * How many `wait: true` calls are blocked in this session. They are tasks, so
-   * they have rows too; the hint counts them with the foreground runs because the
-   * same key serves both (ADR-0025).
-   */
-  blocked?(): number;
+  waiting?(): WaitingCounts;
   /**
    * The keys this load binds. The hint above the keys names the release key, and it
    * has to be the one pi is listening for, not a package constant (ADR-0037).

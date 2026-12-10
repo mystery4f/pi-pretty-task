@@ -15,7 +15,9 @@ import type {
   DetachResult,
   ForegroundRunner,
 } from "../tasks/process/foreground.js";
+import { describeDetach } from "../tasks/process/foreground.js";
 import type { ProcessTasks } from "../tasks/process/process-tasks.js";
+import { countWaiting, waitingTotal } from "../tasks/process/waiting.js";
 
 export type { LetGoOptions, LetGoOutcome };
 export { letOneGo, RELEASE_MESSAGE_TITLE, sendSteer };
@@ -88,8 +90,7 @@ async function letOneGo(
   tasks: ProcessTasks,
   options: LetGoOptions = {},
 ): Promise<LetGoOutcome> {
-  const firstInFront = foreground.live().length;
-  const firstWaiting = firstInFront + tasks.blockedCount() + tasks.waitCount();
+  const firstWaiting = waitingTotal(countWaiting(foreground, tasks));
   if (firstWaiting === 0) {
     return { kind: "foreground", result: { kind: "nothing" }, messageSent: false };
   }
@@ -105,8 +106,9 @@ async function letOneGo(
   if (draft === undefined) return { kind: "cancelled" };
   const text = draft.trim() === "" ? undefined : draft;
 
-  const inFront = foreground.live().length;
-  const waiting = inFront + tasks.blockedCount() + tasks.waitCount();
+  const counts = countWaiting(foreground, tasks);
+  const inFront = counts.foreground;
+  const waiting = waitingTotal(counts);
   if (waiting === 0) {
     return { kind: "foreground", result: { kind: "nothing" }, messageSent: false };
   }
@@ -162,4 +164,40 @@ async function letOneGo(
     messageSent = true;
   }
   return { kind: "wait", ids: releasedWait.ids, messageSent };
+}
+
+/**
+ * What one press tells the user, decided next to the policy that ran rather than
+ * in the composition root (ticket #71). Effects stay with the caller: it alone
+ * knows the window, the card and the toasts a release leaves behind.
+ *
+ * `silent` is a real answer: a cancelled press leaves no trace, and a detach the
+ * runner announced must not be announced twice (ADR-0020).
+ */
+export type ReleaseAnswer =
+  | { readonly kind: "silent" }
+  | { readonly kind: "blocked"; readonly result: DetachedResult }
+  | { readonly kind: "notice"; readonly text: string }
+  | { readonly kind: "warning"; readonly text: string };
+
+export function releaseAnswer(outcome: LetGoOutcome): ReleaseAnswer {
+  if (outcome.kind === "cancelled") return { kind: "silent" };
+  if (outcome.kind === "blocked") return { kind: "blocked", result: outcome.result };
+  if (outcome.kind === "wait") {
+    const one = outcome.ids.length === 1;
+    return {
+      kind: "notice",
+      text: `Let the wait for ${outcome.ids.join(", ")} go; the task${one ? " is" : "s are"} still running.`,
+    };
+  }
+  if (outcome.messageSent && outcome.result.kind === "nothing") {
+    return {
+      kind: "notice",
+      text: "The message was sent, but the call ended before it could be released.",
+    };
+  }
+  if (outcome.result.kind !== "detached") {
+    return { kind: "warning", text: describeDetach(outcome.result) };
+  }
+  return { kind: "silent" };
 }

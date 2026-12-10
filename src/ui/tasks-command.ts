@@ -28,6 +28,7 @@ import type { LoopTasks, LoopTaskView } from "../tasks/loop/loop-tasks.js";
 import { readPromptPreview } from "../tasks/loop/prompt-file.js";
 import type { ProcessTasks, ProcessTaskView } from "../tasks/process/process-tasks.js";
 import type { TemplateCatalog, TemplatePatch } from "../tasks/process/templates.js";
+import type { WaitingCounts } from "../tasks/process/waiting.js";
 import { PANEL_HEIGHT_SHARE, PANEL_MARGIN, rowOf } from "./panel/model.js";
 import {
   DETAIL_TAIL_LINES,
@@ -134,8 +135,7 @@ export function panelSourceFor(
   chains: ChainTasks,
   scope: TaskScope,
   now: () => number = Date.now,
-  foreground?: () => number,
-  blocked?: () => number,
+  waiting?: () => WaitingCounts,
   settingsBindings?: PanelSettingsBindings,
   shortcuts: Shortcuts = defaultShortcuts(process.platform),
 ): PanelSource {
@@ -153,11 +153,10 @@ export function panelSourceFor(
     // The load-time pair: the hint above the panel's keys names the key pi is really
     // listening for, not whatever a settings file says since (ADR-0037).
     shortcuts,
-    // A foreground run belongs to this session's runner, not to the store, so the
-    // panel learns about it through this one call and nothing else (ADR-0020). A
-    // blocked call is the store's own count, and the second waiting kind (ADR-0025).
-    ...(foreground === undefined ? {} : { foreground }),
-    ...(blocked === undefined ? {} : { blocked }),
+    // Waiting calls come from one counter, never from the panel adding kinds up:
+    // a foreground run belongs to the session's runner, a blocked call to the store,
+    // and only the release policy sees all of them (ADR-0020, ADR-0025, ticket #71).
+    ...(waiting === undefined ? {} : { waiting }),
     ...(settingsBindings === undefined
       ? {}
       : {
@@ -276,24 +275,14 @@ export function registerTasksCommand(
   processes: ProcessTasks,
   loops: LoopTasks,
   chains: ChainTasks,
-  foreground?: () => number,
-  blocked?: () => number,
+  waiting?: () => WaitingCounts,
   settingsBindings?: PanelSettingsBindings,
   shortcuts: Shortcuts = defaultShortcuts(process.platform),
 ): void {
   pi.registerCommand(TASKS_COMMAND, {
     description: "Open the task panel: background processes, loops and chains",
     handler: async (_args, ctx) => {
-      await openPanel(
-        ctx,
-        processes,
-        loops,
-        chains,
-        foreground,
-        blocked,
-        settingsBindings,
-        shortcuts,
-      );
+      await openPanel(ctx, processes, loops, chains, waiting, settingsBindings, shortcuts);
     },
   });
   // The status line advertises this key, so it has to work: the panel is the only
@@ -303,16 +292,7 @@ export function registerTasksCommand(
   pi.registerShortcut(shortcuts.tasks.keyId, {
     description: "Open the task panel",
     handler: async (ctx) => {
-      await openPanel(
-        ctx,
-        processes,
-        loops,
-        chains,
-        foreground,
-        blocked,
-        settingsBindings,
-        shortcuts,
-      );
+      await openPanel(ctx, processes, loops, chains, waiting, settingsBindings, shortcuts);
     },
   });
 }
@@ -328,8 +308,7 @@ async function openPanel(
   processes: ProcessTasks,
   loops: LoopTasks,
   chains: ChainTasks,
-  foreground?: () => number,
-  blocked?: () => number,
+  waiting?: () => WaitingCounts,
   settingsBindings?: PanelSettingsBindings,
   shortcuts: Shortcuts = defaultShortcuts(process.platform),
 ): Promise<void> {
@@ -347,8 +326,7 @@ async function openPanel(
     chains,
     scope,
     Date.now,
-    foreground,
-    blocked,
+    waiting,
     settingsBindings,
     shortcuts,
   );
