@@ -76,7 +76,9 @@ export function dispatchEnding(
   if (view.task.parentId === undefined) {
     // A blocking call's own answer already carries the ending: waking the model
     // again would repeat what it just read (ADR-0027).
-    if (!awaited) {
+    // A detach task ends because the reload asked it to: the session that asked
+    // is gone, so there is no one to tell (ticket #70).
+    if (!awaited && view.task.killReason !== "shutdown") {
       void notifyTaskFinished(options.notice, view).catch((error: unknown) =>
         options.report(noticeFailure(error)),
       );

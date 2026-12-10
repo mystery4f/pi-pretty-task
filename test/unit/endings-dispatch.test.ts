@@ -125,4 +125,12 @@ describe("the ending dispatch", () => {
     expect(d.notice).not.toHaveBeenCalled();
     expect(d.finished).toHaveBeenCalledTimes(1);
   });
+
+  it("says nothing for a task a reload detached", () => {
+    const d = dispatch();
+    dispatchEnding(d.options, viewOf({ status: "killed", killReason: "shutdown" }), false);
+
+    expect(d.notice).not.toHaveBeenCalled();
+    expect(d.finished).toHaveBeenCalledTimes(1);
+  });
 });
