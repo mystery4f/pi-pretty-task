@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-10T09:49:47.107Z",
+  "last_updated": "2026-12-10T10:13:07.419Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -2753,6 +2753,24 @@
       "source_context": "更新 pi-pretty-task 的 README 配置章节",
       "created": "2026-12-08",
       "updated": "2026-12-08"
+    },
+    "sources/obs-2026-12-10-": {
+      "type": "source",
+      "title": "Observation: 链重启用例的偶发失败与落盘等待的修正",
+      "tags": [
+        "pi-pretty-task",
+        "ci",
+        "flaky-test",
+        "persistence",
+        "atomic-write"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-12-10-",
+      "relevance": "high",
+      "observed_at": "2026-12-10T10:13:07.216Z",
+      "source_context": "修复 ubuntu 偶发失败的链重启集成用例",
+      "created": "2026-12-10",
+      "updated": "2026-12-10"
     },
     "sources/panel-input-branch-nested-passes-tests-live-dead": {
       "type": "source",

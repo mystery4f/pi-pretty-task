@@ -66,6 +66,7 @@
 - [Observation: rtk 把 npm run lint 改写为 ESLint 包装器，biome 仓库里输出变假报错](obs-2026-12-06-rtk-npm-run-lint-eslint-biome.md)
 - [Observation: 命名决策：loop 一名保留，不改 scheduler](obs-2026-12-07-loop-scheduler.md)
 - [Observation: README 不再写环境变量配置，configuration.md 保留为历史参考](obs-2026-12-08-readme-%E4%B8%8D%E5%86%8D%E5%86%99%E7%8E%AF%E5%A2%83%E5%8F%98%E9%87%8F%E9%85%8D%E7%BD%AE-configuration-md-%E4%BF%9D%E7%95%99%E4%B8%BA%E5%8E%86%E5%8F%B2%E5%8F%82%E8%80%83.md)
+- [Observation: 链重启用例的偶发失败与落盘等待的修正](obs-2026-12-10-chain-restart-disk-wait.md)
 - [按键分支放错位置：测试全绿、实际不生效](panel-input-branch-nested-passes-tests-live-dead.md)
 - [Diagnosing a pi extension that is installed but not loaded](pi-extension-not-loaded-diagnosis-load-check.md)
 - [pi 扩展实例失效后的 sendMessage 抛出会杀死进程](pi-extension-stale-instance-unhandled-rejection.md)

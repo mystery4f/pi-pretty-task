@@ -347,3 +347,6 @@
 ## [2026-12-10T09:49:47.060Z] retro
 - slug: "reload-runs-only-when-the-turn-is-idle", title: "重载只在回合空闲时执行", category: "pi-core"
 
+## [2026-12-10T10:13:07.219Z] observe
+- slug: "obs-2026-12-10-", title: "链重启用例的偶发失败与落盘等待的修正", relevance: "high"
+
