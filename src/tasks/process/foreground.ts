@@ -41,6 +41,18 @@ export type ForegroundOutcome =
 export type DetachTrigger = "shortcut" | "timeout" | "shutdown";
 
 /**
+ * How long a shutdown waits for the commands still in front before it gives up on
+ * the handover: long enough for a record write on a slow disk, short enough that a
+ * reload is never a hang (ticket #76).
+ */
+const RELEASE_ALL_TIMEOUT_MS = 5_000;
+
+/** A shutdown test spends milliseconds where production spends the constant above. */
+export interface ReleaseAllOptions {
+  readonly timeoutMs?: number;
+}
+
+/**
  * One successful detach. The trigger travels with the result because the key press
  * and the deadline share one seam: without it the transcript would read the same
  * whether a person moved the command or the clock did.
@@ -575,9 +587,28 @@ export class ForegroundRunner {
    * Let every command still in front go, for a shutdown. A detached run leaves a
    * record and an id to follow after the reload; a run nobody adopted leaves
    * neither, and its tree outlives the extension as an orphan (ADR-0020).
+   *
+   * Bounded: the awaited path ends in a record write, and a shutdown that can block
+   * forever is worse than a handover that is skipped (ticket #76). False means the
+   * bound ran out first; the caller must not hand the runtime over then, because
+   * the record this wait was writing may still be missing from disk.
    */
-  async releaseAll(): Promise<void> {
-    await Promise.all(this.live().map((run) => this.detach(run, "shutdown")));
+  async releaseAll(options: ReleaseAllOptions = {}): Promise<boolean> {
+    const timeoutMs = options.timeoutMs ?? RELEASE_ALL_TIMEOUT_MS;
+    let timer: NodeJS.Timeout | undefined;
+    const deadline = new Promise<false>((resolve) => {
+      timer = setTimeout(() => resolve(false), timeoutMs);
+      timer.unref?.();
+    });
+    const settled = Promise.all(this.live().map((run) => this.detach(run, "shutdown"))).then(
+      () => true as const,
+    );
+    const released = await Promise.race([settled, deadline]);
+    clearTimeout(timer);
+    // The work goes on after the deadline, and its rejection now has no caller to
+    // reach: the read of this shutdown has already been answered.
+    if (!released) void settled.catch(() => undefined);
+    return released;
   }
 
   /** Arm the call's own timeout and the configured detach deadline, in that order. */

@@ -830,13 +830,26 @@ export function createExtension(
     // Nothing below may reach pi again: this is cleanup of what this instance
     // still owns, not a session call.
     live = false;
-    await foreground.releaseAll();
+    // Bounded (ADR-0046 residual, ticket #76): a shutdown that can wait forever is
+    // worse than a handover that is skipped. When the wait runs out, the runtime is
+    // let go of here instead of parked, and the load that arrives repairs the
+    // running records as after a restart — visibly `interrupted` (ADR-0007).
+    const released = await foreground.releaseAll();
     if (event.reason === "reload") {
-      // The stores are handed over, not let go of: the same code comes back for them
-      // and keeps supervising the processes it started. Code that does not come back
-      // is let go of by the load that finds it (ADR-0046).
-      parkedAt = sessionTaskDirectory(ctx.cwd, ctx.sessionManager.getSessionId());
-      handover.park(parkedAt, { sessions, processes: processTasks });
+      if (released) {
+        // The stores are handed over, not let go of: the same code comes back for
+        // them and keeps supervising the processes it started. Code that does not
+        // come back is let go of by the load that finds it (ADR-0046).
+        parkedAt = sessionTaskDirectory(ctx.cwd, ctx.sessionManager.getSessionId());
+        handover.park(parkedAt, { sessions, processes: processTasks });
+      } else {
+        // Never silent: a reload that hands nothing over must say so somewhere, and
+        // after `live = false` stderr is the only surface left.
+        process.stderr.write(
+          "pi-pretty-task: the foreground release did not finish in time; this reload hands nothing over\n",
+        );
+        handover.letGo({ sessions, processes: processTasks });
+      }
     }
     stopTimer();
     statusUi = undefined;

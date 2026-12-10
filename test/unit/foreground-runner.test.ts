@@ -11,7 +11,7 @@
 
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   sessionTaskDirectory,
   type TaskScope,
@@ -49,7 +49,7 @@ async function makeRunner(onDetached?: (detached: DetachedResult) => void) {
   });
   const scope: TaskScope = { cwd: dir.path, sessionId: "session-runner" };
   runner.setScope(scope);
-  return { dir, runner, supervisor, scope };
+  return { dir, runner, supervisor, scope, tasks };
 }
 
 /** The task records on disk, which is what a later turn would read. */
@@ -125,10 +125,27 @@ describe("the foreground runner", () => {
     await runner.start({ ...scope, command: "node test.js" });
     expect(runner.live()).toHaveLength(2);
 
-    await runner.releaseAll();
+    expect(await runner.releaseAll({ timeoutMs: 1_000 })).toBe(true);
 
     expect(runner.live()).toHaveLength(0);
     expect(await records(dir.path, scope.sessionId)).toHaveLength(2);
+  });
+
+  it("gives up on a shutdown that cannot finish within its bound", async () => {
+    const { runner, scope, tasks } = await makeRunner();
+    await runner.start({ ...scope, command: "node build.js" });
+    // A store write that never lands: the detach this shutdown waits for never ends.
+    const hang = vi
+      .spyOn(tasks, "adoptForeground")
+      .mockImplementation(() => new Promise<ProcessTask>(() => undefined));
+    const startedAt = Date.now();
+
+    expect(await runner.releaseAll({ timeoutMs: 10 })).toBe(false);
+
+    // The bound is what ends the wait; the run stays in the table for its own ending.
+    expect(Date.now() - startedAt).toBeLessThan(1_000);
+    expect(runner.live()).toHaveLength(1);
+    hang.mockRestore();
   });
 
   it("adopts nothing when the process already ended", async () => {

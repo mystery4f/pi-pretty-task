@@ -75,7 +75,7 @@ export class Handover<R extends ParkedRuntime> {
    */
   park(key: string, runtime: R): void {
     const untaken = this.slot.get(key);
-    if (untaken !== undefined) letGo(untaken.runtime);
+    if (untaken !== undefined) releaseRuntime(untaken.runtime);
     this.slot.set(key, { fingerprint: this.fingerprint, runtime, notices: [] });
   }
 
@@ -91,7 +91,7 @@ export class Handover<R extends ParkedRuntime> {
     if (parked === undefined) return undefined;
     this.slot.delete(key);
     if (parked.fingerprint !== this.fingerprint) {
-      letGo(parked.runtime);
+      releaseRuntime(parked.runtime);
       return undefined;
     }
     return { runtime: parked.runtime, notices: parked.notices };
@@ -104,9 +104,19 @@ export class Handover<R extends ParkedRuntime> {
   stash(key: string, notice: SessionNotice): void {
     this.slot.get(key)?.notices.push(notice);
   }
+
+  /**
+   * The load that is leaving cannot finish the handover — its bounded shutdown wait
+   * ran out (ticket #76). Stop owning the runtime here instead of parking it: its
+   * processes finish on their own, and the load that arrives repairs the records as
+   * after a restart (ADR-0007), so they stay visibly `interrupted`.
+   */
+  letGo(runtime: R): void {
+    releaseRuntime(runtime);
+  }
 }
 
-function letGo(runtime: ParkedRuntime): void {
+function releaseRuntime(runtime: ParkedRuntime): void {
   runtime.sessions.release();
   runtime.processes.release();
 }
