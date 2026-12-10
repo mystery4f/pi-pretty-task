@@ -24,7 +24,11 @@ import type {
 import { createEventBus } from "@earendil-works/pi-coding-agent";
 import type { Component, KeybindingsManager, TUI } from "@earendil-works/pi-tui";
 
-import { createExtension, type ExtensionController } from "../../src/index.js";
+import {
+  createExtension,
+  type ExtensionController,
+  type TaskHandoverOptions,
+} from "../../src/index.js";
 import type { LoopFire } from "../../src/tasks/loop/loop-tasks.js";
 import type { RunningProcess, StartProcessOptions } from "../../src/tasks/process/supervisor.js";
 import { TEST_FOLLOW_POLL_MS, TEST_KILL_CONFIRM_MS, TEST_KILL_GRACE_MS } from "./processes.js";
@@ -130,6 +134,13 @@ export interface HarnessOptions {
    * running-task cap is proved without paying for a spawn (issue #59).
    */
   readonly supervise?: (options: StartProcessOptions) => RunningProcess;
+  /**
+   * The handover a reload goes through (ADR-0046). Defaults to a slot this harness
+   * owns and a fingerprint of its own, so a reload parks a runtime nobody claims and
+   * no two tests can see each other's; a test driving a real reload hands both
+   * harnesses the same slot and fingerprint.
+   */
+  readonly handover?: TaskHandoverOptions;
   /**
    * Receives the terminal notification bytes. The production writer is silent
    * unless stdout is a TTY, and a test runner's stdout is a pipe.
@@ -546,6 +557,7 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
       options.reportProblem?.(message);
     },
     writeTerminal: options.notificationWrite,
+    handover: options.handover ?? { fingerprint: "harness", slot: new Map() },
     // A stop and a follow are real here — real taskkill, real output file — and
     // only the waits between their steps are shortened: a suite that spent the
     // production three seconds per kill was measuring its own patience (#32). The

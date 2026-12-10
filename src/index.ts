@@ -9,6 +9,9 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import {
   createBashTool,
   createPowerShellTool,
@@ -17,12 +20,14 @@ import {
   type ExtensionUIContext,
 } from "@earendil-works/pi-coding-agent";
 import { readSettings, type Settings, writeSettingsFile } from "./config/settings.js";
+import { Handover, type HandoverSlot, type ParkedRuntime } from "./entry/handover.js";
 import { letOneGo, RELEASE_MESSAGE_TITLE, sendSteer } from "./entry/release.js";
+import { sourceFingerprint } from "./entry/source-fingerprint.js";
 import { attachUsageSection } from "./prompt/usage-spec.js";
 import { publishLoopFired, publishTaskFinished } from "./tasks/base/events.js";
 import { fireLabel } from "./tasks/base/format.js";
 import { pruneSessions } from "./tasks/base/retention.js";
-import type { TaskScope } from "./tasks/base/runtime-state.js";
+import { sessionTaskDirectory, type TaskScope } from "./tasks/base/runtime-state.js";
 import { TaskSessions } from "./tasks/base/task-sessions.js";
 import { ChainTasks } from "./tasks/chain/chain-tasks.js";
 import { Iterations, retryBudget } from "./tasks/loop/iterations.js";
@@ -49,6 +54,19 @@ import {
 } from "./ui/notification.js";
 import { publishStatus, registerTasksCommand } from "./ui/tasks-command.js";
 import { createTerminalNotifications } from "./ui/terminal-notification.js";
+
+/** The part of one load that outlives a reload: its records and the processes it supervises. */
+export interface TaskRuntime extends ParkedRuntime {
+  readonly sessions: TaskSessions;
+  readonly processes: ProcessTasks;
+}
+
+export interface TaskHandoverOptions {
+  /** Identifies the code this load ran; a runtime built by other code is let go of. */
+  readonly fingerprint: string;
+  /** The slot to park in and claim from; one map per process. */
+  readonly slot: HandoverSlot<TaskRuntime>;
+}
 
 export interface ExtensionOptions {
   /** Clock seam for tests; defaults to `Date.now`. */
@@ -92,6 +110,13 @@ export interface ExtensionOptions {
    * unit suite wait on process creation instead of the rule (issue #59).
    */
   readonly supervise?: (options: StartProcessOptions) => RunningProcess;
+  /**
+   * How this load finds the runtime the load it replaced parked (ADR-0046). Absent,
+   * the files that run this module are its fingerprint and every load of the process
+   * shares one slot; a test supplies both, so a reload is driven without the
+   * filesystem answering for the code.
+   */
+  readonly handover?: TaskHandoverOptions;
   /** Project root holding `.pi/pretty-task.json`; defaults to `process.cwd()`. */
   readonly projectDir?: string;
   /** Agent settings directory; defaults to `PI_CODING_AGENT_DIR`, then pi's own default. */
@@ -214,15 +239,37 @@ export function createExtension(
   let live = true;
 
   /**
+   * The session this load parked its runtime for, once a reload found it leaving
+   * (ADR-0046). A notice that lands after the park is kept for the load that takes
+   * over instead of being dropped.
+   */
+  let parkedAt: string | undefined;
+  /**
+   * Where a reload hands its stores over. pi evaluates this module again for the load
+   * that replaces this one, so the slot lives on `globalThis`, and the code is
+   * fingerprinted while it is being loaded: a runtime built by files that have been
+   * edited since is let go of, never driven by code it did not run (ADR-0046).
+   */
+  const handover = new Handover<TaskRuntime>({
+    fingerprint:
+      options.handover?.fingerprint ?? sourceFingerprint(dirname(fileURLToPath(import.meta.url))),
+    ...(options.handover === undefined ? {} : { slot: options.handover.slot }),
+  });
+
+  /**
    * The session's message slot: every notice steers, and is displayed, whatever
    * it reports — a notice that reports an ending must not queue behind a turn the
-   * way a loop wake may (ADR-0021). Once the session is gone the notice is
-   * dropped in silence: the record on disk is the truth and the replacement
-   * instance's panel shows the ending, so a stderr line would only narrate the
-   * reload the user asked for.
+   * way a loop wake may (ADR-0021). A load that let go of the session cannot send
+   * any more: on a reload the load that takes over is still owed the notice, so it
+   * waits in the slot (ADR-0046); with nothing parked — a quit, a session switch —
+   * it is dropped in silence, because the record on disk is the truth and nobody
+   * asked for the reload to be narrated.
    */
   const sendNotice: NoticeSender = (notice) => {
-    if (!live) return;
+    if (!live) {
+      if (parkedAt !== undefined) handover.stash(parkedAt, notice);
+      return;
+    }
     pi.sendMessage({ ...notice, display: true }, { deliverAs: "steer", triggerTurn: true });
   };
 
@@ -347,6 +394,43 @@ export function createExtension(
     attached: () => uiAttached,
     write: options.writeTerminal,
   });
+
+  /**
+   * What every ending of a process task means to this load: the notice, the chain
+   * that steps on, the fire that lands on its loop, the terminal and the status line.
+   * The store does not await it; a notice outlives the task.
+   *
+   * A reload rebinds this seam to the load that arrives, so an ending decided after
+   * the handover speaks through the load that is going to stay (ADR-0046).
+   */
+  const onFinish = (view: ProcessTaskView, awaited: boolean): void => {
+    // Published first, and only here: the store awaited the write before
+    // calling this, so a listener reading the record finds the ending (issue
+    // #23). A fire's child task is a task too, and ends the same way.
+    publishTaskFinished(events, view);
+    if (view.task.parentId === undefined) {
+      // A blocking call's own answer already carries the ending: waking the model
+      // again would repeat what it just read (ADR-0027).
+      if (!awaited) void notifyTaskFinished(sendNotice, view).catch(reportNoticeFailure);
+    } else if (view.task.fire === undefined) {
+      // A chain's step ended: the queue reads the step's own record and starts the
+      // next one, or fails the chain and skips what was left (ADR-0013). The step
+      // itself stays silent; the chain speaks for it when the queue ends.
+      void chainTasks.advance(view).catch((error: unknown) => {
+        process.stderr.write(`pi-pretty-task: chain advance failed: ${String(error)}\n`);
+      });
+    } else {
+      // A fire ended: its outcome lands on the owning loop, and only a failed
+      // fire may speak (ADR-0014) — a healthy fire adds nothing to the transcript.
+      void finishFire(view).catch((error: unknown) => {
+        process.stderr.write(`pi-pretty-task: fire record failed: ${String(error)}\n`);
+      });
+    }
+    // The terminal is told about every ending, fire or not: it is not a transcript.
+    terminal.finished(view.task.name, view.task.status);
+    // A finished task changes the count, so the line is refreshed with it.
+    publishStatusLine();
+  };
   const processTasks = new ProcessTasks({
     sessions,
     now,
@@ -360,35 +444,7 @@ export function createExtension(
     followPollMs: options.followPollMs,
     survivedRetryMs: options.survivedRetryMs,
     supervise: options.supervise,
-    // The store does not await the announcement; a notice outlives the task.
-    onFinish: (view, awaited) => {
-      // Published first, and only here: the store awaited the write before
-      // calling this, so a listener reading the record finds the ending (issue
-      // #23). A fire's child task is a task too, and ends the same way.
-      publishTaskFinished(events, view);
-      if (view.task.parentId === undefined) {
-        // A blocking call's own answer already carries the ending: waking the model
-        // again would repeat what it just read (ADR-0027).
-        if (!awaited) void notifyTaskFinished(sendNotice, view).catch(reportNoticeFailure);
-      } else if (view.task.fire === undefined) {
-        // A chain's step ended: the queue reads the step's own record and starts the
-        // next one, or fails the chain and skips what was left (ADR-0013). The step
-        // itself stays silent; the chain speaks for it when the queue ends.
-        void chainTasks.advance(view).catch((error: unknown) => {
-          process.stderr.write(`pi-pretty-task: chain advance failed: ${String(error)}\n`);
-        });
-      } else {
-        // A fire ended: its outcome lands on the owning loop, and only a failed
-        // fire may speak (ADR-0014) — a healthy fire adds nothing to the transcript.
-        void finishFire(view).catch((error: unknown) => {
-          process.stderr.write(`pi-pretty-task: fire record failed: ${String(error)}\n`);
-        });
-      }
-      // The terminal is told about every ending, fire or not: it is not a transcript.
-      terminal.finished(view.task.name, view.task.status);
-      // A finished task changes the count, so the line is refreshed with it.
-      publishStatusLine();
-    },
+    onFinish,
   });
 
   // A foreground run is not a task yet: the handle exists so that a key press or
@@ -685,6 +741,18 @@ export function createExtension(
   });
   pi.on("session_start", async (_event, ctx) => {
     const scope = { cwd: ctx.cwd, sessionId: ctx.sessionManager.getSessionId() };
+    // A runtime parked by the load this one replaced is taken over before anything
+    // is loaded from disk: a task that was running stays running instead of being
+    // repaired to `interrupted`, its ending still reaches a store, and the step of a
+    // chain still advances (ADR-0046). Claiming runs on every session start, so a
+    // park left behind by a load that failed to come up is claimed by the next one.
+    const parked = handover.claim(sessionTaskDirectory(scope.cwd, scope.sessionId));
+    if (parked !== undefined) {
+      sessions.takeOver(parked.runtime.sessions);
+      processTasks.takeOver(parked.runtime.processes);
+      parked.runtime.processes.rebind(onFinish);
+      for (const notice of parked.notices) sendNotice(notice);
+    }
     await loops.attach(scope);
     statusUi = ctx.ui;
     statusScope = scope;
@@ -753,13 +821,23 @@ export function createExtension(
     await recordSafely(loops.completeTurns(scopeOf(ctx), turns ?? []));
     await wakes.settled();
   });
-  pi.on("session_shutdown", () => {
+  pi.on("session_shutdown", async (event, ctx) => {
     // Let the commands still in front go while the store is still open: a run left
     // here unrecorded outlives the extension as a tree with no id to look up (ADR-0020).
+    // Awaited, unlike a detach on a deadline: a reload evaluates this module again and
+    // the load that arrives may claim the stores at once, so the adopted record has to
+    // be on disk before that can happen (ADR-0046).
     // Nothing below may reach pi again: this is cleanup of what this instance
     // still owns, not a session call.
     live = false;
-    void foreground.releaseAll();
+    await foreground.releaseAll();
+    if (event.reason === "reload") {
+      // The stores are handed over, not let go of: the same code comes back for them
+      // and keeps supervising the processes it started. Code that does not come back
+      // is let go of by the load that finds it (ADR-0046).
+      parkedAt = sessionTaskDirectory(ctx.cwd, ctx.sessionManager.getSessionId());
+      handover.park(parkedAt, { sessions, processes: processTasks });
+    }
     stopTimer();
     statusUi = undefined;
     statusScope = undefined;
