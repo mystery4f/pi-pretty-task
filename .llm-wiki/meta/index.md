@@ -369,10 +369,11 @@
 - [[syntheses/pi-background-tasks-源码调研]] — pi-background-tasks 源码调研 *(created: 2026-11-13)*
 - [[syntheses/pi-loop-源码调研]] — pi-loop 源码调研 *(created: 2026-11-13)*
 - [[syntheses/pi-pretty-task-交接结束一条记录的设计待签字]] — pi-pretty-task 交接：结束一条记录的设计（待签字） *(created: 2026-12-10)*
+- [[syntheses/pi-pretty-task-交接重载不打断后台任务的设计待签字]] — pi-pretty-task 交接：重载不打断后台任务的设计（待签字） *(created: 2026-12-10)*
 - [[syntheses/pi-pretty-task-交接v02-收尾状态]] — pi-pretty-task 交接：v0.2 收尾状态 *(created: 2026-11-15)*
 - [[syntheses/pi-pretty-task-文档索引]] — pi-pretty-task 文档索引 *(created: 2026-11-13)*
 - [[syntheses/release-1-0-0-publish-support]] — pi-pretty-task 1.0.0 发布支持落地记录 *(created: 2026-11-16)*
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-10T04:20:26.862Z* | *Total pages: 360*
+*Last updated: 2026-12-10T07:05:09.823Z* | *Total pages: 361*

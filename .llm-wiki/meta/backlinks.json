@@ -288,7 +288,8 @@
     "sources/SRC-2026-12-03-008"
   ],
   "concepts/扩展重载资源转交": [
-    "sources/SRC-2026-12-03-007"
+    "sources/SRC-2026-12-03-007",
+    "syntheses/pi-pretty-task-交接重载不打断后台任务的设计待签字"
   ],
   "concepts/投递语义-triggerturn-deliveras-followup": [
     "sources/SRC-2026-12-03-004"
@@ -1225,7 +1226,10 @@
     "sources/pi-tool-args-validation-and-session-record-visibility",
     "syntheses/pi-pretty-task-交接结束一条记录的设计待签字"
   ],
-  "syntheses/pi-pretty-task-交接结束一条记录的设计待签字": [],
+  "syntheses/pi-pretty-task-交接结束一条记录的设计待签字": [
+    "syntheses/pi-pretty-task-交接重载不打断后台任务的设计待签字"
+  ],
+  "syntheses/pi-pretty-task-交接重载不打断后台任务的设计待签字": [],
   "syntheses/pi-pretty-task-文档索引": [
     "sources/adr-dated-status-and-index-guard",
     "sources/await-state-not-bytes-in-process-tests",
@@ -1243,6 +1247,7 @@
     "sources/windows-taskkill-t-needs-force-for-console-node",
     "syntheses/pi-pretty-task-交接v02-收尾状态",
     "syntheses/pi-pretty-task-交接结束一条记录的设计待签字",
+    "syntheses/pi-pretty-task-交接重载不打断后台任务的设计待签字",
     "syntheses/release-1-0-0-publish-support",
     "syntheses/verify-red-tests-handoff"
   ],

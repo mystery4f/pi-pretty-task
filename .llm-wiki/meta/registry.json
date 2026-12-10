@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-10T04:20:26.862Z",
+  "last_updated": "2026-12-10T07:05:09.823Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -3048,6 +3048,30 @@
         "settleMissedTurn",
         "没轮到的步骤",
         "架构评审 2026-12-10"
+      ],
+      "created": "2026-12-10",
+      "updated": "2026-12-10"
+    },
+    "syntheses/pi-pretty-task-交接重载不打断后台任务的设计待签字": {
+      "type": "synthesis",
+      "title": "pi-pretty-task 交接：重载不打断后台任务的设计（待签字）",
+      "tags": [
+        "handoff",
+        "pi-pretty-task",
+        "reload"
+      ],
+      "aliases": [
+        "重载交接的设计",
+        "重载老毛病",
+        "reload 旧实例覆盖记录"
+      ],
+      "recall_triggers": [
+        "重载交接",
+        "reload handover",
+        "/reload 旧实例还活着",
+        "覆盖 tasks.json",
+        "session_shutdown reason reload",
+        "重载后任务被打断"
       ],
       "created": "2026-12-10",
       "updated": "2026-12-10"
