@@ -1,6 +1,6 @@
 ---
 type: synthesis
-title: pi-pretty-task 交接：重载不打断后台任务的设计（待签字）
+title: pi-pretty-task 交接：重载不打断后台任务（已实施，ADR-0046）
 tags:
   - handoff
   - pi-pretty-task
@@ -20,7 +20,7 @@ created: 2026-12-10
 updated: 2026-12-10
 ---
 
-# pi-pretty-task 交接：重载不打断后台任务的设计（待签字）
+# pi-pretty-task 交接：重载不打断后台任务（已实施，ADR-0046）
 
 来源：2026-12-10 现场验收「结束一条记录」重构（见 [[pi-pretty-task-交接结束一条记录的设计待签字]]）时撞出来的老毛病。老板原话「别急着复盘，这个重载老毛病，你也处理了」。本文是设计稿，2026-12-10 老板回「可以」签字，四条全按推荐；进度见文末。相关概念见 [[扩展重载资源转交]]，文档地图见 [[pi-pretty-task-文档索引]]。
 
@@ -111,3 +111,8 @@ updated: 2026-12-10
 - 2026-12-10 老板回「可以」：四条全按推荐。
 - 2026-12-10 第一块提交 `b012641`（本地，未推送，等验收）：交接模块 `src/entry/handover.ts`、指纹 `src/entry/source-fingerprint.ts`、两个 store 的端口（`release` / `takeOver` / `rebind`），直测 17 条。闸门退出码：`npm run check` 0、`RTK_DISABLED=1 npm run lint` 0、`npm run test:unit` 0（44 个文件 577 条）。现有行为不变：组合根还没接。第二、三块未开始。
 - 实现时机制改了两处，四条决定和行为不变：接管发生在 `session_start` 而不是工厂函数；接管的办法是「认下旧实例已加载的会话，再把旧 store 的 `onFinish` 绑到新实例」，旧 store 不放手，进程的退出钩子不用重挂。
+- 2026-12-10 第二块提交 `2ce9024`（本地，未推送）：组合根四处接线——`session_shutdown` 遇 `reload` 先等前台命令落盘再寄存；`session_start` 在读取磁盘前认领、`takeOver` 两个 store、`rebind` 旧 store 的 `onFinish`；`sendNotice` 失效时写进槽；`onFinish` 提成常量。5 条单测 + 1 条跨重载真进程集成用例；闸门全 0（check、biome 180 文件、test:unit 582 条、load-check 13 工具、全量 70 文件 816 条）。
+- 2026-12-10 第三块：`docs/adr/0046-reload-hands-a-runtime-to-the-load-that-stays.md`、本文档索引一行、`GLOSSARY.md` 的 **Handover** 词条、README 新增「A reload keeps them running」。
+- 2026-12-10 真机验证（会话 `01a25dfc-4111-739c-a840-bdf087487c3a`）：09:31:48 `/reload` 时日志为 `shutdown → release.begin{live:0} → released → parked`，09:31:57 `claim {found:true}`；换手后 `bg-ktqt3` 仍 `running`（记录文件 mtime 停在重载之前，没被重启修复改写），开闸后 `completed`（`crossed the reload after 175 ticks`），排队格 `bg-8oanc` 自动接上、链 `ch-oif8p` 游标到 2；换手后起的根任务通知落盘。
+- 2026-12-10 踩坑（写进验证方法）：**验证交接时不要中途改 `src/`**。指纹按内容算，改一个字符就是「另一份代码」，认领会故意失败并放手（任务被标 `interrupted`）——三次 `found:false` 全由此而来。另：链的步骤按设计不单独发通知；通知落盘要几秒，查太早会误判丢失。
+- 2026-12-10 残余：某次 `session_shutdown` 里 `foreground.releaseAll()` 没有返回（之后三次重载都是 `live:0` 瞬时通过），未复现，已记在 ADR-0046 的「后果」，暂不加超时兜底。

@@ -115,3 +115,6 @@ _Avoid_: per-kind switch, kind handler, strategy, kind adapter
 **Ending**:
 一条 Task 的结局：状态落成六个结束词之一（`completed`、`failed`、`killed`、`interrupted`、`stopped`、`skipped`），`endedAt` 与 `updatedAt` 写同一个时刻（ADR-0010），loop 的记录同时不再有下次触发。结局只成立一次，先写下的那次为准：晚到的退出、第二次终止、重启后跑了两遍的修复，都改不动一条已结束的记录。落哪个词、为什么，由各自的 kind 判——退出码、谁终止的、哪一格失败——结局只负责写下这个结论，原因由 kind 附上，所以四种 kind 的结局是同一种写法。撤回只有一种情形：已 `completed` 的链又被追加了一格，链回到 `running`，结局与原因一并清掉；`failed`、`killed`、`interrupted` 的链不撤回。Fire 与 Iteration 各有自己的结局用词，不属于 Ending。
 _Avoid_: final state, terminal status, completion, closure
+**Handover**:
+`/reload` 换掉一份代码时，旧的那份把运行时（已打开的会话、记录、仍在监管的进程）留在跨模块重新求值仍存在的地方（`globalThis`），新的一份在读取磁盘之前认领它。只有「同一份代码」才认领：`src/` 的指纹在加载时算一次，指纹不同就放手——旧 store 不再写记录，进程自己跑完，新的一份把它按重启处理。交接只交进程侧，Loop 的时间表随实例重建，Iteration 不跨重载；窗口期里发不出去的通知先攒着，由认领的那份代发。
+_Avoid_: takeover, migration, state transfer, hot reload

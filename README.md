@@ -145,6 +145,9 @@ Both triggers — the key and the deadline — end the call with the same shape 
 
 The key also works with the takeover off: the other waiting kinds are a [blocking run](#waiting-inside-the-call), which has nothing to do with adoption, and a running `pretty_task_bg_wait`, which stops waiting without touching the tasks it watches.
 
+## A reload keeps them running
+`/reload` throws the extension away and builds it again; a background task is not part of that. The load that leaves hands its running tasks to the load that arrives, so a build started before a reload is still `running` after it, a queued step still starts, and the ending is announced once — by the code that stayed. A notice that could not be sent before the swap goes out from the new load. Only the code that built a runtime takes it over: when the extension's own files changed in between, the old runtime is let go instead, and the arriving load treats what it finds the way a restart does. [ADR-0046](docs/adr/0046-reload-hands-a-runtime-to-the-load-that-stays.md) has the mechanism.
+
 ## Waiting inside the call
 
 `pretty_task_bg_run` normally answers as soon as the process is running. With `wait: true` it stays open instead and answers when the command ends: the status, exit code and kill reason, then the last 200 lines of its output. Either way it is the same task — recorded, listed in the panel, counted against `maxRunningTasks` from the first millisecond — so nothing here waits for a record to appear first.
