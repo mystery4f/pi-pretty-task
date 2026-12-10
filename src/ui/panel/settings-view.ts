@@ -45,6 +45,9 @@ import type { PanelView } from "./view.js";
 /** The label column: one-cell indent, then the value starts in column 36. */
 const LABEL_COL_WIDTH = 35;
 
+/** Lines the selected row's detail block always occupies, warning slot included. */
+const DETAIL_LINES = 5;
+
 /** The group a setting belongs to; the tab bar and the page headings share it. */
 export type SettingGroupId = "process" | "notify" | "shell" | "shortcuts";
 
@@ -548,6 +551,11 @@ function renderSettingDetail(panel: PanelView, key: SettingKey, width: number): 
       `    ${theme.fg("warning", `⚠ ${shadowedBy} is set in process.env: ${scope} edits save but stay inactive.`)}`,
     );
   }
+  // The block keeps one height whatever the selected key says: a warning, a
+  // longer summary or a missing shadow line must not resize the panel under the
+  // cursor. Five lines hold the widest case (two summary lines, origin, layers,
+  // warning) and leave the rest blank.
+  while (lines.length < DETAIL_LINES) lines.push("");
   return lines;
 }
 

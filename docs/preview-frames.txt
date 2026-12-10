@@ -155,7 +155,7 @@
 │ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
-===== settings (33 rows) =====
+===== settings (34 rows) =====
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ SETTINGS · target: project (/home/mystery/work/storefront/.pi/pretty-task.json)                        │
 │ precedence: env > project (.pi/pretty-task.json) > agent (pretty-task.json) > default                  │
@@ -172,6 +172,7 @@
 │    from env (PI_PRETTY_TASK_MAX_RUNNING_TASKS) · applies immediately                                   │
 │    env=6 · project=10 · agent=— · default=20                                                           │
 │    ⚠ PI_PRETTY_TASK_MAX_RUNNING_TASKS is set in process.env: project edits save but stay inactive.     │
+│                                                                                                        │
 │ Adopt foreground commands          off                                                                 │
 │ Foreground detach timeout          120s                                                                │
 │                                                                                                        │
