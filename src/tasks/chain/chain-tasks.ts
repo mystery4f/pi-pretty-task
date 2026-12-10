@@ -12,6 +12,7 @@
  */
 
 import { elapsedOf } from "../base/format.js";
+import { endRecord, reopenRecord } from "../base/lifecycle.js";
 import type { TaskScope } from "../base/runtime-state.js";
 import type { ChainTask, ProcessTask, Task } from "../base/task.js";
 import type { OwnedTaskSession, TaskSessions } from "../base/task-sessions.js";
@@ -21,6 +22,7 @@ import type {
   StopTaskOptions,
   StopTaskResult,
 } from "../process/process-tasks.js";
+import { settleMissedTurns } from "./kind.js";
 
 /** What a chain needs from the process store: queue a step, run it, stop it. */
 export interface StepRunner {
@@ -136,7 +138,7 @@ export class ChainTasks {
     // An append can land in the window between `revive` reading the chain as running
     // and the ending pass that marks what the chain held: that pass then had no such
     // step to mark, and the step would wait forever (windows-latest CI, run 46604858101).
-    await this.settleMissedTurn(session, chain, step.id);
+    await this.settleMissedTurn(session, chain);
     return { chain, step };
   }
 
@@ -194,10 +196,8 @@ export class ChainTasks {
     // The queue is settled before the step is signalled: the step's end arrives back
     // in `advance`, and a chain that still said `running` would start the next step
     // while the user is stopping it.
-    chain.status = "killed";
+    endRecord(chain, at, "killed");
     chain.killReason = "user";
-    chain.endedAt = at;
-    chain.updatedAt = at;
     await this.sessions.persist(session);
 
     let step: ProcessTaskView | undefined;
@@ -215,15 +215,7 @@ export class ChainTasks {
     }
     // Everything that never got its turn is told so: a reader can see how far the
     // queue got without opening the steps one by one.
-    for (const stepId of chain.steps) {
-      const waiting = session.tasks.get(stepId);
-      if (waiting === undefined || waiting.kind !== "process" || waiting.status !== "waiting") {
-        continue;
-      }
-      waiting.status = "stopped";
-      waiting.endedAt = at;
-      waiting.updatedAt = at;
-    }
+    settleMissedTurns(chain, session.tasks, at);
     await this.sessions.persist(session);
     this.onFinish?.(this.view(chain));
 
@@ -291,45 +283,19 @@ export class ChainTasks {
     error?: string,
   ): Promise<void> {
     const at = this.now();
-    chain.status = status;
-    chain.endedAt = at;
-    chain.updatedAt = at;
-    if (error !== undefined) chain.error = error;
-    if (status === "failed") {
-      for (const id of chain.steps.slice(chain.cursor + 1)) {
-        const step = session.tasks.get(id);
-        if (step === undefined || step.kind !== "process" || step.status !== "waiting") continue;
-        step.status = "skipped";
-        step.endedAt = at;
-        step.updatedAt = at;
-        step.error = `parent ${chain.id} did not succeed: ${error ?? "a step failed"}`;
-      }
-    }
+    endRecord(chain, at, status, error);
+    settleMissedTurns(chain, session.tasks, at);
     await this.sessions.persist(session);
     this.onFinish?.(this.view(chain));
   }
 
   /**
-   * Tell one freshly appended step that its turn will never come, using the statuses the
-   * ending pass would have left: `skipped` behind a failure, `stopped` behind a stop.
+   * Tell a step appended after the chain ended that its turn will never come — the
+   * same pass that ended the queue, run once more now that the step is in it. Only a
+   * step that was told is worth a save.
    */
-  private async settleMissedTurn(
-    session: OwnedTaskSession,
-    chain: ChainTask,
-    stepId: string,
-  ): Promise<void> {
-    if (chain.status === "running") return;
-    const step = session.tasks.get(stepId);
-    if (step === undefined || step.kind !== "process" || step.status !== "waiting") return;
-    const at = this.now();
-    step.endedAt = at;
-    step.updatedAt = at;
-    if (chain.status === "failed") {
-      step.status = "skipped";
-      step.error = `parent ${chain.id} did not succeed: ${chain.error ?? "a step failed"}`;
-    } else {
-      step.status = "stopped";
-    }
+  private async settleMissedTurn(session: OwnedTaskSession, chain: ChainTask): Promise<void> {
+    if (settleMissedTurns(chain, session.tasks, this.now()) === 0) return;
     await this.sessions.persist(session);
   }
 
@@ -390,10 +356,7 @@ export class ChainTasks {
     }
     if (chain.status === "completed") {
       // The queue ran out earlier; the step being appended becomes the next one.
-      chain.status = "running";
-      chain.updatedAt = this.now();
-      chain.endedAt = undefined;
-      chain.error = undefined;
+      reopenRecord(chain, this.now());
     }
   }
 

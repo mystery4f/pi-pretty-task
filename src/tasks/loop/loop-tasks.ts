@@ -18,6 +18,7 @@
 
 import { resolve } from "node:path";
 
+import { endRecord } from "../base/lifecycle.js";
 import { loopPromptPath, sessionTaskDirectory, type TaskScope } from "../base/runtime-state.js";
 import type {
   CmdLoopTask,
@@ -800,26 +801,23 @@ export class LoopTasks {
         } else if (task.status !== "paused") {
           outcome = "already-completed";
         } else if (task.maxFires !== undefined && task.fires >= task.maxFires) {
-          this.finish(task, now, "completed");
+          endRecord(task, now, "completed");
           outcome = "completed-at-limit";
           changed = true;
         } else if (task.expiresAt !== undefined && now >= task.expiresAt) {
-          this.finish(task, now, "completed");
+          endRecord(task, now, "completed");
           outcome = "completed-expired";
           changed = true;
         } else {
           const recurrence = parseSchedule(task.schedule);
           if (recurrence === undefined) {
-            task.status = "failed";
-            task.error = `invalid schedule "${task.schedule}"`;
-            task.endedAt = now;
-            task.nextFireAt = undefined;
+            endRecord(task, now, "failed", `invalid schedule "${task.schedule}"`);
             outcome = "failed";
             changed = true;
           } else {
             const nextFireAt = recurrence.nextFire(now);
             if (nextFireAt === null) {
-              this.finish(task, now, "completed");
+              endRecord(task, now, "completed");
               outcome = "completed";
             } else {
               task.status = "running";
@@ -833,7 +831,7 @@ export class LoopTasks {
 
       case "complete":
         if (task.status === "running" || task.status === "paused") {
-          this.finish(task, now, "completed");
+          endRecord(task, now, "completed");
           outcome = "completed";
           changed = true;
         } else {
@@ -856,17 +854,14 @@ export class LoopTasks {
         }
         const recurrence = parseSchedule(task.schedule);
         if (recurrence === undefined) {
-          task.status = "failed";
-          task.error = `invalid schedule "${task.schedule}"`;
-          task.endedAt = now;
-          task.nextFireAt = undefined;
+          endRecord(task, now, "failed", `invalid schedule "${task.schedule}"`);
           outcome = "failed";
           changed = true;
           break;
         }
         const nextFireAt = recurrence.nextFire(now);
         if (nextFireAt === null) {
-          this.finish(task, now, "completed");
+          endRecord(task, now, "completed");
           outcome = "completed";
         } else {
           task.nextFireAt = nextFireAt;
@@ -1260,21 +1255,17 @@ export class LoopTasks {
     at: number,
   ): "finished" | "rearmed" | "skip" | { recurrence: Recurrence } {
     if (record.maxFires !== undefined && record.fires >= record.maxFires) {
-      this.finish(record, at, "completed");
+      endRecord(record, at, "completed");
       return "finished";
     }
     if (record.expiresAt !== undefined && at >= record.expiresAt) {
-      this.finish(record, at, "completed");
+      endRecord(record, at, "completed");
       return "finished";
     }
 
     const recurrence = parseSchedule(record.schedule);
     if (recurrence === undefined) {
-      record.status = "failed";
-      record.error = `invalid schedule "${record.schedule}"`;
-      record.endedAt = at;
-      record.nextFireAt = undefined;
-      record.updatedAt = at;
+      endRecord(record, at, "failed", `invalid schedule "${record.schedule}"`);
       return "finished";
     }
 
@@ -1283,7 +1274,7 @@ export class LoopTasks {
       // generation) is armed from now rather than fired immediately.
       const nextFireAt = recurrence.nextFire(at);
       if (nextFireAt === null) {
-        this.finish(record, at, "completed");
+        endRecord(record, at, "completed");
       } else {
         record.nextFireAt = nextFireAt;
       }
@@ -1297,12 +1288,12 @@ export class LoopTasks {
   /** Cap, then the next due time; a schedule with no future fire ends the loop. */
   private advanceSchedule(task: LoopBase, recurrence: Recurrence, at: number): void {
     if (task.maxFires !== undefined && task.fires >= task.maxFires) {
-      this.finish(task, at, "completed");
+      endRecord(task, at, "completed");
       return;
     }
     const nextFireAt = nextFireBeyondGap(recurrence, at);
     if (nextFireAt === null) {
-      this.finish(task, at, "completed");
+      endRecord(task, at, "completed");
     } else {
       task.nextFireAt = nextFireAt;
     }
@@ -1431,14 +1422,6 @@ export class LoopTasks {
     } catch (error) {
       return { outcome: "failed", error: messageOf(error) };
     }
-  }
-  private finish(task: LoopBase, at: number, status: "completed" | "failed"): void {
-    task.status = status;
-    task.endedAt = at;
-    task.nextFireAt = undefined;
-    // Every status change ends here, so this is the one place the loop's
-    // recency moves with it (ADR-0010).
-    task.updatedAt = at;
   }
 
   /**

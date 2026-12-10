@@ -339,6 +339,7 @@ describe("the task record file", () => {
       pid: 4242,
       outputBytes: 12,
     });
+    delete leftover.endedAt;
     await new TaskStore(directory).save([leftover]);
 
     const loaded = await new TaskStore(directory, { now: () => 1_700_000_009_000 }).load();
@@ -713,6 +714,7 @@ describe("the task record file", () => {
       pid: 4242,
       parentId: "ch34ef",
     });
+    delete running.endedAt;
     const waiting = processTask({
       id: "bg36ef",
       name: "deploy",
@@ -727,7 +729,8 @@ describe("the task record file", () => {
     const loaded = await new TaskStore(directory, { now: () => 1_700_000_009_000 }).load();
 
     // Nothing will launch the rest of the queue: the process that was running the
-    // chain died with the step it had started.
+    // chain died with the step it had started. The step that never ran is ended at
+    // that same instant, the way a user's stop ends it.
     expect(loaded.find((record) => record.id === "ch34ef")).toMatchObject({
       status: "interrupted",
       endedAt: 1_700_000_009_000,
@@ -736,7 +739,10 @@ describe("the task record file", () => {
     expect(loaded.find((record) => record.id === "bg35ef")).toMatchObject({
       status: "interrupted",
     });
-    expect(loaded.find((record) => record.id === "bg36ef")).toMatchObject({ status: "stopped" });
+    expect(loaded.find((record) => record.id === "bg36ef")).toMatchObject({
+      status: "stopped",
+      endedAt: 1_700_000_009_000,
+    });
     expect(loaded.find((record) => record.id === "bg34ef")).toEqual(done);
   });
 });

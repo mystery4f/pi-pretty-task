@@ -10,6 +10,7 @@
  */
 
 import type { TaskKindRecord } from "../base/kind.js";
+import { endRecord } from "../base/lifecycle.js";
 import type { ProcessTask } from "../base/task.js";
 import { isCount, isFiniteNumber } from "../base/validate.js";
 
@@ -41,14 +42,8 @@ export const processKind: TaskKindRecord = {
   repair(record, at) {
     if (record.kind !== "process") return record;
     if (record.status !== "running") return record;
-    // A restart that ends a record is a state change like any other, so the
-    // recency moves with the ending (ADR-0010).
-    const interrupted: ProcessTask = {
-      ...record,
-      status: "interrupted",
-      endedAt: at,
-      updatedAt: at,
-    };
+    const interrupted: ProcessTask = { ...record };
+    endRecord(interrupted, at, "interrupted");
     interrupted.pid = undefined;
     return interrupted;
   },

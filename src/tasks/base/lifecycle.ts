@@ -10,7 +10,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
-import type { Task, TaskStatus } from "./task.js";
+import type { TaskBase, TaskStatus } from "./task.js";
 
 /** The six statuses a record can end on; every other status means it is still open. */
 export type EndedStatus = Extract<
@@ -19,13 +19,27 @@ export type EndedStatus = Extract<
 >;
 
 /**
+ * The part of a record an ending touches: the fields it writes, and the kind, because
+ * a loop's ending also drops its next fire. Every Task has them, and so does the
+ * `LoopBase` the loop store holds before it knows which kind of loop it is.
+ */
+export type EndingRecord = Pick<TaskBase, "kind" | "status" | "endedAt" | "updatedAt" | "error"> & {
+  nextFireAt?: number;
+};
+
+/**
  * End a record in place, and say whether this call is the one that ended it.
  *
  * An ended record is left exactly as the first ending left it: a late exit, a second
  * stop or a repair that runs twice cannot overwrite it. Why the record ended is the
  * caller's to decide — the error is written only when the caller has one.
  */
-export function endRecord(task: Task, at: number, status: EndedStatus, error?: string): boolean {
+export function endRecord(
+  task: EndingRecord,
+  at: number,
+  status: EndedStatus,
+  error?: string,
+): boolean {
   if (task.endedAt !== undefined) return false;
   task.status = status;
   task.endedAt = at;
@@ -41,7 +55,7 @@ export function endRecord(task: Task, at: number, status: EndedStatus, error?: s
  * the ending instant and the error — is gone. The one caller is a finished chain that
  * gets a step appended.
  */
-export function reopenRecord(task: Task, at: number): void {
+export function reopenRecord(task: EndingRecord, at: number): void {
   task.status = "running";
   task.endedAt = undefined;
   task.error = undefined;

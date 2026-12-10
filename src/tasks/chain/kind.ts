@@ -10,8 +10,36 @@
  */
 
 import type { TaskKindRecord } from "../base/kind.js";
-import type { ChainTask } from "../base/task.js";
+import { type EndedStatus, endRecord } from "../base/lifecycle.js";
+import type { ChainTask, Task } from "../base/task.js";
 import { isCount } from "../base/validate.js";
+
+/**
+ * Tell every step that never got its turn how the chain's ending leaves it: `skipped`
+ * behind a failure, `stopped` behind any other ending (ADR-0013), at the instant the
+ * chain ended. A running chain's queue is left alone — every step still has its turn
+ * coming — and a step that already ran keeps its own ending. Answers how many steps
+ * were told.
+ */
+export function settleMissedTurns(
+  chain: ChainTask,
+  records: ReadonlyMap<string, Task>,
+  at: number,
+): number {
+  if (chain.status === "running") return 0;
+  const failed = chain.status === "failed";
+  const status: EndedStatus = failed ? "skipped" : "stopped";
+  const reason = failed
+    ? `parent ${chain.id} did not succeed: ${chain.error ?? "a step failed"}`
+    : undefined;
+  let told = 0;
+  for (const id of chain.steps) {
+    const step = records.get(id);
+    if (step === undefined || step.kind !== "process" || step.status !== "waiting") continue;
+    if (endRecord(step, at, status, reason)) told += 1;
+  }
+  return told;
+}
 
 export const chainKind: TaskKindRecord = {
   kind: "chain",
@@ -49,9 +77,9 @@ export const chainKind: TaskKindRecord = {
    * queue can never move on, and pretending it is still running would leave a
    * reader waiting for a turn nothing will take (ADR-0013).
    *
-   * The steps still `waiting` behind the cursor are `stopped`, the same word a
-   * user's stop leaves on them: they will never be started. Steps that already
-   * ran keep their own endings.
+   * The steps still `waiting` are `stopped` at that same instant, the way a user's
+   * stop leaves them: they will never be started. Steps that already ran keep their
+   * own endings.
    */
   settle(records, at) {
     const chains = records.filter(
@@ -61,15 +89,8 @@ export const chainKind: TaskKindRecord = {
 
     const byId = new Map(records.map((record) => [record.id, record]));
     for (const chain of chains) {
-      chain.status = "interrupted";
-      chain.endedAt = at;
-      chain.updatedAt = at;
-      for (const id of chain.steps) {
-        const step = byId.get(id);
-        if (step === undefined || step.kind !== "process" || step.status !== "waiting") continue;
-        step.status = "stopped";
-        step.updatedAt = at;
-      }
+      endRecord(chain, at, "interrupted");
+      settleMissedTurns(chain, byId, at);
     }
     return [...byId.values()];
   },

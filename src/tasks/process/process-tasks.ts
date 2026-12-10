@@ -16,6 +16,7 @@ import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { elapsedOf } from "../base/format.js";
+import { type EndedStatus, endRecord } from "../base/lifecycle.js";
 import { type OutputTail, readOutputFrom, readOutputTail } from "../base/output.js";
 import { processOutputPath, sessionTaskDirectory, type TaskScope } from "../base/runtime-state.js";
 import type { KillReason, ProcessTask, Task, TaskStatus } from "../base/task.js";
@@ -1258,34 +1259,34 @@ export class ProcessTasks {
     session.killReasons.delete(task.id);
     session.limitReasons.delete(task.id);
     if (running !== undefined) task.outputBytes = running.bytesWritten();
-    // A stop that was already answered settled this record; a late exit may only
-    // improve its byte count, never overwrite what the kill said.
-    if (task.endedAt !== undefined) return;
     const at = this.now();
-    task.exitCode = exitCode;
-    task.endedAt = at;
-    // Ending is a transition a reader cares about, so the row moves up in the
-    // panel even though its output stopped growing this instant (ADR-0010).
-    task.updatedAt = at;
+    // We asked for this end, so it is a kill even when the exit code looks
+    // ordinary — and the reason says who asked.
+    let status: EndedStatus;
+    let reason: string | undefined;
     if (killReason !== undefined) {
-      // We asked for this end, so it is a kill even when the exit code looks
-      // ordinary — and the reason says who asked.
-      task.status = "killed";
-      task.killReason = killReason;
-      // A note from a kill that once lost is history now that the kill landed:
-      // the record ends killed, and a stale "could not be stopped" would lie.
-      task.error = undefined;
+      status = "killed";
     } else if (failure !== undefined) {
-      task.status = "failed";
-      task.error = failure;
+      status = "failed";
+      reason = failure;
     } else if (exitCode === 0) {
-      task.status = "completed";
+      status = "completed";
     } else {
-      task.status = "failed";
-      task.error =
+      status = "failed";
+      reason =
         exitCode === null
           ? "the command was terminated by a signal"
           : `exited with code ${exitCode}`;
+    }
+    // A stop that was already answered settled this record; a late exit may only
+    // improve its byte count, never overwrite what the kill said.
+    if (!endRecord(task, at, status, reason)) return;
+    task.exitCode = exitCode;
+    if (killReason !== undefined) {
+      task.killReason = killReason;
+      // A note from a kill that once lost is history now that the kill landed: the
+      // record ends killed, and a stale "could not be stopped" would lie.
+      task.error = undefined;
     }
     // A wait is released only after the final status is in the record: the
     // caller's view has to be the end it was waiting for, exit code and all.
