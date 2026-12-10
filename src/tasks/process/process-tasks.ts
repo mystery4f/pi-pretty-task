@@ -451,7 +451,9 @@ export class ProcessTasks {
   private readonly survivedRetryMs: number;
   /** How often a follow read looks at the output file while it waits. */
   private readonly followPollMs: number;
-  private readonly onFinish: ((view: ProcessTaskView, awaited: boolean) => void) | undefined;
+  private onFinish: ((view: ProcessTaskView, awaited: boolean) => void) | undefined;
+  /** Set by `release`: the processes still running end unrecorded from then on. */
+  private released = false;
   /** The shell every task starts in, resolved once so a bad config fails at load. */
   private shellPolicy: ShellPolicy;
 
@@ -487,6 +489,36 @@ export class ProcessTasks {
     this.outputCapBytes = next.outputCapBytes;
     this.maxRunningTasks = next.maxRunningTasks;
     this.shellPolicy = next.shellPolicy;
+  }
+
+  /**
+   * Let go of the session (ADR-0046): a process that ends from here on is neither
+   * recorded nor announced, and nothing is started any more. Saving stops with the
+   * hub, which the caller lets go of together with this store. The processes
+   * themselves are left to finish on their own.
+   */
+  release(): void {
+    this.released = true;
+  }
+
+  /**
+   * Take over what another process store of this process opened (ADR-0046): every
+   * session it had open, with the same records, the same running processes and the
+   * reasons a stop may have noted already. That store keeps ending what it started,
+   * so nothing is booked here again; it answers to this load from then on through
+   * `rebind`.
+   */
+  takeOver(other: ProcessTasks): void {
+    for (const [directory, opened] of other.sessions) this.sessions.set(directory, opened);
+  }
+
+  /**
+   * Answer to the load that took this store's sessions over (ADR-0046): every
+   * ending from here on is announced there, so a chain moves on under the load
+   * that is going to stay.
+   */
+  rebind(onFinish: ProcessTasksOptions["onFinish"]): void {
+    this.onFinish = onFinish;
   }
 
   /** Start a command in the background and return its record immediately. */
@@ -707,6 +739,9 @@ export class ProcessTasks {
       // The spawn opens the output file, so the session directory has to exist
       // before it: this is the one write that does not go through the store.
       await session.store.ensureDirectory();
+      // A store let go of while the directory was being made starts nothing: the
+      // process would have nobody left to end it.
+      if (this.released) return;
       running = this.spawn(session, task, plan);
     } catch (error) {
       fail(errorMessage(error));
@@ -1246,6 +1281,10 @@ export class ProcessTasks {
     exitCode: number | null,
     failure?: string,
   ): void {
+    // A store that was let go of owes this ending to nobody: not the record, not
+    // a waiter, not the load that replaced it. The cleanup below would also take
+    // the reason for a stop away from whoever ends up owning the process.
+    if (this.released) return;
     session.running.delete(task.id);
     this.clearRuntimeCap(session, task.id);
     // A limit ends the task whether or not a signal reached it: the dropped byte

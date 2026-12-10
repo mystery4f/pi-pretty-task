@@ -78,6 +78,8 @@ export class TaskSessions {
    * twice.
    */
   private readonly sessions = new Map<string, Promise<OwnedTaskSession>>();
+  /** Set by `release`: nothing is saved from here on. */
+  private released = false;
 
   constructor(options: TaskSessionsOptions = {}) {
     this.now = options.now ?? Date.now;
@@ -120,7 +122,25 @@ export class TaskSessions {
 
   /** Write the whole record set; queued and best effort in the store itself. */
   persist(session: OwnedTaskSession): Promise<void> {
+    if (this.released) return Promise.resolve();
     return session.store.save([...session.tasks.values()]);
+  }
+
+  /**
+   * Let go of every session this hub holds (ADR-0046): nothing is saved from here
+   * on, whatever is still changed in the records in memory.
+   */
+  release(): void {
+    this.released = true;
+  }
+
+  /**
+   * Take over what another hub of this process loaded (ADR-0046): every session it
+   * had open becomes this hub's, with the same record maps over the same files, so
+   * a session keeps one copy.
+   */
+  takeOver(other: TaskSessions): void {
+    for (const [directory, opened] of other.sessions) this.sessions.set(directory, opened);
   }
 
   /**
