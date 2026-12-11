@@ -231,12 +231,13 @@ Start at [AGENTS.md](AGENTS.md) for the product model and rules, and [GLOSSARY.m
 npm install
 npm run verify    # check + lint + test
 npm run build     # emit dist/
-npm run preview   # build, then re-render docs/preview*.{png,gif}
+npm run preview   # build, then re-render only the images whose frame text changed
+npm run preview -- --all   # force every image
 ```
 
 `npm run check` typechecks without emit, `npm run lint` is Biome, `npm run test` runs vitest over both projects, `npm run test:unit` the pure half in seconds. Style is machine-enforced by `.editorconfig` + Biome; `dist/` is build output and is never committed. [AGENTS.md](AGENTS.md) has the full verification list.
 
-`npm run preview` drives the built panel with scripted keystrokes in a headless browser and writes the images on this page; it needs a Chrome or Edge on the machine (`PREVIEW_BROWSER` points at another one). `npm run preview:dump --only <label>` prints the same frames as text without a browser. [docs/previews.md](docs/previews.md) covers the frames and the colours.
+`npm run preview` drives the built panel with scripted keystrokes in a headless browser and rewrites the images whose frame text changed, leaving the rest byte-identical; it needs a Chrome or Edge on the machine (`PREVIEW_BROWSER` points at another one). `npm run preview:dump --only <label>` prints the same frames as text without a browser. [docs/previews.md](docs/previews.md) covers the frames and the colours.
 
 `npm run load-check` loads `src/index.ts` through pi's own extension loader and prints the errors the TUI shows only once at startup. Run it first when the `pretty_task_*` tools are missing after `/reload`: a `pretty-task.json` with an unknown key fails the whole extension on purpose, and nothing in the session record says why.
 

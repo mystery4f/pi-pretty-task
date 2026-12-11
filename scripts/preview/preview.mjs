@@ -2,7 +2,8 @@
 /**
  * Regenerate the README images from the real panel.
  *
- *   npm run preview          # build, then write docs/preview*.{png,gif}
+ *   npm run preview          # rewrite only the images whose frame text changed
+ *   npm run preview -- --all             # rewrite every image
  *   npm run preview -- --only cmd-loop   # rewrite one image, leave the rest alone
  *   PREVIEW_BROWSER=/path/to/chrome npm run preview
  *   PREVIEW_FRAMES=1 npm run preview   # keep one PNG per animation frame
@@ -11,33 +12,46 @@
  * images the next time this runs. Scratch HTML and frames go to `.tmp/preview/`.
  */
 
-import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import "./pin-environment.mjs";
 import { isMain } from "../main-guard.mjs";
-import { renderDetachCards } from "./card.mjs";
+import { diffFrameText, formatFrameDiff } from "./frame-diff.mjs";
+import { formatFrames, previewParts } from "./frames.mjs";
 import { terminalPage } from "./page.mjs";
-import {
-  captureTour,
-  lastLines,
-  PANEL_COLUMNS,
-  renderChain,
-  renderCommandLoop,
-  renderFailed,
-  renderIteration,
-  renderList,
-  renderSearch,
-  renderSettings,
-  renderTail,
-} from "./render.mjs";
+import { planPreview } from "./preview-plan.mjs";
+import { PANEL_COLUMNS } from "./render.mjs";
 import { launchBrowser, screenshot, writeGif } from "./shoot.mjs";
 import { LEGEND, TOUR } from "./storyboard.mjs";
-import { renderMessageCards, renderStatusLine } from "./transcript.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const DOCS = `${ROOT}docs/`;
 const SCRATCH = `${ROOT}.tmp/preview/`;
+const GOLDEN = "docs/preview-frames.txt";
+
+/**
+ * The frame text this run is measured against: the committed dump at HEAD, not
+ * the working-tree copy. That is what makes `preview:check --write` followed by
+ * `npm run preview` still render the frames the write just recorded. A missing
+ * git baseline falls back to the file if it exists, and to a full render if not.
+ */
+function readBaseline() {
+  try {
+    return execFileSync("git", ["show", `HEAD:${GOLDEN}`], {
+      cwd: ROOT,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+  } catch {
+    try {
+      return readFileSync(`${ROOT}${GOLDEN}`, "utf8");
+    } catch {
+      return null;
+    }
+  }
+}
 const TITLE = "pi — /tasks — ~/work/storefront";
 const TRANSCRIPT_TITLE = "pi — transcript — ~/work/storefront";
 const EDITOR_TITLE = "pi — above the editor";
@@ -71,69 +85,94 @@ async function main() {
   mkdirSync(SCRATCH, { recursive: true });
   mkdirSync(DOCS, { recursive: true });
 
-  const list = lastLines(await renderList());
-  const iteration = lastLines(await renderIteration());
-  const tail = lastLines(await renderTail());
+  // One render pass feeds both the text comparison and the images, so the frames
+  // the diff names are exactly the frames the browser can draw.
+  const { stills, tour: walk } = await previewParts();
+  const stillLines = new Map(stills.map((frame) => [frame.label, frame.lines]));
+  const linesOf = (label) => {
+    const lines = stillLines.get(label);
+    if (lines === undefined) throw new Error(`preview renders no frame named ${label}`);
+    return lines;
+  };
+
   // One image per class of page: the list is not the only thing the panel can show,
   // and a reader deciding whether to install it needs to see a chain and a loop too.
-  const chain = lastLines(await renderChain());
-  const commandLoop = lastLines(await renderCommandLoop());
-  const failed = lastLines(await renderFailed());
-  const search = lastLines(await renderSearch());
-  const settings = lastLines(await renderSettings());
-  // The animation plays `TOUR`, in that order and with that timing: the two frames of
-  // the takeover come first, so the detached task is already one of the rows the rest
-  // of the walk moves through. Every frame is one a renderer already captured.
-  const walk = await captureTour(TOUR);
-  // Every animation frame is padded to the same height so the window keeps its size.
-  // One spare row: a `<pre>` whose text ends with a newline renders one line box fewer
-  // than it has blank rows, and the one frame that fills the height exactly would then
-  // be 19 px taller than the rest — the encoder sizes the canvas from the first frame,
-  // so that frame would be clipped.
-  const rows = Math.max(...walk.map((frame) => frame.lines.length)) + 1;
   // The card is a transcript entry, so it gets its own image: the panel shots can
   // never show it, and it is the only surface a detached command leaves behind.
-  const cards = renderDetachCards();
   // The other two transcript surfaces: the three notice cards, and the line the
   // widget draws above the editor while the panel is closed.
-  const messages = renderMessageCards();
-  const status = await renderStatusLine();
+  const shots = [
+    { label: "list", lines: linesOf("list"), out: "preview.png" },
+    { label: "iteration", lines: linesOf("iteration"), out: "preview-iteration.png" },
+    { label: "tail", lines: linesOf("tail"), out: "preview-tail.png" },
+    { label: "chain", lines: linesOf("chain"), out: "preview-chain.png" },
+    { label: "cmd-loop", lines: linesOf("cmd-loop"), out: "preview-cmdloop.png" },
+    { label: "failed", lines: linesOf("failed"), out: "preview-failed.png" },
+    { label: "search", lines: linesOf("search"), out: "preview-search.png" },
+    { label: "settings", lines: linesOf("settings"), out: "preview-settings.png" },
+    {
+      label: "detach",
+      lines: linesOf("detach-card"),
+      out: "preview-detach.png",
+      frame: "detach-card",
+      title: TRANSCRIPT_TITLE,
+    },
+    {
+      label: "cards",
+      lines: linesOf("cards"),
+      out: "preview-cards.png",
+      title: TRANSCRIPT_TITLE,
+    },
+    {
+      label: "status",
+      lines: linesOf("status"),
+      out: "preview-status.png",
+      title: EDITOR_TITLE,
+    },
+  ];
 
   // `--only <label>` writes one image and leaves every other file alone: a re-run
   // otherwise rewrites all twelve, and the rasteriser moves a few hundred bytes on
   // images nothing changed — noise in the diff, and clearing it with `git checkout --`
-  // can throw away a real change sitting beside it.
+  // can throw away a real change sitting beside it. The default narrows that to the
+  // frames whose text moved; `--all` restores the old full render.
   const onlyIndex = process.argv.indexOf("--only");
   const only = onlyIndex === -1 ? undefined : process.argv[onlyIndex + 1];
-  const writeGifWanted = only === undefined || only === "preview.gif";
-  const shots = [
-    { label: "list", lines: list, out: "preview.png" },
-    { label: "iteration", lines: iteration, out: "preview-iteration.png" },
-    { label: "tail", lines: tail, out: "preview-tail.png" },
-    { label: "chain", lines: chain, out: "preview-chain.png" },
-    { label: "cmd-loop", lines: commandLoop, out: "preview-cmdloop.png" },
-    { label: "failed", lines: failed, out: "preview-failed.png" },
-    { label: "search", lines: search, out: "preview-search.png" },
-    { label: "settings", lines: settings, out: "preview-settings.png" },
-    { label: "detach", lines: cards, out: "preview-detach.png", title: TRANSCRIPT_TITLE },
-    { label: "cards", lines: messages, out: "preview-cards.png", title: TRANSCRIPT_TITLE },
-    { label: "status", lines: status, out: "preview-status.png", title: EDITOR_TITLE },
-  ];
-  const chosen = shots.filter(
-    (shot) => only === undefined || only === shot.label || only === shot.out,
+  const all = process.argv.includes("--all");
+  const baseline = all || only !== undefined ? null : readBaseline();
+  const currentText = formatFrames([...stills, ...walk]);
+  const diff = baseline === null ? null : diffFrameText(baseline, currentText);
+  const missing = new Set(
+    [...shots.map((shot) => shot.out), "preview.gif"].filter((out) => !existsSync(`${DOCS}${out}`)),
   );
+  const plan = planPreview({
+    shots,
+    tourLabels: walk.map((frame) => frame.label),
+    diff,
+    only,
+    all,
+    missing,
+  });
+
   // `--only preview.gif` names the animation and therefore no image at all, which is
   // the documented way to re-render just the clip: only a name that matches nothing
   // anywhere is an error.
-  if (chosen.length === 0 && !writeGifWanted) {
+  if (only !== undefined && plan.shots.length === 0 && !plan.gif) {
     throw new Error(
       `no image named ${only}: one of ${shots.map((shot) => shot.label).join(", ")}, preview.gif`,
     );
   }
+
+  if (diff !== null) console.log(formatFrameDiff(diff));
+  if (plan.shots.length === 0 && !plan.gif) {
+    console.log("no preview image rewritten.");
+    return;
+  }
+
   const wrote = [];
   const browser = await launchBrowser(chromium);
   try {
-    for (const shot of chosen) {
+    for (const shot of plan.shots) {
       await screenshot(browser, {
         htmlPath: writePage(shot.label, { lines: shot.lines, title: shot.title }),
         outPath: `${DOCS}${shot.out}`,
@@ -142,8 +181,14 @@ async function main() {
       wrote.push(shot.out);
     }
 
-    if (writeGifWanted) {
+    if (plan.gif) {
       const frames = [];
+      // Every animation frame is padded to the same height so the window keeps its size.
+      // One spare row: a `<pre>` whose text ends with a newline renders one line box fewer
+      // than it has blank rows, and the one frame that fills the height exactly would then
+      // be 19 px taller than the rest — the encoder sizes the canvas from the first frame,
+      // so that frame would be clipped.
+      const rows = Math.max(...walk.map((frame) => frame.lines.length)) + 1;
       // The keys pressed so far, in order: every frame carries the whole sequence, so a
       // reader can see where they are without rewinding. A frame with no key adds nothing.
       const pressed = [];
@@ -199,7 +244,7 @@ async function main() {
     }
 
     for (const name of wrote) console.log(`${name}  ${String(kb(`${DOCS}${name}`))} KB`);
-    if (writeGifWanted) for (const frame of walk) console.log(`  frame ${frame.label}`);
+    if (plan.gif) for (const frame of walk) console.log(`  frame ${frame.label}`);
   } finally {
     await browser.close();
   }

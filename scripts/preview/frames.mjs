@@ -30,7 +30,7 @@ import { renderMessageCards, renderStatusLine } from "./transcript.mjs";
 // biome-ignore lint/suspicious/noControlCharactersInRegex: strips ANSI SGR colour sequences on purpose
 const plain = (line) => line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd();
 
-export async function previewFrames() {
+async function stillFrames() {
   return [
     { label: "list", lines: lastLines(await renderList()) },
     { label: "tail", lines: lastLines(await renderTail()) },
@@ -44,10 +44,26 @@ export async function previewFrames() {
     { label: "detach-card", lines: renderDetachCards() },
     { label: "cards", lines: renderMessageCards() },
     { label: "status", lines: await renderStatusLine() },
+  ];
+}
+
+/**
+ * The still images and the animation frames from one render pass. `preview.mjs`
+ * plans what it will rewrite from this, and `previewFrames` reads the same
+ * frames back, so the gate, the dump and the images cannot drift apart.
+ */
+export async function previewParts() {
+  return {
+    stills: await stillFrames(),
     // The animation's frames, in `TOUR`'s order: this file filters that list, it never
     // keeps one of its own, so a page the gif shows is always a page the dump prints.
-    ...(await captureTour(TOUR)),
-  ];
+    tour: await captureTour(TOUR),
+  };
+}
+
+export async function previewFrames() {
+  const { stills, tour } = await previewParts();
+  return [...stills, ...tour];
 }
 
 /** The dump's own text: a header per frame with its row count, then the rows. */

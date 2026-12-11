@@ -5,7 +5,8 @@ README 里的图不是手工画的，是脚本驱动**仓库里真实的面板�
 ## 重新生成
 
 ```bash
-npm run preview                              # = npm run build && node scripts/preview/preview.mjs
+npm run preview                              # = npm run build && node scripts/preview/preview.mjs；只重写文本变了的图
+npm run preview -- --all                     # 忽略 diff，全量重写所有图
 npm run preview -- --only cmd-loop           # 只重写这一张，其余文件不碰
 npm run preview:dump --only <label>          # 只打文字帧，不起浏览器
 ```
@@ -33,8 +34,10 @@ README 引用的每一张都必须在上表里、也必须在磁盘上：`test/u
 
 ## 管线
 
-在 `scripts/preview/` 里，十五个文件（`storyboard.d.mts` 只是给 TypeScript 的类型声明，不是脚本；`record/session.json` 是采证快照，不是代码）：
-
+在 `scripts/preview/` 里，二十个脚本（`storyboard.d.mts`、`frame-diff.d.mts`、`preview-plan.d.mts` 只是给 TypeScript 的类型声明，不是脚本；`record/session.json` 是采证快照，不是代码）：
+- `frames.mjs` — 一次渲染产出全部文字帧：`previewParts()` 同时给静图与 `TOUR` 帧，`dump.mjs`、`check-frames.mjs`、`preview.mjs` 共用，门禁比的和图画的是同一份文本。
+- `frame-diff.mjs` — 切帧与逐帧文本 diff：`preview:check` 先一次报出全部 changed/added/removed 帧名；`preview.mjs` 用同一份 diff 决定重画哪张。
+- `preview-plan.mjs` — 纯函数：按 diff、`--only`/`--all` 和缺失文件算出本次要写的图；不起浏览器也能单测。
 - `render.mjs` — 用脚本按键驱动 `TasksPanel`，每按一次键 `await panel.settle()` 后 `render(106)` 抓一帧。面板从 `dist/` 导入，所以必须先 build。列表、进程页、loop 页、chain 页、命令 loop 页、筛到 `failed`、搜一次、按 `s` 进设置页、改道那一帧都从这里出。
 - `fixtures.mjs` — 固定的场景：九个进程、三个 loop、一个 chain、若干输出尾巴。时间基准是常量 `CLOCK`（2026-11-21 09:12 UTC），面板按本机时区渲染，所以图上永远是同一批时间戳。
 - `card.mjs` — 改道卡不是面板页，按键驱动碰不到它：这里把 `{id, trigger, afterSeconds}` 直接交给 `dist/ui/notification.js` 的 `renderTaskDetached`，两个触发器各画一张，同样的宽度断言。
