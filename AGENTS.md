@@ -49,6 +49,7 @@ Source references from the two upstream plugins are cloned under `.tmp/` (git-ig
 - `dist/` is build output: never commit it.
 - Platform behavior is load-bearing. The Windows invocation shape (`cmd.exe /d /s /c`, `windowsVerbatimArguments`), POSIX process groups, `taskkill /PID <n> /T`, and the "SIGTERM → grace → SIGKILL → poll until the group is gone" sequence exist because upstream debugged them the hard way. Keep them, and keep the comment that says why.
 - Tests read the panel's filter list and key counts from the exported constants (`PANEL_FILTERS`, `DEFAULT_PANEL_FILTER`) instead of hard-coding presses, so a default that moves does not turn four cases red.
+- A card test asserts through `stripTerminalSequences` or `visibleWidth`: a rendered line is cut to the card width, so an assertion on its tail passes today and fails as soon as a token or a label gets longer.
 - Every state file write is atomic (temp file + rename) and every read tolerates a corrupt file by falling back to `.prev`.
 - Style is machine-enforced: `.editorconfig` (2 spaces, LF, final newline) plus Biome for both formatting and linting — one tool, so there is no Prettier/ESLint pair to keep in sync. `npm run lint` must be clean before a change is done; do not reformat files you did not otherwise touch. The same run catches import cycles (`suspicious/noImportCycles`): a split that leaves two files importing each other fails `npm run lint`, so the direction of a dependency is enforced rather than remembered.
 - `README.md` is the user-facing entry point, not a changelog: every user-visible capability change lands there in the same change (what it does, the call that uses it, and a regenerated screenshot when the panel changes). The key list and the preview images are test-guarded against panel drift, so edit the README when the panel moves rather than keeping a second copy somewhere else. Material a user never reads — ADRs, scope notes, handoff state — stays out of it.
@@ -133,7 +134,8 @@ Across the two families: one task carries one wake channel. A task a turn starte
 ## Verification
 
 - A fresh clone has no `node_modules`: run `npm ci` first, or every script fails with an unhelpful `'tsc' 不是内部或外部命令`.
-- On this machine (Node 24 / npm 11) `npm ci` can report `Missing: vite@8.4.1 from lock file` while CI (Node 22 / npm 10) is green; for a local bootstrap use `npm install --package-lock=false --no-save`, and do not regenerate `package-lock.json` unless CI agrees.
+- On this machine (Node 24 / npm 11) `npm ci` can report `Missing: vite@8.4.1 from lock file` while CI (Node 22 / npm 10) is green; for a local bootstrap use `npm install --package-lock=false --no-save`, and do not regenerate `package-lock.json` unless CI agrees. That bootstrap only holds while every devDependency is an exact version: add one as `npm i -D <pkg>@<exact>`, never a range, or this machine floats past the lock and CI reds after a locally green run.
+- `npm run deps` — every devDependency is an exact version, the lock root agrees with `package.json`, and the installed copy equals the locked one. `npm run verify` runs it first.
 - `npm run check` — typecheck, no emit (`tsconfig.dev.json`, covers `src/` and `test/`).
 - `npm run build` — emit to `dist/` (`tsconfig.json`). The installed package points pi at `./src/index.ts` (pi transpiles it), so this is a check-and-release step, not a deploy step; `dist/` stays out of git.
 - `npm run lint` — Biome check; `npm run lint:fix` applies safe fixes.
