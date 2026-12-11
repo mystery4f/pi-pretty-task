@@ -60,7 +60,9 @@ jobs:
       - run: npm ci
       - name: Install latest pi packages
         shell: bash
-        run: npm install --no-save --package-lock=false @earendil-works/pi-ai@latest @earendil-works/pi-coding-agent@latest @earendil-works/pi-tui@latest
+        run: |
+          npm install --no-save @earendil-works/pi-ai@latest @earendil-works/pi-coding-agent@latest @earendil-works/pi-tui@latest
+          git checkout -- package-lock.json
       - run: npm run check
       - name: Keep the lock and manifest untouched
         shell: bash
