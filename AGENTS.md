@@ -133,8 +133,9 @@ Across the two families: one task carries one wake channel. A task a turn starte
 
 ## Verification
 
+- Supported pi line: the peers are `^1.9.0` (1.5 is no longer supported), and the three `@earendil-works/pi-*` development packages are pinned to 1.9.1 so local typechecks run the surface CI installs.
 - A fresh clone has no `node_modules`: run `npm ci` first, or every script fails with an unhelpful `'tsc' 不是内部或外部命令`.
-- On this machine (Node 24 / npm 11) `npm ci` can report `Missing: vite@8.4.1 from lock file` while CI (Node 22 / npm 10) is green; for a local bootstrap use `npm install --package-lock=false --no-save`, and do not regenerate `package-lock.json` unless CI agrees. That bootstrap only holds while every devDependency is an exact version: add one as `npm i -D <pkg>@<exact>`, never a range, or this machine floats past the lock and CI reds after a locally green run.
+- The lock is generated with Node 22 / npm 10 and must install on both supported pairs: Node 22 / npm 10 and Node 24 / npm 11. Run `npm ci` then `npm run deps` on each; never regenerate `package-lock.json` with a different npm major. Every devDependency is an exact version: add one as `npm i -D <pkg>@<exact>`, never a range.
 - `npm run deps` — every devDependency is an exact version, the lock root agrees with `package.json`, and the installed copy equals the locked one. `npm run verify` runs it first.
 - `npm run check` — typecheck, no emit (`tsconfig.dev.json`, covers `src/` and `test/`).
 - `npm run build` — emit to `dist/` (`tsconfig.json`). The installed package points pi at `./src/index.ts` (pi transpiles it), so this is a check-and-release step, not a deploy step; `dist/` stays out of git.

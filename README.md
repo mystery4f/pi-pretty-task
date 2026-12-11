@@ -17,7 +17,7 @@ A build that takes six minutes. A watcher that runs all afternoon. A loop that w
 pi install npm:pi-pretty-task
 ```
 
-Requires pi and Node >= 22.19. A local checkout works too: `pi install ./path/to/pi-pretty-task`, or `pi install git:github.com/mystery4f/pi-pretty-task` for the latest `main`.
+Requires pi ^1.9.0 and Node >= 22.19. A local checkout works too: `pi install ./path/to/pi-pretty-task`, or `pi install git:github.com/mystery4f/pi-pretty-task` for the latest `main`.
 
 ## Why use it
 
