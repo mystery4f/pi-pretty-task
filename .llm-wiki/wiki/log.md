@@ -1,5 +1,11 @@
 # Wiki Update Log
 
+## 2026-12-11
+
+- **retro**: {"category":"testing","slug":"card-tests-assert-through-visible-width","title":"Width-limited card cuts the tail a test asserts"}
+- **ensure\_page**: {"page_type":"concept","path":"concepts/依赖版本口径本机必须等于-ci","title":"依赖版本口径：本机必须等于 CI"}
+- **retro**: {"category":"bugfix","slug":"caret-devdeps-local-green-ci-red","title":"Caret devDeps: local green, CI red, broken release"}
+
 ## 2026-12-10
 
 - **retro**: {"category":"process","slug":"rename-fanout-reaches-skills","title":"A settings key rename must reach the pi-plugin skills"}

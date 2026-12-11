@@ -93,6 +93,7 @@
 - [[concepts/一次性-agent-安装]] — 一次性 Agent 安装 *(created: 2026-12-03)*
 - [[concepts/一次性任务once]] — 一次性任务（once） *(created: 2026-12-03)*
 - [[concepts/一次性运行print-json-模式]] — 一次性运行（print / json 模式） *(created: 2026-12-03)*
+- [[concepts/依赖版本口径本机必须等于-ci]] — 依赖版本口径：本机必须等于 CI *(created: 2026-12-11)*
 - [[concepts/优雅降级]] — 优雅降级 *(created: 2026-12-03)*
 - [[concepts/游标重放与有界恢复]] — 游标重放与有界恢复 *(created: 2026-12-03)*
 - [[concepts/有界执行]] — 有界执行 *(created: 2026-12-03)*
@@ -271,6 +272,8 @@
 
 - [[sources/adr-dated-status-and-index-guard]] — An undated ADR cannot be checked for staleness *(created: 2026-11-27)*
 - [[sources/await-state-not-bytes-in-process-tests]] — 进程类测试要等状态，不要等字节 *(created: 2026-11-15)*
+- [[sources/card-tests-assert-through-visible-width]] — Width-limited card cuts the tail a test asserts *(created: 2026-12-11)*
+- [[sources/caret-devdeps-local-green-ci-red]] — Caret devDeps: local green, CI red, broken release *(created: 2026-12-11)*
 - [[sources/ci-red-on-rounded-wall-clock-in-message]] — CI 红在取整后的墙钟数字被写进断言 *(created: 2026-12-07)*
 - [[sources/css-inside-a-js-template-literal-has-no-syntax-check]] — 模板字面量里的 CSS 没有语法检查，坏了只出一个丑图 *(created: 2026-11-27)*
 - [[sources/delete-remote-branch-via-gh-api]] — 删远端分支走 gh API，git push --delete 会被拦 *(created: 2026-11-15)*
@@ -384,4 +387,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-11T02:42:30.580Z* | *Total pages: 369*
+*Last updated: 2026-12-11T08:36:52.229Z* | *Total pages: 372*

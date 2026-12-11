@@ -188,6 +188,9 @@
   "concepts/会话绑定": [
     "sources/SRC-2026-12-03-009"
   ],
+  "concepts/依赖版本口径本机必须等于-ci": [
+    "sources/caret-devdeps-local-green-ci-red"
+  ],
   "concepts/分层恢复策略-recoverypolicy": [
     "sources/SRC-2026-12-03-007"
   ],
@@ -1092,6 +1095,10 @@
   "sources/adr-dated-status-and-index-guard": [],
   "sources/await-state-not-bytes-in-process-tests": [
     "syntheses/verify-red-tests-handoff"
+  ],
+  "sources/card-tests-assert-through-visible-width": [],
+  "sources/caret-devdeps-local-green-ci-red": [
+    "concepts/依赖版本口径本机必须等于-ci"
   ],
   "sources/ci-red-on-rounded-wall-clock-in-message": [],
   "sources/css-inside-a-js-template-literal-has-no-syntax-check": [],

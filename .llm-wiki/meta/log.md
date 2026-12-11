@@ -365,3 +365,12 @@
 ## [2026-12-10T17:41:20.447Z] retro
 - slug: "rename-fanout-reaches-skills", title: "A settings key rename must reach the pi-plugin skills", category: "process"
 
+## [2026-12-11T08:36:19.002Z] retro
+- slug: "caret-devdeps-local-green-ci-red", title: "Caret devDeps: local green, CI red, broken release", category: "bugfix"
+
+## [2026-12-11T08:36:38.740Z] ensure_page
+- page_type: "concept", title: "依赖版本口径：本机必须等于 CI", path: "concepts/依赖版本口径本机必须等于-ci"
+
+## [2026-12-11T08:36:52.091Z] retro
+- slug: "card-tests-assert-through-visible-width", title: "Width-limited card cuts the tail a test asserts", category: "testing"
+

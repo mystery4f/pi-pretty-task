@@ -65,6 +65,7 @@
 - [会话文件持久化唤醒计划](%E4%BC%9A%E8%AF%9D%E6%96%87%E4%BB%B6%E6%8C%81%E4%B9%85%E5%8C%96%E5%94%A4%E9%86%92%E8%AE%A1%E5%88%92.md) — 唤醒计划写入会话文件，/resume 恢复；关闭期间到期的立即触发并标注迟到
 - [会话流链接](%E4%BC%9A%E8%AF%9D%E6%B5%81%E9%93%BE%E6%8E%A5.md) — 由 `internal/` 维护的某个对话与 Wakeshift 之间的流式连接。
 - [会话绑定](%E4%BC%9A%E8%AF%9D%E7%BB%91%E5%AE%9A.md) — 任务默认只在创建它的 Pi 会话中触发，避免重复执行。
+- [依赖版本口径：本机必须等于 CI](%E4%BE%9D%E8%B5%96%E7%89%88%E6%9C%AC%E5%8F%A3%E5%BE%84%E6%9C%AC%E6%9C%BA%E5%BF%85%E9%A1%BB%E7%AD%89%E4%BA%8E-ci.md)
 - [分层恢复策略 (recoveryPolicy)](%E5%88%86%E5%B1%82%E6%81%A2%E5%A4%8D%E7%AD%96%E7%95%A5-recoverypolicy.md) — never/confirm/safe-auto 三档：文件与已分类远程探针自动恢复，本地 shell 轮询需确认，spawn 默认不可重放。
 - [判别式 source.type](%E5%88%A4%E5%88%AB%E5%BC%8F-sourcetype.md) — 唯一权威的模式判别字段，避免严格 schema 规范化把可选备选字段拼成互相冲突的 source。
 - [动态目标循环](%E5%8A%A8%E6%80%81%E7%9B%AE%E6%A0%87%E5%BE%AA%E7%8E%AF.md) — 通过 `LoopUpdate` 自报进度（status/state/metrics/doneCriteria）的自定节奏循环。

@@ -15,6 +15,8 @@
 - [@puh00/pi-merge-watcher — Gerrit/GitHub merge event watcher](SRC-2026-12-03-011.md)
 - [An undated ADR cannot be checked for staleness](adr-dated-status-and-index-guard.md)
 - [进程类测试要等状态，不要等字节](await-state-not-bytes-in-process-tests.md)
+- [Width-limited card cuts the tail a test asserts](card-tests-assert-through-visible-width.md)
+- [Caret devDeps: local green, CI red, broken release](caret-devdeps-local-green-ci-red.md)
 - [CI 红在取整后的墙钟数字被写进断言](ci-red-on-rounded-wall-clock-in-message.md)
 - [模板字面量里的 CSS 没有语法检查，坏了只出一个丑图](css-inside-a-js-template-literal-has-no-syntax-check.md)
 - [删远端分支走 gh API，git push --delete 会被拦](delete-remote-branch-via-gh-api.md)

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-11T02:42:30.580Z",
+  "last_updated": "2026-12-11T08:36:52.229Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -442,6 +442,25 @@
       "description": "任务默认只在创建它的 Pi 会话中触发，避免重复执行。",
       "created": "2026-12-03",
       "updated": "2026-12-03"
+    },
+    "concepts/依赖版本口径本机必须等于-ci": {
+      "type": "concept",
+      "title": "依赖版本口径：本机必须等于 CI",
+      "aliases": [
+        "本机与CI同版本",
+        "devDeps 精确版本",
+        "依赖漂移",
+        "npm lock 漂移"
+      ],
+      "recall_triggers": [
+        "本地绿 CI 红",
+        "依赖版本不一致",
+        "caret 范围",
+        "npm install --package-lock=false",
+        "发布后 CI 失败"
+      ],
+      "created": "2026-12-11",
+      "updated": "2026-12-11"
     },
     "concepts/分层恢复策略-recoverypolicy": {
       "type": "concept",
@@ -1942,6 +1961,24 @@
       "slug": "await-state-not-bytes-in-process-tests",
       "created": "2026-11-15",
       "updated": "2026-11-15"
+    },
+    "sources/card-tests-assert-through-visible-width": {
+      "type": "source",
+      "title": "Width-limited card cuts the tail a test asserts",
+      "category": "testing",
+      "status": "insight",
+      "slug": "card-tests-assert-through-visible-width",
+      "created": "2026-12-11",
+      "updated": "2026-12-11"
+    },
+    "sources/caret-devdeps-local-green-ci-red": {
+      "type": "source",
+      "title": "Caret devDeps: local green, CI red, broken release",
+      "category": "bugfix",
+      "status": "insight",
+      "slug": "caret-devdeps-local-green-ci-red",
+      "created": "2026-12-11",
+      "updated": "2026-12-11"
     },
     "sources/ci-red-on-rounded-wall-clock-in-message": {
       "type": "source",
