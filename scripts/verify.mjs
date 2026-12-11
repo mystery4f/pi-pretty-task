@@ -16,7 +16,7 @@
 import { spawnSync } from "node:child_process";
 
 /** The gates, in the order a failure is cheapest to fix first. */
-const GATES = ["check", "lint", "test"];
+const GATES = ["deps", "check", "lint", "test"];
 
 const wanted = process.argv.slice(2).filter((argument) => !argument.startsWith("-"));
 const gates = wanted.length > 0 ? wanted : GATES;

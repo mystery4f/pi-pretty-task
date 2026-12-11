@@ -69,6 +69,7 @@
     "prepack": "npm run build",
     "prepare": "git config core.hooksPath .githooks",
     "check": "tsc -p tsconfig.dev.json",
+    "deps": "node scripts/deps-check.mjs",
     "lint": "biome check .",
     "lint:fix": "biome check --fix .",
     "format": "biome format --write .",
