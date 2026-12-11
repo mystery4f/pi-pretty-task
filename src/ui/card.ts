@@ -48,7 +48,8 @@ export function cardComponent(spec: CardSpec, theme: Theme): Component {
     // Nothing is cached: every render measures the spec afresh, so a theme change
     // needs no invalidation pass.
     invalidate(): void {},
-    render(width: number): readonly string[] {
+    // Mutable on purpose: the pinned pi-tui types render as `string[]` in CI.
+    render(width: number): string[] {
       const total = Math.max(MIN_CARD_WIDTH, Math.min(width, MAX_CARD_WIDTH));
       const room = total - 4;
       const frame = (text: string): string => theme.fg("borderAccent", text);
