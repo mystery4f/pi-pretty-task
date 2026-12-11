@@ -16,6 +16,7 @@
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
+import { diffFrameText, formatFrameDiff } from "./frame-diff.mjs";
 import { formatFrames, previewFrames } from "./frames.mjs";
 
 const GOLDEN = "docs/preview-frames.txt";
@@ -56,6 +57,7 @@ const frame = (lines, index) => {
   return label;
 };
 
+console.error(formatFrameDiff(diffFrameText(golden, text)));
 console.error(`preview frames changed at line ${String(at + 1)}`);
 console.error(`  frame:    ${frame(want, at)}`);
 console.error(`  ${GOLDEN}: ${JSON.stringify(want[at] ?? "")}`);
