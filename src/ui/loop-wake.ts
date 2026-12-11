@@ -12,9 +12,8 @@
  */
 
 import type { ExtensionAPI, MessageRenderer } from "@earendil-works/pi-coding-agent";
-import { Text } from "@earendil-works/pi-tui";
-
 import type { LoopFire } from "../tasks/loop/loop-tasks.js";
+import { cardComponent } from "./card.js";
 
 /** Custom message type the loop-wake renderer is registered under. */
 export const LOOP_WAKE_CUSTOM_TYPE = "loop-wake";
@@ -47,15 +46,36 @@ export function sendLoopWake(pi: ExtensionAPI, fire: LoopFire): void {
   );
 }
 
-/** Draws one wake: a header, then the prompt exactly as the fire carried it. */
+/** Draws one wake: the loop in the card's top edge, its prompt as the body. */
 export const renderLoopWake: MessageRenderer<LoopWakeDetails> = (message, _options, theme) => {
   const details = message.details;
   if (details === undefined) return undefined;
-  const header = [
-    theme.fg("accent", "↻ loop"),
-    theme.bold(details.name),
-    theme.fg("muted", `(${details.id})`),
-    theme.fg("muted", `· ${details.schedule} · fire ${String(details.fire)}`),
-  ].join(" ");
-  return new Text([header, message.content].join("\n"), 0, 0);
+  return cardComponent(
+    {
+      title: details.name,
+      status: {
+        label: "↻ loop fire",
+        colour: "accent",
+        id: details.id,
+        meta: [details.schedule, `fire #${String(details.fire)}`],
+      },
+      // The prompt is the message content, so the card repeats it verbatim (ADR-0024).
+      body: promptText(message.content).split("\n"),
+    },
+    theme,
+  );
 };
+
+/** The prompt as text: a wake carries text, though the message type also allows images. */
+function promptText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .map((part) =>
+      typeof part === "object" && part !== null && "text" in part
+        ? String((part as { text?: unknown }).text ?? "")
+        : "",
+    )
+    .filter((text) => text !== "")
+    .join("\n");
+}

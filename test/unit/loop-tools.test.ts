@@ -267,9 +267,10 @@ describe("loop tools", () => {
     });
 
     const rendered = task.harness.render("loop-wake", message.details);
-    expect(rendered).toContain("loop");
-    expect(rendered).toContain("fire 1");
+    // The card names the loop in its top edge and the ending on its status line.
     expect(rendered).toContain("keep working on the refactor");
+    expect(rendered).toContain("loop fire");
+    expect(rendered).toContain(created.id);
 
     const listed = await task.harness.call("pretty_task_loop_list", { id: created.id });
     expect(detailsOf(listed)).toMatchObject({ fires: 1, lastFireAt: task.now });

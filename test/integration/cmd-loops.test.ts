@@ -370,7 +370,7 @@ describe("command loops", () => {
     // details, with theme tokens instead of raw escape codes.
     const drawn = task.harness.render(notice?.customType ?? "", notice?.details);
     expect(drawn).toContain("chatty #1");
-    expect(drawn).toContain("exit code: 7");
+    expect(drawn).toContain("failed");
     expect(drawn).toContain("step-12");
     expect(drawn).toContain("<error>");
 

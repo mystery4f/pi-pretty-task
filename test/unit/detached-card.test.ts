@@ -6,6 +6,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
+import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { describe, expect, it } from "vitest";
 import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import { detachReason } from "../../src/tasks/process/foreground.js";
@@ -49,31 +50,30 @@ describe("the detach card", () => {
     expect(harness.rendererTypes).not.toContain(TASK_DETACHED_ENTRY_TYPE);
   });
 
-  it("frames the card: padding, a title line, a blank, then the body", () => {
+  it("frames the card, with the record on its top edge and the brand at the end", () => {
     const lines = drawLines({ id: "bg-nkrja", trigger: "shortcut", afterSeconds: 40 });
-    // The host adds one Spacer above the component and nothing else, so the panel and
-    // its padding are the renderer's own: one blank row each side, one column each side.
-    expect(lines[0]).toBe("");
-    expect(lines.at(-1)).toBe("");
-    expect(lineAt(lines, 1).startsWith(" ")).toBe(true);
-    expect(lines[2]).toBe("");
-    // Title, blank, two body lines: the shape the framed notices in the transcript have.
-    expect(lines.filter((line) => line !== "")).toHaveLength(4);
+    // The frame is the renderer's own: the host adds one Spacer above and no border.
+    expect(lines[0]).toMatch(/^╭─ bg-nkrja /);
+    expect(lines[0]).toContain("▣ pretty-task");
+    expect(lines[0]?.endsWith("╮")).toBe(true);
+    expect(lines.at(-1)).toBe(`╰${"─".repeat(78)}╯`);
+    // Every row is the full card width, so the right border lines up.
+    for (const line of lines) expect(visibleWidth(line)).toBe(80);
   });
 
-  it("draws the record, the trigger and how long it held, from the entry's data", () => {
+  it("draws the record, the ending and how long it held, from the entry's data", () => {
     const lines = drawLines({ id: "bg-nkrja", trigger: "shortcut", afterSeconds: 40 });
-    const title = lineAt(lines, 1).trim();
-    expect(title).toContain("↪ moved to the background");
-    expect(title).toContain("bg-nkrja");
-    expect(title).toContain("held 40.0s");
+    expect(lineAt(lines, 0)).toContain("bg-nkrja");
+    const status = lineAt(lines, 1);
+    expect(status).toContain("↪ detached");
+    expect(status).toContain("held 40.0s");
     // The clause is the one the tool result carried: one trigger, one wording.
-    expect(lineAt(lines, 3).trim()).toBe(
+    expect(lineAt(lines, 3)).toContain(
       detachReason({ trigger: "shortcut", afterSeconds: 40 }, SHORTCUTS.release),
     );
     expect(lineAt(lines, 3)).toContain("ctrl+shift+b");
-    expect(lineAt(lines, 4)).toContain("pretty_task_bg_logs id=bg-nkrja");
-    expect(lineAt(lines, 5)).toContain("pretty_task_bg_kill id=bg-nkrja");
+    expect(lineAt(lines, 5)).toContain("pretty_task_bg_logs id=bg-nkrja");
+    expect(lineAt(lines, 6)).toContain("pretty_task_bg_kill id=bg-nkrja");
   });
 
   it("names the deadline rather than the key when the timeout moved it", () => {
@@ -96,25 +96,25 @@ describe("the detach card", () => {
     expect(harness.renderEntry(TASK_DETACHED_ENTRY_TYPE, undefined)).toBe("");
   });
 
-  it("keeps every line plain text and inside the panel at 40, 80 and 120 columns", () => {
+  it("keeps every line plain text and inside the frame at 40, 80 and 120 columns", () => {
     // plainTheme draws exactly what it is given: a colour leaking into the string
-    // would show here as an escape, and a panel narrower than its text would push a
-    // line past the width instead of wrapping it.
+    // would show here as an escape, and a line wider than the card would push the
+    // right border out of line.
     const card = { id: "bg-nkrja", trigger: "shortcut", afterSeconds: 40 } as const;
     const collapsed = (lines: readonly string[]): string =>
-      lines.join(" ").replaceAll(/\s+/g, " ").trim();
+      lines.join(" ").replaceAll(/─+/g, "─").replaceAll(/\s+/g, " ").trim();
     const wide = drawLines(card, 120);
     for (const width of [40, 80, 120]) {
       const lines = drawLines(card, width);
       for (const line of lines) {
-        expect(line.includes(String.fromCharCode(27))).toBe(false);
-        expect(line).not.toContain("<");
-        expect(line.length).toBeLessThanOrEqual(width);
+        // The reset sequences a truncated line carries are the terminal's, not a
+        // colour leaking in: the visible text stays plain and inside the frame.
+        expect(stripTerminalSequences(line)).not.toContain("<");
+        expect(visibleWidth(line)).toBe(Math.min(width, 100));
+        expect(stripTerminalSequences(line)).toMatch(/^[╭│╰]/);
       }
-      // A narrow panel wraps the body onto more lines; it never drops a word, so the
-      // three widths draw one text and differ only in whitespace.
-      expect(lines.length).toBeGreaterThanOrEqual(wide.length);
-      expect(collapsed(lines)).toBe(collapsed(wide));
+      // 80 and 120 hold the same text; only the padding differs.
+      if (width >= 80) expect(collapsed(lines)).toBe(collapsed(wide));
     }
   });
 });

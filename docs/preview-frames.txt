@@ -191,52 +191,62 @@
 │ type to search · ↑/↓ · Enter edit · alt+r reset · Tab tabs · ctrl+t target · Esc back                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
-===== detach-card (15 rows) =====
+===== detach-card (17 rows) =====
+╭─ bg-7h3q2 ─────────────────────────────────────────────────────────────────── ▣ pretty-task ─╮
+│ ↪ detached · held 40.0s                                                                      │
+│                                                                                              │
+│ the user moved it off the front with ctrl+shift+b                                            │
+│                                                                                              │
+│ follow: pretty_task_bg_logs id=bg-7h3q2                                                      │
+│ stop: pretty_task_bg_kill id=bg-7h3q2                                                        │
+╰──────────────────────────────────────────────────────────────────────────────────────────────╯
 
- ↪ moved to the background bg-7h3q2 · held 40.0s
+╭─ bg-7h3q2 ─────────────────────────────────────────────────────────────────── ▣ pretty-task ─╮
+│ ↪ detached · held 1m 31s                                                                     │
+│                                                                                              │
+│ it had held the front for 91s, so the foreground timeout moved it                            │
+│                                                                                              │
+│ follow: pretty_task_bg_logs id=bg-7h3q2                                                      │
+│ stop: pretty_task_bg_kill id=bg-7h3q2                                                        │
+╰──────────────────────────────────────────────────────────────────────────────────────────────╯
 
- the user moved it off the front with ctrl+shift+b
- follow: pretty_task_bg_logs id=bg-7h3q2
- stop: pretty_task_bg_kill id=bg-7h3q2
+===== cards (37 rows) =====
 
-
-
- ↪ moved to the background bg-7h3q2 · held 1m 31s
-
- it had held the front for 91s, so the foreground timeout moved it
- follow: pretty_task_bg_logs id=bg-7h3q2
- stop: pretty_task_bg_kill id=bg-7h3q2
-
-
-===== cards (29 rows) =====
-
- ● failed test (bg-9vw3b) · process · 1m 04s
- exit code: 1
- last output:
-    RUN  v5.1.0 /home/mystery/work/storefront
-
-    ❯ test/integration/checkout.spec.ts (3 tests | 1 failed) 2.41s
-      × posts an order when the cart holds one line item
-        → expected 201, received 502
-
-    Test Files  1 failed | 2 passed (3)
-         Tests  1 failed | 27 passed (28)
-
-
-
- ⚑ signalled ci-poll (lc-7k2m9) · fire #8 · 2.1s
- exit code: 1
- report (4 of 4 lines):
-   ci-status: main is 3 commits ahead of the deployed build
-     deploy  a91c4e2  (2h ago)
-     head    4f0b7d1  (11m ago)
-   exit: 1 — the branch moved since the last deploy
- full output: /home/mystery/work/storefront/.pi/tasks/session/lc-7k2m9-8.log
+ ╭─ test ───────────────────────────────────────────────────────────────────── ▣ pretty-task ─╮
+ │ ● failed  bg-9vw3b · process · 1m 04s · exit 1                                             │
+ │                                                                                            │
+ │  RUN  v5.1.0 /home/mystery/work/storefront                                                 │
+ │                                                                                            │
+ │  ❯ test/integration/checkout.spec.ts (3 tests | 1 failed) 2.41s                            │
+ │    × posts an order when the cart holds one line item                                      │
+ │      → expected 201, received 502                                                          │
+ │                                                                                            │
+ │  Test Files  1 failed | 2 passed (3)                                                       │
+ │       Tests  1 failed | 27 passed (28)                                                     │
+ │                                                                                            │
+ │ read: pretty_task_bg_logs id=bg-9vw3b                                                      │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
 
- ↻ loop hourly-review (lp-9f3kd) · 0 * * * * · fire 6
- Review the commits from the last hour, run the unit suite and report anything broken.
+ ╭─ ci-poll ────────────────────────────────────────────────────────────────── ▣ pretty-task ─╮
+ │ ⚑ signalled  lc-7k2m9 · fire #8 · 2.1s · exit 1                                            │
+ │                                                                                            │
+ │ ci-status: main is 3 commits ahead of the deployed build                                   │
+ │   deploy  a91c4e2  (2h ago)                                                                │
+ │   head    4f0b7d1  (11m ago)                                                               │
+ │ exit: 1 — the branch moved since the last deploy                                           │
+ │                                                                                            │
+ │ read: pretty_task_loop_list id=lc-7k2m9                                                    │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+ ╭─ hourly-review ──────────────────────────────────────────────────────────── ▣ pretty-task ─╮
+ │ ↻ loop fire  lp-9f3kd · 0 * * * * · fire #6                                                │
+ │                                                                                            │
+ │ Review the commits from the last hour, run the unit suite and report anything broken.      │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
 ===== status (3 rows) =====
@@ -267,20 +277,21 @@ background. Follow: pretty_task_bg_logs bg-v5y1b · Stop: pretty_task_bg_kill bg
 command belongs in pretty_task_bg_run from here: another one in the front would only be moved the
 same way.
 
-===== session:card (13 rows) =====
+===== session:card (14 rows) =====
 
 ↪ moved to bg-v5y1b — the user moved it off the front with ctrl+shift+b. Still running in the
 background. Follow: pretty_task_bg_logs bg-v5y1b · Stop: pretty_task_bg_kill bg-v5y1b. A long
 command belongs in pretty_task_bg_run from here: another one in the front would only be moved the
 same way.
 
-
- ↪ moved to the background bg-v5y1b · held 4.0s
-
- the user moved it off the front with ctrl+shift+b
- follow: pretty_task_bg_logs id=bg-v5y1b
- stop: pretty_task_bg_kill id=bg-v5y1b
-
+╭─ bg-v5y1b ─────────────────────────────────────────────────────────────────── ▣ pretty-task ─╮
+│ ↪ detached · held 4.0s                                                                       │
+│                                                                                              │
+│ the user moved it off the front with ctrl+shift+b                                            │
+│                                                                                              │
+│ follow: pretty_task_bg_logs id=bg-v5y1b                                                      │
+│ stop: pretty_task_bg_kill id=bg-v5y1b                                                        │
+╰──────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ===== story:start (11 rows) =====
 ── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
@@ -439,15 +450,18 @@ same way.
 │ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
-===== cards:finished (9 rows) =====
+===== cards:finished (12 rows) =====
 
- ● completed for i in $(seq 1 100); do echo "front tick $i a… (bg-v5y1b) · process · 5m 12s
- exit code: 0
- last output:
-   front tick 98 at 20:31:04
-   front tick 99 at 20:31:07
-   front tick 100 at 20:31:10
- … older output left out — pretty_task_bg_logs id=bg-v5y1b
+ ╭─ for i in $(seq 1 100); do echo "front tick $i a… ───────────────────────── ▣ pretty-task ─╮
+ │ ● completed  bg-v5y1b · process · 5m 12s · exit 0                                          │
+ │                                                                                            │
+ │ front tick 98 at 20:31:04                                                                  │
+ │ front tick 99 at 20:31:07                                                                  │
+ │ front tick 100 at 20:31:10                                                                 │
+ │ … older output left out                                                                    │
+ │                                                                                            │
+ │ read: pretty_task_bg_logs id=bg-v5y1b                                                      │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
 ===== status:line (3 rows) =====

@@ -180,7 +180,6 @@ describe("finished-task notice", () => {
     expect(drawn).toContain("build docs");
     expect(drawn).toContain(started.id);
     expect(drawn).toContain("completed");
-    expect(drawn).toContain("exit code: 0");
     expect(drawn).toContain("docs written");
     // Colours come from the theme, so every colour is a token, not an escape code.
     expect(drawn).toContain("<success>");
@@ -216,7 +215,7 @@ describe("killed task notice", () => {
     const drawn = harness.render(TASK_FINISHED_CUSTOM_TYPE, notice.details);
     expect(drawn).toContain("dev server");
     expect(drawn).toContain("k1x9zq");
-    expect(drawn).toContain("the user killed it");
+    expect(drawn).toContain("killed");
     expect(drawn).toContain("listening on :3000");
     expect(drawn).toContain("<warning>");
   });

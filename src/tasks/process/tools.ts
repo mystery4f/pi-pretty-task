@@ -15,6 +15,7 @@ import type {
   ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
+import { renderToolCall, renderToolResult } from "../../ui/tool-rows.js";
 import { commandPreview, formatBytes, formatDuration } from "../base/format.js";
 import type { OutputTail } from "../base/output.js";
 import {
@@ -705,6 +706,8 @@ export function processTaskTools(
     label: "Run in background",
     description: RUN_DESCRIPTION,
     parameters: runParameters(registeredTemplates, options.shortcuts.release),
+    renderCall: renderToolCall("pretty_task_bg_run"),
+    renderResult: renderToolResult("pretty_task_bg_run"),
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       // Resolve the template before any store call: an unknown name must not
       // leave a task behind, and an explicit field on the call wins over the
@@ -892,7 +895,12 @@ export function processTaskTools(
                     .join("\n"),
                 },
               ],
-              details: { ...taskDetails(blocked.view), waited: true, stop: blocked.stop },
+              details: {
+                ...taskDetails(blocked.view),
+                waited: true,
+                stop: blocked.stop,
+                outputTail: tail.text,
+              },
             };
           }
           // Three endings, three receipts, and no sentence shared between them (ADR-0027).
@@ -931,7 +939,12 @@ export function processTaskTools(
                 ].join("\n"),
               },
             ],
-            details: { ...taskDetails(blocked.view), waited: false, stop: blocked.stop },
+            details: {
+              ...taskDetails(blocked.view),
+              waited: false,
+              stop: blocked.stop,
+              outputTail: tail.text,
+            },
           };
         }
         // Nothing to wait for: the record vanished between the spawn and the wait,
@@ -965,6 +978,8 @@ export function processTaskTools(
     description:
       "Show background tasks of this session: status, elapsed time and output size. Pass an id for one task, or omit it to list them all.",
     parameters: StatusParameters,
+    renderCall: renderToolCall("pretty_task_bg_status"),
+    renderResult: renderToolResult("pretty_task_bg_status"),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const scope = scopeOf(ctx);
       const wantedId = params.id?.trim();
@@ -1015,6 +1030,8 @@ export function processTaskTools(
     description:
       "Return the tail of a background task's output, stdout and stderr in emission order. Ask again while it runs to see more, or pass `follow` to get only what arrived since the previous follow call.",
     parameters: LogsParameters,
+    renderCall: renderToolCall("pretty_task_bg_logs"),
+    renderResult: renderToolResult("pretty_task_bg_logs"),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       if (params.follow === true) {
         const windowMs = parseFollowSeconds(params.timeoutSeconds);
@@ -1096,6 +1113,8 @@ export function processTaskTools(
     description:
       'Wait for one or more background tasks (`ids`, with `mode: "all" | "any"`) to end under one shared timeout, then return the final view and output tail of every task that finished. A timeout is not an error: it returns the running view with waited: false. Cancelling the call (Esc) ends the wait at once and leaves the tasks running.',
     parameters: WaitParameters,
+    renderCall: renderToolCall("pretty_task_bg_wait"),
+    renderResult: renderToolResult("pretty_task_bg_wait"),
     // The abort signal is honoured: an Esc must release the turn instead of
     // holding it until the deadline. The task itself is never touched.
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
@@ -1236,6 +1255,8 @@ export function processTaskTools(
     description:
       "Search a background task's whole output file for a plain substring and return only the matching lines, each prefixed with its line number. The answer is bounded in lines and bytes, and it says how many matches it left out.",
     parameters: GrepParameters,
+    renderCall: renderToolCall("pretty_task_bg_grep"),
+    renderResult: renderToolResult("pretty_task_bg_grep"),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const id = params.id.trim();
       if (id.length === 0) {
@@ -1321,6 +1342,8 @@ export function processTaskTools(
     description:
       "Stop a background task and every process its command started: a polite signal, a short grace period, then force. A task that already finished is reported as such instead of failing.",
     parameters: KillParameters,
+    renderCall: renderToolCall("pretty_task_bg_kill"),
+    renderResult: renderToolResult("pretty_task_bg_kill"),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const id = params.id.trim();
       if (id.length === 0) {

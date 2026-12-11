@@ -15,6 +15,7 @@ import type {
   ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
+import { renderToolCall, renderToolResult } from "../../ui/tool-rows.js";
 import { fireLabel, formatBytes, formatDuration } from "../base/format.js";
 import type { TaskScope } from "../base/runtime-state.js";
 import { type CmdLoopTask, type FireRecord, guardText, type PromptLoopTask } from "../base/task.js";
@@ -516,6 +517,8 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
     description:
       "Schedule something to happen on a recurrence. A prompt loop sends its message into this session and starts a turn, delivered when the agent is idle so a busy agent delays it instead of losing it; a command loop runs a shell command as an ordinary background process task and says nothing unless a fire fails or raises a signal. A fire that comes due while the previous one still runs is skipped and recorded as skipped. A failing fire backs the schedule off — doubling on each consecutive failure up to an hour — and the first success puts it back on the slot.",
     parameters: CreateParameters,
+    renderCall: renderToolCall("pretty_task_loop_create"),
+    renderResult: renderToolResult("pretty_task_loop_create"),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       try {
         const view = await loops.create({
@@ -562,6 +565,8 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
     description:
       "Show this session's loops: schedule, next fire time, fire count and status. Pass an id to add that loop's history, newest first — a prompt loop's iterations with the tool calls each turn made, or a command loop's fires with their outcome.",
     parameters: ListParameters,
+    renderCall: renderToolCall("pretty_task_loop_list"),
+    renderResult: renderToolResult("pretty_task_loop_list"),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const scope = scopeOf(ctx);
       const wantedId = params.id?.trim();
@@ -607,6 +612,8 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
     description:
       "Change a loop without ending it: the id, the fire count and the recorded history survive every action, and a retune is computed from this update rather than from the slot the old schedule had already picked. Pausing or completing also cancels a wake still waiting for the agent to be idle, so a stopped loop does not wake the model.",
     parameters: UpdateParameters,
+    renderCall: renderToolCall("pretty_task_loop_update"),
+    renderResult: renderToolResult("pretty_task_loop_update"),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const id = params.id.trim();
       if (id.length === 0) {
@@ -664,6 +671,8 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
     description:
       "Run one fire of a command loop right now instead of waiting for its slot, the way to test a command without paying a schedule slot and a backoff. The fire takes no fire number, does not move the next fire time, and leaves the failure streak and any outstanding signal as they were. Command loops only, and only while running or paused.",
     parameters: FireParameters,
+    renderCall: renderToolCall("pretty_task_loop_fire"),
+    renderResult: renderToolResult("pretty_task_loop_fire"),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const id = params.id.trim();
       if (id.length === 0) {
@@ -702,6 +711,8 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
     description:
       "Delete a loop record and stop its schedule. Use pretty_task_loop_update action=complete instead when the history should remain.",
     parameters: DeleteParameters,
+    renderCall: renderToolCall("pretty_task_loop_delete"),
+    renderResult: renderToolResult("pretty_task_loop_delete"),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const id = params.id.trim();
       if (id.length === 0) {

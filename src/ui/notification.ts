@@ -11,13 +11,13 @@
  */
 
 import type { EntryRenderer, MessageRenderer } from "@earendil-works/pi-coding-agent";
-import { Box, Text } from "@earendil-works/pi-tui";
 import { formatDuration } from "../tasks/base/format.js";
 import { readOutputFrom, readOutputTail } from "../tasks/base/output.js";
 import type { ShortcutKey } from "../tasks/base/shortcut.js";
 import type { TaskKind, TaskStatus } from "../tasks/base/task.js";
 import { type DetachTrigger, detachReason } from "../tasks/process/foreground.js";
 import type { ProcessTaskView } from "../tasks/process/process-tasks.js";
+import { cardComponent } from "./card.js";
 import { STATUS_COLOUR } from "./status-colour.js";
 
 /** Custom message type the completion renderer is registered under. */
@@ -133,8 +133,9 @@ export async function notifyTaskFinished(send: NoticeSender, view: ProcessTaskVi
 }
 
 /**
- * Draws one completion notice. Facts come from `details`, colour from the
- * theme, so this stays readable under any palette and never shows raw JSON.
+ * Draws one completion notice. The card carries the subject in its top edge and
+ * the ending in the shared colour table, so a notice and the panel cannot
+ * disagree about what happened.
  */
 export const renderTaskFinished: MessageRenderer<FinishedTaskDetails> = (
   message,
@@ -143,28 +144,29 @@ export const renderTaskFinished: MessageRenderer<FinishedTaskDetails> = (
 ) => {
   const details = message.details;
   if (details === undefined) return undefined;
-  const colour = STATUS_COLOUR[details.status];
-  const header = [
-    theme.fg(colour, `● ${details.status}`),
-    theme.bold(details.name),
-    theme.fg("muted", `(${details.id})`),
-    theme.fg("muted", `· ${details.kind} · ${formatDuration(details.durationMs)}`),
-  ].join(" ");
-  const lines = [header];
+  const meta = [details.kind, formatDuration(details.durationMs)];
   if (details.exitCode !== undefined && details.exitCode !== null) {
-    lines.push(theme.fg(colour, `exit code: ${details.exitCode}`));
+    meta.push(`exit ${details.exitCode}`);
   }
   // The reason wears the ending's colour: a kill reads as a warning, a failure as an error.
-  if (details.reason !== undefined) lines.push(theme.fg(colour, details.reason));
+  if (details.reason !== undefined) meta.push(details.reason);
   const tail = tailLines(details.outputTail);
-  if (tail.length > 0) {
-    lines.push(theme.fg("muted", "last output:"));
-    for (const line of tail) lines.push(theme.fg("dim", `  ${line}`));
-  }
-  if (details.outputTruncated === true) {
-    lines.push(theme.fg("dim", `… older output left out — pretty_task_bg_logs id=${details.id}`));
-  }
-  return new Text(lines.join("\n"), 0, 0);
+  const body = tail.map((line) => theme.fg("dim", line));
+  if (details.outputTruncated === true) body.push(theme.fg("dim", "… older output left out"));
+  return cardComponent(
+    {
+      title: details.name,
+      status: {
+        label: `● ${details.status}`,
+        colour: STATUS_COLOUR[details.status],
+        id: details.id,
+        meta,
+      },
+      body,
+      hints: [`read: pretty_task_bg_logs id=${details.id}`],
+    },
+    theme,
+  );
 };
 
 /**
@@ -193,27 +195,25 @@ export function detachedCardRenderer(release: ShortcutKey): EntryRenderer<Detach
   return (entry, _options, theme) => {
     const details = entry.data;
     if (details === undefined) return undefined;
-    const title = [
-      theme.fg(STATUS_COLOUR.running, "↪ moved to the background"),
-      theme.bold(details.id),
-      theme.fg("muted", `· held ${formatDuration(details.afterSeconds * 1000)}`),
-    ].join(" ");
-    const body = [
-      // The same clause the tool result carried, so the two surfaces name one trigger,
-      // and the key in it is the one this load bound (ADR-0037).
-      theme.fg("muted", detachReason(details, release)),
-      // Two lines, not one: at 80 columns the pair on one line wraps mid-command, and a
-      // card whose hint breaks awkwardly is harder to copy than two short lines.
-      theme.fg("dim", `follow: pretty_task_bg_logs id=${details.id}`),
-      theme.fg("dim", `stop: pretty_task_bg_kill id=${details.id}`),
-    ].join("\n");
-    // The host draws an entry as a Spacer plus whatever the renderer returns
-    // (CustomEntryComponent adds no frame of its own), so the panel is ours to build.
-    // `toolPendingBg` is the host's panel for work still in flight, which is what the
-    // card reports; `muted` and `dim` are checked readable against every tool panel.
-    const card = new Box(1, 1, (text) => theme.bg("toolPendingBg", text));
-    card.addChild(new Text(`${title}\n\n${body}`, 0, 0));
-    return card;
+    return cardComponent(
+      {
+        // The record is the card's subject: the command it held has no name of its own.
+        title: details.id,
+        status: {
+          label: "↪ detached",
+          colour: STATUS_COLOUR.running,
+          meta: [`held ${formatDuration(details.afterSeconds * 1000)}`],
+        },
+        // The same clause the tool result carried, so the two surfaces name one trigger,
+        // and the key in it is the one this load bound (ADR-0037).
+        body: [theme.fg("muted", detachReason(details, release))],
+        hints: [
+          `follow: pretty_task_bg_logs id=${details.id}`,
+          `stop: pretty_task_bg_kill id=${details.id}`,
+        ],
+      },
+      theme,
+    );
   };
 }
 
@@ -312,24 +312,22 @@ export async function notifyLoopSignal(
 export const renderLoopSignal: MessageRenderer<LoopSignalDetails> = (message, _options, theme) => {
   const details = message.details;
   if (details === undefined) return undefined;
-  const header = [
-    theme.fg("warning", "⚑ signalled"),
-    theme.bold(details.name),
-    theme.fg("muted", `(${details.id})`),
-    theme.fg("muted", `· fire #${String(details.fire)} · ${formatDuration(details.durationMs)}`),
-  ].join(" ");
-  const lines = [header];
+  const meta = [`fire #${String(details.fire)}`, formatDuration(details.durationMs)];
   if (details.exitCode !== undefined && details.exitCode !== null) {
-    lines.push(theme.fg("muted", `exit code: ${String(details.exitCode)}`));
+    meta.push(`exit ${String(details.exitCode)}`);
   }
   const head = tailLines(details.outputHead);
-  if (head.length > 0) {
-    const total = details.outputLines ?? head.length;
-    lines.push(theme.fg("muted", `report (${String(head.length)} of ${String(total)} lines):`));
-    for (const line of head) lines.push(theme.fg("dim", `  ${line}`));
+  const body = head.map((line) => theme.fg("dim", line));
+  if (details.outputLines !== undefined && details.outputLines > head.length) {
+    body.push(theme.fg("dim", `… ${String(details.outputLines - head.length)} more lines`));
   }
-  if (details.outputPath !== undefined) {
-    lines.push(theme.fg("dim", `full output: ${details.outputPath}`));
-  }
-  return new Text(lines.join("\n"), 0, 0);
+  return cardComponent(
+    {
+      title: details.name,
+      status: { label: "⚑ signalled", colour: "warning", id: details.id, meta },
+      body,
+      hints: [`read: pretty_task_loop_list id=${details.id}`],
+    },
+    theme,
+  );
 };
