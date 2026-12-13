@@ -30,26 +30,33 @@ async function setup(): Promise<{ harness: ReturnType<typeof createHarness>; tur
   return { harness: createHarness(turn), turn };
 }
 
-/** The event shape pi hands a handler after an earlier one returned `systemPrompt`. */
+/** The event shape pi hands a handler: `systemPrompt` is a getter over the options. */
 function beforeAgentStart(options: {
   readonly forceSystemPrompt?: string;
   readonly selectedTools: readonly string[];
 }): { readonly type: string } & Record<string, unknown> {
+  const systemPromptOptions: {
+    forceSystemPrompt?: string;
+    selectedTools: string[];
+    sections: Record<string, string>;
+  } = { selectedTools: [...options.selectedTools], sections: {} };
+  if (options.forceSystemPrompt !== undefined) {
+    systemPromptOptions.forceSystemPrompt = options.forceSystemPrompt;
+  }
   return {
     type: "before_agent_start",
     messageType: "user",
     prompt: "hello",
-    systemPrompt: options.forceSystemPrompt ?? "",
-    systemPromptOptions: {
-      ...(options.forceSystemPrompt === undefined
-        ? {}
-        : { forceSystemPrompt: options.forceSystemPrompt }),
-      selectedTools: [...options.selectedTools],
-      sections: {},
+    get systemPrompt() {
+      const forced = systemPromptOptions.forceSystemPrompt;
+      if (forced !== undefined) return forced;
+      const content = systemPromptOptions.sections[USAGE_SPEC_TAG];
+      if (content === undefined) return "BUILT PROMPT";
+      return `BUILT PROMPT\n\n<${USAGE_SPEC_TAG}>\n${content}\n</${USAGE_SPEC_TAG}>`;
     },
+    systemPromptOptions,
   };
 }
-
 describe("the usage spec in a frozen system prompt", () => {
   it("appends the section when an earlier handler froze the prompt", async () => {
     const { harness, turn } = await setup();
@@ -90,5 +97,16 @@ describe("the usage spec in a frozen system prompt", () => {
 
     expect(results).toEqual([undefined]);
     expect(event.systemPromptOptions).toMatchObject({ sections: {} });
+  });
+  it("does not append a second time when the frozen prompt already carries it", async () => {
+    const { harness, turn } = await setup();
+    const event = beforeAgentStart({
+      forceSystemPrompt: `FROZEN PROMPT\n\n${SECTION}`,
+      selectedTools: ["pretty_task_bg_run"],
+    });
+
+    const results = await harness.emitWithResults(event, turn);
+
+    expect(results).toEqual([undefined]);
   });
 });

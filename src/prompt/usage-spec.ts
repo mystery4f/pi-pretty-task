@@ -69,7 +69,6 @@ Across the two families: one task carries one wake channel. A task a turn starte
 export interface SectionTarget {
   sections?: Record<string, string> | undefined;
   selectedTools?: readonly string[] | undefined;
-  forceSystemPrompt?: string | undefined;
 }
 
 /**
@@ -101,25 +100,29 @@ function renderUsageSection(): string {
 }
 
 /**
- * The same section for a prompt an earlier handler has already frozen.
+ * Append the usage section to the prompt pi is about to send.
  *
  * `before_agent_start` handlers that return `systemPrompt` make pi use that text
  * as the whole prompt; `sections` written afterwards are never rendered
- * (ADR-0049). When that has happened, append the section to the frozen text and
- * return it so the model still reads it. With no frozen prompt there is nothing
- * to do: the section path above is the one pi diffs against the cached prefix.
+ * (ADR-0049). The caller writes the section into `sections` first, then passes
+ * the live `event.systemPrompt` here: an unfrozen prompt already carries the
+ * section, while a frozen one does not, so the tag says which path is in force.
+ * This is the same shape pi-extensions uses for its codegraph guidance: read
+ * the prompt, skip when the marker is present, otherwise return it with the
+ * block appended.
  *
  * The condition matches `attachUsageSection`: a session without one of these
  * tools pays for no spec.
  */
-export function appendUsageSectionToFrozenPrompt(
+export function appendUsageSectionToPrompt(
+  prompt: string,
   options: SectionTarget,
 ): { systemPrompt: string } | undefined {
-  const { forceSystemPrompt, selectedTools } = options;
+  const { selectedTools } = options;
   if (!selectedTools?.some((name) => name.startsWith(TOOL_NAME_PREFIX))) return;
-  if (typeof forceSystemPrompt !== "string") return;
+  if (prompt.includes(`<${USAGE_SPEC_TAG}>`)) return;
   const section = renderUsageSection();
   return {
-    systemPrompt: forceSystemPrompt === "" ? section : `${forceSystemPrompt}\n\n${section}`,
+    systemPrompt: prompt === "" ? section : `${prompt}\n\n${section}`,
   };
 }

@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
-  appendUsageSectionToFrozenPrompt,
+  appendUsageSectionToPrompt,
   attachUsageSection,
   USAGE_SPEC,
   USAGE_SPEC_TAG,
@@ -102,35 +102,40 @@ describe("the injection", () => {
 describe("a frozen system prompt", () => {
   const section = `<${USAGE_SPEC_TAG}>\n${USAGE_SPEC}\n</${USAGE_SPEC_TAG}>`;
 
-  it("appends the section after the text an earlier handler froze", () => {
-    const result = appendUsageSectionToFrozenPrompt({
+  it("appends the section when the live prompt does not carry it", () => {
+    const result = appendUsageSectionToPrompt("FROZEN PROMPT", {
       selectedTools: ["bash", "pretty_task_bg_run"],
-      forceSystemPrompt: "FROZEN PROMPT",
     });
     expect(result?.systemPrompt).toBe(`FROZEN PROMPT\n\n${section}`);
   });
 
-  it("freezes just the section when the frozen text is empty", () => {
-    const result = appendUsageSectionToFrozenPrompt({
+  it("freezes just the section when the live prompt is empty", () => {
+    const result = appendUsageSectionToPrompt("", {
       selectedTools: ["pretty_task_bg_run"],
-      forceSystemPrompt: "",
     });
     expect(result?.systemPrompt).toBe(section);
   });
 
-  it("keeps the sections path when no earlier handler froze the prompt", () => {
-    const options: Parameters<typeof appendUsageSectionToFrozenPrompt>[0] = {
+  it("keeps the sections path once the live prompt carries the section", () => {
+    const options: Parameters<typeof attachUsageSection>[0] = {
+      sections: {},
       selectedTools: ["pretty_task_bg_run"],
     };
-    expect(appendUsageSectionToFrozenPrompt(options)).toBeUndefined();
+    attachUsageSection(options);
+    const live = `BUILT PROMPT\n\n${section}`;
+    expect(appendUsageSectionToPrompt(live, options)).toBeUndefined();
+  });
+
+  it("does not append a second time to the same frozen text", () => {
+    const live = `FROZEN PROMPT\n\n${section}`;
+    expect(
+      appendUsageSectionToPrompt(live, { selectedTools: ["pretty_task_bg_run"] }),
+    ).toBeUndefined();
   });
 
   it("adds nothing without one of these tools, frozen prompt or not", () => {
     expect(
-      appendUsageSectionToFrozenPrompt({
-        selectedTools: ["bash", "read"],
-        forceSystemPrompt: "FROZEN PROMPT",
-      }),
+      appendUsageSectionToPrompt("FROZEN PROMPT", { selectedTools: ["bash", "read"] }),
     ).toBeUndefined();
   });
 });
