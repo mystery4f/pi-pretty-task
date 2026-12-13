@@ -1,5 +1,9 @@
 # Wiki Update Log
 
+## 2026-12-13
+
+- **observe**: {"relevance":"high","slug":"obs-2026-12-13-pi-提示词三层长度与-trace-8000-截断陷阱","title":"pi 提示词三层长度与 trace 8000 截断陷阱"}
+
 ## 2026-12-11
 
 - **retro**: {"category":"testing","slug":"card-tests-assert-through-visible-width","title":"Width-limited card cuts the tail a test asserts"}

@@ -374,3 +374,6 @@
 ## [2026-12-11T08:36:52.091Z] retro
 - slug: "card-tests-assert-through-visible-width", title: "Width-limited card cuts the tail a test asserts", category: "testing"
 
+## [2026-12-13T09:32:48.578Z] observe
+- slug: "obs-2026-12-13-pi-提示词三层长度与-trace-8000-截断陷阱", title: "pi 提示词三层长度与 trace 8000 截断陷阱", relevance: "high"
+

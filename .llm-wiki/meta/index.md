@@ -329,6 +329,7 @@
 - [[sources/obs-2026-12-10-70-onreload-detach-落的记录语义与-ci-顺序]] — Observation: #70 onReload detach 落的记录语义与 CI 顺序 *(created: 2026-12-10)*
 - [[sources/obs-2026-12-10-chain-restart-disk-wait]] — Observation: 链重启用例的偶发失败与落盘等待的修正 *(created: 2026-12-10)*
 - [[sources/obs-2026-12-10-reload-runtime-两次重载真机验收-70-detach-与默认交接]] — Observation: reload_runtime 两次重载真机验收 #70 detach 与默认交接 *(created: 2026-12-10)*
+- [[sources/obs-2026-12-13-pi-提示词三层长度与-trace-8000-截断陷阱]] — Observation: pi 提示词三层长度与 trace 8000 截断陷阱 *(created: 2026-12-13)*
 - [[sources/panel-input-branch-nested-passes-tests-live-dead]] — 按键分支放错位置：测试全绿、实际不生效 *(created: 2026-12-06)*
 - [[sources/pi-extension-not-loaded-diagnosis-load-check]] — Diagnosing a pi extension that is installed but not loaded *(created: 2026-11-29)*
 - [[sources/pi-extension-stale-instance-unhandled-rejection]] — pi 扩展实例失效后的 sendMessage 抛出会杀死进程 *(created: 2026-11-24)*
@@ -387,4 +388,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-13T06:32:00.095Z* | *Total pages: 372*
+*Last updated: 2026-12-13T09:32:48.641Z* | *Total pages: 373*

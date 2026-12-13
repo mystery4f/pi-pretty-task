@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-13T06:32:00.095Z",
+  "last_updated": "2026-12-13T09:32:48.641Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -2852,6 +2852,25 @@
       "source_context": "#70 onReload 真机验收",
       "created": "2026-12-10",
       "updated": "2026-12-10"
+    },
+    "sources/obs-2026-12-13-pi-提示词三层长度与-trace-8000-截断陷阱": {
+      "type": "source",
+      "title": "Observation: pi 提示词三层长度与 trace 8000 截断陷阱",
+      "tags": [
+        "pi",
+        "prompt",
+        "forceSystemPrompt",
+        "trace",
+        "truncation",
+        "pi-pretty-task"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-12-13-pi-提示词三层长度与-trace-8000-截断陷阱",
+      "relevance": "high",
+      "observed_at": "2026-12-13T09:32:48.574Z",
+      "source_context": "修复 pi-pretty-task 的 usage spec 未进入真实请求",
+      "created": "2026-12-13",
+      "updated": "2026-12-13"
     },
     "sources/panel-input-branch-nested-passes-tests-live-dead": {
       "type": "source",
