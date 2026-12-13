@@ -106,10 +106,10 @@ function renderUsageSection(): string {
  * as the whole prompt; `sections` written afterwards are never rendered
  * (ADR-0049). The caller writes the section into `sections` first, then passes
  * the live `event.systemPrompt` here: an unfrozen prompt already carries the
- * section, while a frozen one does not, so the tag says which path is in force.
- * This is the same shape pi-extensions uses for its codegraph guidance: read
- * the prompt, skip when the marker is present, otherwise return it with the
- * block appended.
+ * section, while a frozen one does not, so the rendered section itself says
+ * which path is in force. The test must be the whole section, not the bare
+ * tag: a project AGENTS.md that documents this plugin mentions `<pretty-task>`
+ * in running text, and a bare-tag check then skips the append forever.
  *
  * The condition matches `attachUsageSection`: a session without one of these
  * tools pays for no spec.
@@ -120,7 +120,7 @@ export function appendUsageSectionToPrompt(
 ): { systemPrompt: string } | undefined {
   const { selectedTools } = options;
   if (!selectedTools?.some((name) => name.startsWith(TOOL_NAME_PREFIX))) return;
-  if (prompt.includes(`<${USAGE_SPEC_TAG}>`)) return;
+  if (prompt.includes(renderUsageSection())) return;
   const section = renderUsageSection();
   return {
     systemPrompt: prompt === "" ? section : `${prompt}\n\n${section}`,

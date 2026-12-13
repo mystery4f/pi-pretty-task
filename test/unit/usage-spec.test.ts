@@ -133,6 +133,18 @@ describe("a frozen system prompt", () => {
     ).toBeUndefined();
   });
 
+  it("still appends when the prompt only mentions the tag in prose", () => {
+    // A project AGENTS.md that documents this plugin says "the `<pretty-task>`
+    // section" — a bare-tag check would read that mention as the section and
+    // never append, which is the bug ADR-0049's second revision fixes.
+    const live =
+      "PROJECT NOTES\n\nIt is injected as the `<pretty-task>` section by " +
+      "the `before_agent_start` handler.\n\nMORE NOTES";
+    const result = appendUsageSectionToPrompt(live, {
+      selectedTools: ["pretty_task_bg_run"],
+    });
+    expect(result?.systemPrompt).toBe(`${live}\n\n${section}`);
+  });
   it("adds nothing without one of these tools, frozen prompt or not", () => {
     expect(
       appendUsageSectionToPrompt("FROZEN PROMPT", { selectedTools: ["bash", "read"] }),

@@ -109,4 +109,19 @@ describe("the usage spec in a frozen system prompt", () => {
 
     expect(results).toEqual([undefined]);
   });
+  it("appends when the frozen prompt only mentions the tag in prose", async () => {
+    const { harness, turn } = await setup();
+    const event = beforeAgentStart({
+      forceSystemPrompt:
+        "PROJECT NOTES\n\nIt is injected as the `<pretty-task>` section by the handler.",
+      selectedTools: ["pretty_task_bg_run"],
+    });
+
+    const results = await harness.emitWithResults(event, turn);
+    const result = results.at(-1) as { systemPrompt?: string } | undefined;
+
+    expect(result?.systemPrompt).toBe(
+      `PROJECT NOTES\n\nIt is injected as the \`<pretty-task>\` section by the handler.\n\n${SECTION}`,
+    );
+  });
 });

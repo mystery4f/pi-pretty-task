@@ -14,7 +14,7 @@
 ## 决策
 
 - `attachUsageSection` 照旧写 `sections`。没有冻结者时这是唯一路径，ADR-0032 的缓存判据仍成立：pi 按节 diff，只补变化的部分。
-- 新增纯函数 `appendUsageSectionToPrompt(prompt, options)`。`selectedTools` 含本插件工具时，若 `prompt` 已含 `<pretty-task>` 就返回 `undefined`；否则返回 `{ systemPrompt }`，把 `<pretty-task>\n${USAGE_SPEC}\n</pretty-task>` 追加在 `prompt` 后（空串时只返回这一节）。`prompt` 是 handler 读到的 `event.systemPrompt`：未冻结时 `attachUsageSection` 已让 getter 渲染出段，冻结时没有，标签因此能判断走哪条路。
+- 新增纯函数 `appendUsageSectionToPrompt(prompt, options)`。`selectedTools` 含本插件工具时，若 `prompt` 已含**完整的渲染节**（`<pretty-task>\n${USAGE_SPEC}\n</pretty-task>`）就返回 `undefined`；否则返回 `{ systemPrompt }`，把该节追加在 `prompt` 后（空串时只返回这一节）。`prompt` 是 handler 读到的 `event.systemPrompt`：未冻结时 `attachUsageSection` 已让 getter 渲染出段，冻结时没有，完整节因此能判断走哪条路。
 - `before_agent_start` handler 在 `attachUsageSection` 之后调用它，并把返回值交给 pi。返回值与段文本都是编译期常量，每轮字节一致，因此不会比冻结本身再多一次缓存失效。
 - 不改用户的 `~/.pi/agent/settings.json`，也不要求调整 packages 顺序：冻结者存在时，追加是包自己的兜底。
 
@@ -23,3 +23,4 @@
 - 冻结场景下系统提示词里 `<pretty-task>` 恰好出现一次；没有冻结者的会话仍走 sections diff，不额外重付。
 - 行为由 `test/unit/usage-spec.test.ts`（纯函数的四种分支）与 `test/integration/system-prompt-injection.test.ts`（真实组合根注册的 handler）钉住。
 - 如果未来 pi 改变 `event.systemPrompt` 的渲染或冻结语义，改 `appendUsageSectionToPrompt` 的调用点与这两组测试。
+- 判据必须是完整的渲染节，不能是裸标签：项目 `AGENTS.md` 在正文里提到 “the `<pretty-task>` section”，裸标签判据会把这句话当成段已存在而永远跳过追加。
