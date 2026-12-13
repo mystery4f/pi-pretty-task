@@ -16,7 +16,12 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { attachUsageSection, USAGE_SPEC, USAGE_SPEC_TAG } from "../../src/prompt/usage-spec.js";
+import {
+  appendUsageSectionToFrozenPrompt,
+  attachUsageSection,
+  USAGE_SPEC,
+  USAGE_SPEC_TAG,
+} from "../../src/prompt/usage-spec.js";
 
 /** The spec's ceiling: it sits in the prompt on every request. */
 const SPEC_LIMIT = 2600;
@@ -91,5 +96,41 @@ describe("the injection", () => {
     attachUsageSection({ sections, selectedTools: ["pretty_task_loop_create"] });
     expect(sections).toEqual(first);
     expect(Object.keys(sections)).toEqual(["preamble", USAGE_SPEC_TAG]);
+  });
+});
+
+describe("a frozen system prompt", () => {
+  const section = `<${USAGE_SPEC_TAG}>\n${USAGE_SPEC}\n</${USAGE_SPEC_TAG}>`;
+
+  it("appends the section after the text an earlier handler froze", () => {
+    const result = appendUsageSectionToFrozenPrompt({
+      selectedTools: ["bash", "pretty_task_bg_run"],
+      forceSystemPrompt: "FROZEN PROMPT",
+    });
+    expect(result?.systemPrompt).toBe(`FROZEN PROMPT\n\n${section}`);
+  });
+
+  it("freezes just the section when the frozen text is empty", () => {
+    const result = appendUsageSectionToFrozenPrompt({
+      selectedTools: ["pretty_task_bg_run"],
+      forceSystemPrompt: "",
+    });
+    expect(result?.systemPrompt).toBe(section);
+  });
+
+  it("keeps the sections path when no earlier handler froze the prompt", () => {
+    const options: Parameters<typeof appendUsageSectionToFrozenPrompt>[0] = {
+      selectedTools: ["pretty_task_bg_run"],
+    };
+    expect(appendUsageSectionToFrozenPrompt(options)).toBeUndefined();
+  });
+
+  it("adds nothing without one of these tools, frozen prompt or not", () => {
+    expect(
+      appendUsageSectionToFrozenPrompt({
+        selectedTools: ["bash", "read"],
+        forceSystemPrompt: "FROZEN PROMPT",
+      }),
+    ).toBeUndefined();
   });
 });

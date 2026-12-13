@@ -24,7 +24,7 @@ import { dispatchEnding } from "./entry/endings.js";
 import { Handover, type HandoverSlot, type ParkedRuntime } from "./entry/handover.js";
 import { letOneGo, RELEASE_MESSAGE_TITLE, releaseAnswer, sendSteer } from "./entry/release.js";
 import { sourceFingerprint } from "./entry/source-fingerprint.js";
-import { attachUsageSection } from "./prompt/usage-spec.js";
+import { appendUsageSectionToFrozenPrompt, attachUsageSection } from "./prompt/usage-spec.js";
 import { publishLoopFired } from "./tasks/base/events.js";
 import { fireLabel } from "./tasks/base/format.js";
 import { pruneSessions } from "./tasks/base/retention.js";
@@ -664,8 +664,11 @@ export function createExtension(
   // is written in place, never rebuilt, so the section cannot move in the prompt.
   // The handler is registered once per load, which is what makes `/reload` and a
   // new session inject it again.
+  // An earlier handler can freeze the prompt in `forceSystemPrompt`; pi then
+  // ignores every section, so the same text is appended to the frozen copy (ADR-0049).
   pi.on("before_agent_start", async (event) => {
     attachUsageSection(event.systemPromptOptions);
+    return appendUsageSectionToFrozenPrompt(event.systemPromptOptions);
   });
   pi.on("session_start", async (_event, ctx) => {
     const scope = { cwd: ctx.cwd, sessionId: ctx.sessionManager.getSessionId() };

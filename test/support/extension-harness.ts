@@ -245,6 +245,14 @@ export interface Harness {
    * the only way a test can drive them.
    */
   emit(event: { readonly type: string } & Record<string, unknown>, turn?: Turn): Promise<void>;
+  /**
+   * Fire one event and return every handler's result, in registration order, as
+   * pi's runner does.
+   */
+  emitWithResults(
+    event: { readonly type: string } & Record<string, unknown>,
+    turn?: Turn,
+  ): Promise<unknown[]>;
   /** Run the extension's session_start handlers for a turn. */
   startSession(turn?: Turn): Promise<void>;
   /**
@@ -533,11 +541,15 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
   const emitEvent = async (
     event: { readonly type: string } & Record<string, unknown>,
     turn: Turn,
-  ): Promise<void> => {
+  ): Promise<unknown[]> => {
+    const results: unknown[] = [];
     for (const handler of handlers.get(event.type) ?? []) {
-      await handler(event, createToolContext(turn, ui));
+      const result = await handler(event, createToolContext(turn, ui));
+      results.push(result);
+      applyFrozenPrompt(event, result);
     }
     if (event.type === "session_shutdown") stale = true;
+    return results;
   };
 
   const controller = createExtension(api as unknown as ExtensionAPI, {
@@ -680,6 +692,9 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
     async emit(event, turn = defaultTurn) {
       await emitEvent(event, turn);
     },
+    async emitWithResults(event, turn = defaultTurn) {
+      return emitEvent(event, turn);
+    },
     async shutdownSession(turn = defaultTurn) {
       await emitEvent({ type: "session_shutdown", reason: "reload" }, turn);
     },
@@ -689,6 +704,17 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
       }
     },
   };
+}
+
+/** Mirror pi's runner: a handler result carrying `systemPrompt` freezes later handlers' prompt. */
+function applyFrozenPrompt(event: unknown, result: unknown): void {
+  if (typeof result !== "object" || result === null || !("systemPrompt" in result)) return;
+  const { systemPrompt } = result as { systemPrompt?: unknown };
+  if (typeof systemPrompt !== "string") return;
+  if (typeof event !== "object" || event === null) return;
+  const options = (event as { systemPromptOptions?: { forceSystemPrompt?: string } })
+    .systemPromptOptions;
+  if (options !== undefined) options.forceSystemPrompt = systemPrompt;
 }
 
 /** Text of a tool result, flattened for assertions. */
