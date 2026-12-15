@@ -124,7 +124,7 @@ describe("the tool text", () => {
     expect(currentText()).toBeLessThanOrEqual(PROMPT_TEXT_LIMIT);
   });
 
-  it("prices a draft the package does not ship yet, and lands at 17,975", async () => {
+  it("prices a draft the package does not ship yet, and lands at 17,948", async () => {
     const drafts = JSON.parse(await readFile(DRAFT, "utf8")) as DraftTool[];
     const specAddition = await readFile(DRAFT_SPEC, "utf8");
 
@@ -139,8 +139,8 @@ describe("the tool text", () => {
     );
     expect(draftText).toBe(1_878);
 
-    // 15,696 + 1,878 + 401 = 17,975: the number that sets the next ceiling. The
+    // 15,669 + 1,878 + 401 = 17,948: the number that sets the next ceiling. The
     // existing side moves when a tool or the spec changes, so this line moves with it.
-    expect(currentText() + draftText + specAddition.length).toBe(17_975);
+    expect(currentText() + draftText + specAddition.length).toBe(17_948);
   });
 });

@@ -648,7 +648,9 @@ describe("pretty_task_bg_wait", () => {
       ids: [silentTask.id],
       timeoutSeconds: 15,
     });
-    expect(resultText(silentResult)).toContain("(the command wrote no output)");
+    expect(resultText(silentResult)).toContain(
+      "(the command wrote no output — it printed nothing, or its output went to a redirect or pipe)",
+    );
     expect(waitedTask(silentResult).lines).toBe(0);
     expect(waitedTask(silentResult).truncated).toBe(false);
 

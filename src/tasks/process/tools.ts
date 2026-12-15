@@ -316,6 +316,19 @@ const BLOCKED_OUTPUT_LINES = 200;
 /** Bytes that tail may take; a longer one keeps its newest lines. */
 const BLOCKED_OUTPUT_BYTES = 16 * 1024;
 
+/** What an empty output file says while its command can still write to it. */
+const NO_OUTPUT_YET =
+  "(no output yet — the command is silent, its output goes to a file or pipe, or a tail/head pipe holds it until the end)";
+
+/** What an empty output file says once its command has ended. */
+const NO_OUTPUT_ENDED =
+  "(the command wrote no output — it printed nothing, or its output went to a redirect or pipe)";
+
+/** Pick the empty-output note for a running or ended task. */
+function noOutputNote(ended: boolean): string {
+  return ended ? NO_OUTPUT_ENDED : NO_OUTPUT_YET;
+}
+
 /**
  * How the command of a blocked call ended, in one line. The kill reason comes
  * first: a stopped task's exit code describes the tree, not the decision.
@@ -887,7 +900,7 @@ export function processTaskTools(
                     describeTask(blocked.view),
                     note,
                     "",
-                    tail.text.length > 0 ? tail.text : "(the command wrote no output)",
+                    tail.text.length > 0 ? tail.text : NO_OUTPUT_ENDED,
                     "",
                     `Read the whole file with pretty_task_bg_logs id=${task.id}.`,
                   ]
@@ -935,7 +948,7 @@ export function processTaskTools(
                   "",
                   receipt,
                   "",
-                  tail.text.length > 0 ? tail.text : "(no output yet)",
+                  tail.text.length > 0 ? tail.text : NO_OUTPUT_YET,
                 ].join("\n"),
               },
             ],
@@ -1092,7 +1105,7 @@ export function processTaskTools(
         ...(view.task.killReason === undefined ? [] : [`kill reason: ${view.task.killReason}`]),
       ].join("\n");
       const note = tail.truncated ? `\n(showing the last ${String(tail.lines)} lines)` : "";
-      const body = tail.text.length > 0 ? tail.text : "(no output yet)";
+      const body = tail.text.length > 0 ? tail.text : noOutputNote(view.task.endedAt !== undefined);
       return {
         content: [{ type: "text", text: `${header}${note}\n\n${body}` }],
         details: {
@@ -1221,7 +1234,7 @@ export function processTaskTools(
           }
           lines.push(
             "",
-            tail.text.length > 0 ? tail.text : "(the command wrote no output)",
+            tail.text.length > 0 ? tail.text : NO_OUTPUT_ENDED,
             "",
             `Read the whole file with pretty_task_bg_logs id=${itemId}.`,
           );
