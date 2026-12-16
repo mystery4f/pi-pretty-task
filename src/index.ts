@@ -649,6 +649,7 @@ export function createExtension(
     timer = setInterval(() => {
       void pumpSafely();
     }, interval);
+    timer.unref?.();
   };
   const stopTimer = (): void => {
     if (timer === undefined) return;
