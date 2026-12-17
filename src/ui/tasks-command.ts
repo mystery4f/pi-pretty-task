@@ -15,7 +15,12 @@ import type {
   ExtensionCommandContext,
   ExtensionUIContext,
 } from "@earendil-works/pi-coding-agent";
-import type { SettingScope, Settings, SettingsPatch } from "../config/settings.js";
+import {
+  DEFAULT_PANEL_POSITION,
+  type SettingScope,
+  type Settings,
+  type SettingsPatch,
+} from "../config/settings.js";
 import {
   RUNTIME_STATE_DIRECTORY,
   sessionTaskDirectory,
@@ -29,7 +34,7 @@ import { readPromptPreview } from "../tasks/loop/prompt-file.js";
 import type { ProcessTasks, ProcessTaskView } from "../tasks/process/process-tasks.js";
 import type { TemplateCatalog, TemplatePatch } from "../tasks/process/templates.js";
 import type { WaitingCounts } from "../tasks/process/waiting.js";
-import { PANEL_HEIGHT_SHARE, PANEL_MARGIN, rowOf } from "./panel/model.js";
+import { PANEL_MARGIN, rowOf, type SettingsResumeState } from "./panel/model.js";
 import {
   DETAIL_TAIL_LINES,
   type PanelSource,
@@ -260,7 +265,7 @@ export function panelSourceFor(
 }
 
 /**
- * Register `/tasks`. The panel is an overlay component, and the only lasting
+ * Register `/tasks`. The panel takes the editor slot as an inline dialog, and the only lasting
  * trace of it is one status line — never a widget, never a footer.
  */
 export function registerTasksCommand(
@@ -325,22 +330,36 @@ async function openPanel(
     shortcuts,
   );
 
-  await ctx.ui.custom<void>(
-    (tui, theme, _keybindings, done) =>
-      new TasksPanel({ tui, theme, done: () => done(undefined), source }),
-    {
-      overlay: true,
-      // Wide enough for the list columns, short enough to keep the transcript in
-      // view. The share and the margin come from the panel, which budgets its own
-      // body against them: two literals here would drift from the pages that plan
-      // around them.
-      overlayOptions: () => ({
-        width: "90%",
-        maxHeight: `${Math.round(PANEL_HEIGHT_SHARE * 100)}%`,
-        margin: PANEL_MARGIN,
-      }),
-    },
-  );
+  const placementOf = (): Settings["panelPosition"] =>
+    settingsBindings?.settings(ctx.cwd).panelPosition ?? DEFAULT_PANEL_POSITION;
+  let placement = placementOf();
+  let resumeSettings: SettingsResumeState | undefined;
+  for (;;) {
+    let reopenState: SettingsResumeState | undefined;
+    await ctx.ui.custom<void>(
+      (tui, theme, _keybindings, done) =>
+        new TasksPanel({
+          tui,
+          theme,
+          done: () => done(undefined),
+          source,
+          ...(resumeSettings === undefined ? {} : { resumeSettings }),
+          reopen: (state) => {
+            reopenState = state;
+            done(undefined);
+          },
+        }),
+      placement === "overlay"
+        ? {
+            overlay: true,
+            overlayOptions: () => ({ width: "90%", margin: PANEL_MARGIN }),
+          }
+        : undefined,
+    );
+    if (reopenState === undefined) break;
+    resumeSettings = reopenState;
+    placement = placementOf();
+  }
 
   await publishStatus(ui, processes, loops, chains, scope, shortcuts);
 }

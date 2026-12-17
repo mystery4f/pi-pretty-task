@@ -11,11 +11,14 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import {
   isReloadRequiredSetting,
   isShortcutSettingKey,
   layerValue,
+  MAX_PANEL_HEIGHT_ROWS,
+  MIN_PANEL_HEIGHT_ROWS,
+  PANEL_POSITIONS,
   SETTING_ENV_BY_KEY,
   type SettingKey,
   type SettingScope,
@@ -39,7 +42,7 @@ import {
   SETTINGS_KEYS,
   SETTINGS_TEMPLATE_KEYS,
 } from "./keys.js";
-import type { SettingsTab } from "./model.js";
+import { FRAME_ROWS, type SettingsTab } from "./model.js";
 import type { PanelView } from "./view.js";
 
 /** The label column: one-cell indent, then the value starts in column 36. */
@@ -49,7 +52,7 @@ const LABEL_COL_WIDTH = 35;
 const DETAIL_LINES = 5;
 
 /** The group a setting belongs to; the tab bar and the page headings share it. */
-export type SettingGroupId = "process" | "notify" | "shell" | "shortcuts";
+export type SettingGroupId = "process" | "notify" | "shell" | "shortcuts" | "panel";
 
 /** How Enter behaves on a row: cycle a closed set, or open the inline editor. */
 export type SettingControl = "toggle" | "enum" | "number" | "text" | "shortcut";
@@ -167,15 +170,31 @@ export const SETTING_SPECS: readonly SettingSpec[] = [
     control: "shortcut",
     group: "shortcuts",
   },
+  {
+    key: "panelHeight",
+    label: "Panel height",
+    summary: "Fixed rows the list and settings pages draw (10-60); a shorter pane wins.",
+    control: "number",
+    group: "panel",
+  },
+  {
+    key: "panelPosition",
+    label: "Panel position",
+    summary: "Where the panel opens: editor-slot (inline) or overlay; changing moves it.",
+    control: "enum",
+    values: PANEL_POSITIONS,
+    group: "panel",
+  },
 ];
 
-const GROUP_ORDER: readonly SettingGroupId[] = ["process", "notify", "shell", "shortcuts"];
+const GROUP_ORDER: readonly SettingGroupId[] = ["process", "notify", "shell", "shortcuts", "panel"];
 
 const GROUP_TITLES: Readonly<Record<SettingGroupId, string>> = {
   process: "PROCESS",
   notify: "NOTIFICATIONS & RETENTION",
   shell: "SHELL",
   shortcuts: "SHORTCUTS",
+  panel: "PANEL",
 };
 
 /** Short labels for the tab bar; the page headings keep the long form. */
@@ -184,6 +203,7 @@ const GROUP_TAB_LABELS: Readonly<Record<SettingGroupId, string>> = {
   notify: "Notifications",
   shell: "Shell",
   shortcuts: "Shortcuts",
+  panel: "Panel",
 };
 
 const SPEC_BY_KEY = new Map<SettingKey, SettingSpec>(SETTING_SPECS.map((spec) => [spec.key, spec]));
@@ -349,6 +369,14 @@ export function parseDraftSettingPatch(
   }
   if (settingSpec(key).control === "number") {
     const num = Number(trimmed);
+    if (
+      key === "panelHeight" &&
+      (!Number.isSafeInteger(num) || num < MIN_PANEL_HEIGHT_ROWS || num > MAX_PANEL_HEIGHT_ROWS)
+    ) {
+      throw new Error(
+        `settings.panelHeight must be a whole number from ${String(MIN_PANEL_HEIGHT_ROWS)} to ${String(MAX_PANEL_HEIGHT_ROWS)} rows; received ${trimmed}`,
+      );
+    }
     return { [key]: num as never };
   }
   if (key === "shellPath") {
@@ -403,6 +431,9 @@ export function formatSettingValue(
   }
   if (key === "retentionDays" && typeof value === "number") {
     return `${String(value)}d`;
+  }
+  if (key === "panelHeight" && typeof value === "number") {
+    return `${String(value)} rows`;
   }
   // A shortcut reads as the key a person presses, the way `/hotkeys` prints it.
   if (isShortcutSettingKey(key) && typeof value === "string") return shortcutLabel(value, platform);
@@ -537,20 +568,24 @@ function renderSettingDetail(panel: PanelView, key: SettingKey, width: number): 
   // because the ten `PI_PRETTY_TASK_*` variables are frozen (ADR-0037).
   const envName = SETTING_ENV_BY_KEY[key];
   const applyLine = isReloadRequiredSetting(key) ? "applies after /reload" : "applies immediately";
-  const lines = wrapTextWithAnsi(`${spec.label} — ${spec.summary}`, Math.max(1, width - 4)).map(
-    (line) => `    ${theme.fg("muted", line)}`,
+  const summary = truncateToWidth(
+    `${spec.label} — ${spec.summary}`,
+    Math.max(1, width - 4),
+    "…",
+    false,
   );
+  const lines = [`    ${theme.fg("muted", summary)}`];
   const origin = `from ${settings.sources[key]}${envName === undefined ? "" : ` (${envName})`} · ${applyLine}`;
   lines.push(`    ${theme.fg("dim", origin)}`);
-  lines.push(
-    `    ${theme.fg("dim", `env=${formatLayerEntry(key, settings.layers.env)} · project=${formatLayerEntry(key, settings.layers.project)} · agent=${formatLayerEntry(key, settings.layers.agent)} · default=${formatLayerEntry(key, settings.layers.default)}`)}`,
-  );
   const shadowedBy = shadowingEnvVar(key, settings);
   if (shadowedBy !== undefined) {
     lines.push(
       `    ${theme.fg("warning", `⚠ ${shadowedBy} is set in process.env: ${scope} edits save but stay inactive.`)}`,
     );
   }
+  lines.push(
+    `    ${theme.fg("dim", `env=${formatLayerEntry(key, settings.layers.env)} · project=${formatLayerEntry(key, settings.layers.project)} · agent=${formatLayerEntry(key, settings.layers.agent)} · default=${formatLayerEntry(key, settings.layers.default)}`)}`,
+  );
   // The block keeps one height whatever the selected key says: a warning, a
   // longer summary or a missing shadow line must not resize the panel under the
   // cursor. Five lines hold the widest case (two summary lines, origin, layers,
@@ -567,6 +602,7 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
   const targetFile =
     scope === "project" ? settings.templatePaths.projectFile : settings.templatePaths.agentFile;
   const inner = Math.max(1, width - 2);
+  const capacity = Math.max(1, panel.renderHeight - FRAME_ROWS);
 
   const title = `SETTINGS · target: ${scope} (${targetFile})`;
   const subtitle =
@@ -575,10 +611,14 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
   const body: string[] = [];
   // A key this version does not read is skipped, not fatal (ADR-0029, 修订 2026-12-07):
   // the page is where the person who owns the file finds out, so the line sits above the
-  // tab bar where a settings edit is about to happen.
-  for (const warning of settings.warnings) {
+  // tab bar where a settings edit is about to happen. Compact mode keeps one warning line;
+  // the rest are counted so the fixed-height frame never grows.
+  if (settings.warnings.length > 0) {
+    const first = settings.warnings[0] ?? "";
+    const extra =
+      settings.warnings.length > 1 ? ` (+${String(settings.warnings.length - 1)} more)` : "";
     body.push(
-      ` ${theme.fg("warning", truncateToWidth(`⚠ ${warning}`, Math.max(1, inner - 1), "…", false))}`,
+      ` ${theme.fg("warning", truncateToWidth(`⚠ ${first}${extra}`, Math.max(1, inner - 1), "…", false))}`,
     );
   }
 
@@ -586,50 +626,56 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
   const tabs = settingsTabs(settings.platform, hasTemplates);
   const activeTab = tabs.some((tab) => tab.id === panel.settingsTab) ? panel.settingsTab : "all";
   body.push(renderSettingsTabs(tabs, activeTab, inner, theme));
-  body.push("");
   // The search field is a full-width band, the way the reference panel draws it: the
-  // line itself is its own state, not one more row inside the list.
+  // line itself is its own state, not one more row inside the list. The fixed frame
+  // spends its rows on the rows the reader can act on, not on blank separators.
   const searchLine = theme.bg(
     "toolPendingBg",
     pad(` > ${panel.settingsQuery}${theme.inverse(" ")}`, inner),
   );
   body.push(searchLine);
-  body.push("");
-  body.push(theme.fg("dim", "─".repeat(inner)));
 
+  const reservedNotice = panel.notice === undefined ? 0 : 1;
+  const contentRoom = Math.max(0, capacity - body.length - reservedNotice);
   const keys = settingKeysForTab(settings, activeTab, panel.settingsQuery);
   const templates = activeTab === "templates" ? [...panel.currentTemplates().templates.keys()] : [];
   const rowCount = activeTab === "templates" ? templates.length : keys.length;
   const selectedIndex = Math.min(Math.max(0, rowCount - 1), Math.max(0, panel.settingsIndex));
 
-  if (activeTab === "templates") {
-    if (templates.length === 0) {
-      body.push(
-        theme.fg("muted", "No templates saved yet — press S on a process detail to save one."),
-      );
+  const windowStart = (visible: number): number =>
+    Math.max(0, Math.min(selectedIndex - Math.floor(visible / 2), rowCount - visible));
+
+  if (contentRoom > 0) {
+    if (activeTab === "templates") {
+      if (templates.length === 0) {
+        body.push(
+          theme.fg("muted", "No templates saved yet — press S on a process detail to save one."),
+        );
+      } else {
+        const visible = Math.min(templates.length, contentRoom);
+        const start = windowStart(visible);
+        for (let index = start; index < start + visible; index += 1) {
+          const name = templates[index];
+          if (name !== undefined) {
+            body.push(renderTemplateRow(panel, name, index === selectedIndex, inner));
+          }
+        }
+      }
+    } else if (keys.length === 0) {
+      body.push(theme.fg("muted", "No matching settings."));
     } else {
-      for (const [index, name] of templates.entries()) {
-        body.push(renderTemplateRow(panel, name, index === selectedIndex, inner));
-      }
-    }
-  } else if (keys.length === 0) {
-    body.push(theme.fg("muted", "No matching settings."));
-  } else {
-    // A group heading is a section title in the reference panel's style: accent and
-    // bold, with one blank line between sections and none before the first.
-    let lastGroup: SettingGroupId | undefined;
-    for (const [index, key] of keys.entries()) {
-      const spec = settingSpec(key);
-      if (activeTab === "all" && spec.group !== lastGroup) {
-        if (lastGroup !== undefined) body.push("");
-        body.push(theme.fg("accent", theme.bold(GROUP_TITLES[spec.group])));
-        lastGroup = spec.group;
-      }
-      body.push(renderSettingRow(panel, key, index === selectedIndex, inner));
-      // The description belongs to the selected row and sits right under it, as in
-      // the reference panel — not in a block after the whole list.
-      if (index === selectedIndex && !panel.settingsEditing) {
-        body.push(...renderSettingDetail(panel, key, inner));
+      const detailCount = panel.settingsEditing ? 0 : Math.min(3, Math.max(0, contentRoom - 1));
+      const visibleKeys = Math.max(1, Math.min(keys.length, contentRoom - detailCount));
+      const start = windowStart(visibleKeys);
+      for (let index = start; index < start + visibleKeys; index += 1) {
+        const key = keys[index];
+        if (key === undefined) continue;
+        body.push(renderSettingRow(panel, key, index === selectedIndex, inner));
+        // The description belongs to the selected row and sits right under it, as in
+        // the reference panel — not in a block after the whole list.
+        if (index === selectedIndex && !panel.settingsEditing) {
+          body.push(...renderSettingDetail(panel, key, inner).slice(0, detailCount));
+        }
       }
     }
   }
@@ -637,6 +683,7 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
   if (panel.notice !== undefined) {
     body.push(` ${theme.fg("warning", panel.notice)}`);
   }
+  while (body.length < capacity) body.push("");
 
   const footerKeys = panel.settingsEditing
     ? SETTINGS_EDIT_KEYS
@@ -646,7 +693,7 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
         ? SETTINGS_TEMPLATE_KEYS
         : SETTINGS_KEYS;
   const footer = fittedFooter(footerKeys, Math.max(1, inner - 2));
-  return panel.frame(title, subtitle, body, footer, width);
+  return panel.frame(title, subtitle, body.slice(0, capacity), footer, width);
 }
 
 function formatLayerEntry(key: SettingKey, layer: SettingsFileLayer): string {

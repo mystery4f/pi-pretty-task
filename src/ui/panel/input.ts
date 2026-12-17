@@ -14,7 +14,7 @@ import { matchesKey } from "@earendil-works/pi-tui";
 import { rerunSelected, showOutputPath, stopAll, stopSelected } from "./actions.js";
 import { pageKey } from "./keys.js";
 import { PAGE_KINDS } from "./kinds.js";
-import { listWindow } from "./model.js";
+import { listWindowFor } from "./list-window.js";
 import { pastedQuery, typedQuery } from "./query.js";
 import type { TasksPanel } from "./tasks-panel.js";
 
@@ -177,11 +177,11 @@ function handleListInput(panel: TasksPanel, data: string): void {
     return;
   }
   if (matchesKey(data, "pageUp")) {
-    panel.moveCursor(-listWindow(panel.rows.length, panel.renderHeight).rows);
+    panel.moveCursor(-listWindowFor(panel).rows);
     return;
   }
   if (matchesKey(data, "pageDown")) {
-    panel.moveCursor(listWindow(panel.rows.length, panel.renderHeight).rows);
+    panel.moveCursor(listWindowFor(panel).rows);
     return;
   }
   if (matchesKey(data, "enter") || matchesKey(data, "right")) {

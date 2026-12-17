@@ -2,7 +2,7 @@
 type: synthesis
 title: pi-pretty-task 文档索引
 created: 2026-11-13
-updated: 2026-12-13
+updated: 2026-12-17
 ---
 
 # pi-pretty-task 文档索引
@@ -72,6 +72,7 @@ updated: 2026-12-13
 | [0047 设置页由一张 schema 表驱动：一行一项，输入即搜索](../../docs/adr/0047-the-settings-page-is-one-schema-table-and-typing-searches.md) | 文案、分组、循环行为原本散在四处，加一个键要改四处；五列表格在 100 列内只能放缩写。改为 `SETTING_SPECS` 一处说明全部（label/summary/control/values/group/platform），行 = 名称 + 生效值（来源用值的颜色表达、写在选中行说明里），样式照参考实现（药丸页签、整行搜索色带、说明紧贴选中行），页签是 `All` + 每组一页 + `Templates`，可打印字符一律进搜索；因此 `t`→`ctrl+t`、`d`→`alt+r`、`s`→`Esc`、`Space` 不再切换（ADR-0029 修订 2026-12-11） |
 | [0048 渲染面分两层：调用扁平行，消息带框卡](../../docs/adr/0048-render-surfaces-calls-flat-messages-framed.md) | 一回合工具调用十几次、消息稀疏：调用行保持宿主灰带里的扁平行（`▣ verb  name · chip` + `  $ cmd` + `└ ● status  id · meta`），四张消息卡（完成/信号/唤醒/转入后台）共用 `cardComponent` 圆角框（左上主题、右上 `▣ pretty-task`、状态行、正文、hint）；模型可见文字不动，状态色只来自 `STATUS_COLOUR`；卡片宽 100 封顶，窄屏先丢品牌再截标题 |
 | [0049 系统提示词被冻结时，把使用规范追加到冻结文本](../../docs/adr/0049-usage-spec-survives-a-frozen-prompt.md) | 其他扩展的 `before_agent_start` 先返回 `systemPrompt` 时，pi 把它冻结进 `forceSystemPrompt` 并忽略 `sections`，导致 `<pretty-task>` 只在 transcript、线路上 0 次；handler 照旧写 sections，再读冻结文本、按 pi 的格式追加 `<pretty-task>…</pretty-task>` 并返回 `systemPrompt`（空串只返回本节），无冻结者或本插件工具缺席时不返回；追加内容是编译期常量，缓存表现与冻结本身一致；不改用户 settings.json |
+| [0050 面板高度与位置成为设置：高度即时重排，换位置自动重开](../../docs/adr/0050-panel-height-and-position-are-settings.md) | 列表页/设置页固定高度默认 20 行并可在设置页调整（`settings.panelHeight`，10–60），保存或还原后当前面板立即按新行数重排；面板位置可配置为编辑器槽位（默认）或浮层（`settings.panelPosition`），保存或还原后自动关闭并按新位置重开、保留设置页状态；两个键进新 `PANEL` 分组、无环境变量；修订 ADR-0003/0019/0029/0047 |
 
 ## 工具链与代码风格
 

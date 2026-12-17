@@ -15,6 +15,8 @@ import {
   DEFAULT_FOREGROUND_TIMEOUT_SECONDS,
   DEFAULT_MAX_RUNNING_TASKS,
   DEFAULT_OUTPUT_CAP_BYTES,
+  DEFAULT_PANEL_HEIGHT_ROWS,
+  DEFAULT_PANEL_POSITION,
   DEFAULT_RETENTION_DAYS,
   FOREGROUND_TIMEOUT_ENV,
   isReloadRequiredSetting,
@@ -149,6 +151,8 @@ describe("settings", () => {
     expect(settings.notify).toBe(true);
     expect(settings.retentionDays).toBe(DEFAULT_RETENTION_DAYS);
     expect(settings.maxRunningTasks).toBe(DEFAULT_MAX_RUNNING_TASKS);
+    expect(settings.panelHeight).toBe(DEFAULT_PANEL_HEIGHT_ROWS);
+    expect(settings.panelPosition).toBe(DEFAULT_PANEL_POSITION);
     expect(settings.shellPolicy).toEqual({ name: "bash", executable: "/bin/bash" });
     expect(settings.templatePaths.agentFile).toBe(join("/work/agent", "pretty-task.json"));
   });
@@ -455,6 +459,8 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     expect(winDefault.retentionDays).toBe(DEFAULT_RETENTION_DAYS);
     expect(winDefault.adoptForeground).toBe(false);
     expect(winDefault.foregroundTimeoutSeconds).toBe(DEFAULT_FOREGROUND_TIMEOUT_SECONDS);
+    expect(winDefault.panelHeight).toBe(DEFAULT_PANEL_HEIGHT_ROWS);
+    expect(winDefault.panelPosition).toBe(DEFAULT_PANEL_POSITION);
     expect(winDefault.shellPolicy.name).toBe("bash");
     expect(winDefault.sources.outputCapBytes).toBe("default");
     expect(winDefault.sources.shell).toBe("default");
@@ -788,6 +794,13 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
         { foregroundTimeoutSeconds: MAX_FOREGROUND_TIMEOUT_SECONDS + 1 },
         /settings\.foregroundTimeoutSeconds must be a whole number of seconds/,
       ],
+      [{ panelHeight: 9 }, /settings\.panelHeight must be a whole number from 10 to 60 rows/],
+      [{ panelHeight: 61 }, /settings\.panelHeight must be a whole number from 10 to 60 rows/],
+      [{ panelHeight: 20.5 }, /settings\.panelHeight must be a whole number from 10 to 60 rows/],
+      [
+        { panelPosition: "popup" },
+        /settings\.panelPosition does not accept "popup"; it is one of: editor-slot, overlay/,
+      ],
       [{ posixShell: "zsh" }, /settings\.posixShell does not accept "zsh"/],
       [
         { posixShell: "bash", posixShellPath: "relative/bash" },
@@ -817,6 +830,113 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
         probe: () => true,
       }),
     ).toThrow(/settings\.posixShell does not apply on win32/);
+  });
+
+  it("writes panel settings, resizes immediately, and reopens only on a position change", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const projectDir = join(dir.path, "project");
+    const agentDir = join(dir.path, "agent");
+    const paths = templateConfigPaths(projectDir, agentDir);
+    const read = (): Settings =>
+      readSettings({
+        env: {},
+        projectDir,
+        agentDir,
+        platform: "linux",
+        probe: () => true,
+      });
+    let current = read();
+    const reopened: Array<import("../../src/ui/panel/model.js").SettingsResumeState> = [];
+    const source: import("../../src/ui/panel/tasks-panel.js").PanelSource = {
+      shortcuts: defaultShortcuts("linux"),
+      list: async () => [],
+      tail: async () => undefined,
+      stop: async () => undefined,
+      settings: () => current,
+      updateSettings: async (scope, patch) => {
+        const target = scope === "project" ? paths.projectFile : paths.agentFile;
+        await writeSettingsFile(target, patch, { platform: "linux", probe: () => true });
+        current = read();
+        return current;
+      },
+    };
+    const makeResizablePanel = (
+      resumeSettings?: import("../../src/ui/panel/model.js").SettingsResumeState,
+    ): TasksPanel =>
+      new TasksPanel({
+        tui: { requestRender: () => undefined, terminal: { rows: 60 } },
+        theme: plainTheme() as never,
+        done: () => undefined,
+        refreshMs: 0,
+        source,
+        ...(resumeSettings === undefined ? {} : { resumeSettings }),
+        reopen: (state) => reopened.push(state),
+      });
+    const panel = makeResizablePanel();
+    await panel.settle();
+    panel.handleInput("s");
+    await panel.settle();
+    expect(panel.render(90)).toHaveLength(DEFAULT_PANEL_HEIGHT_ROWS);
+
+    panel.settingsIndex = visibleSettingKeys(current).indexOf("panelHeight" as never);
+    panel.activateSelectedSetting();
+    panel.enterSettingsDraft("12");
+    panel.commitSettingEdit();
+    await panel.settle();
+    expect(current.panelHeight).toBe(12);
+    expect(panel.render(90)).toHaveLength(12);
+    expect(reopened).toEqual([]);
+    expect(panel.notice).toContain("settings.panelHeight = 12 rows");
+    expect(panel.notice).toContain("active immediately");
+
+    panel.settingsIndex = visibleSettingKeys(current).indexOf("panelHeight" as never);
+    panel.activateSelectedSetting();
+    panel.enterSettingsDraft("9");
+    panel.commitSettingEdit();
+    await panel.settle();
+    expect(current.panelHeight).toBe(12);
+    expect(panel.notice).toMatch(/settings\.panelHeight must be a whole number from 10 to 60 rows/);
+    panel.cancelSettingEdit();
+
+    panel.settingsTab = "panel";
+    panel.settingsQuery = "position";
+    panel.settingsIndex = 0;
+    panel.activateSelectedSetting();
+    await panel.settle();
+    expect(current.panelPosition).toBe("overlay");
+    expect(reopened).toHaveLength(1);
+    const state = reopened[0];
+    if (state === undefined) throw new Error("the position change did not request a reopen");
+    expect(state).toEqual({
+      settingsScope: "project",
+      settingsTab: "panel",
+      settingsQuery: "position",
+      settingsIndex: 0,
+    });
+
+    const resumed = makeResizablePanel(state);
+    await resumed.settle();
+    expect(resumed.mode).toBe("settings");
+    expect(resumed.settingsScope).toBe("project");
+    expect(resumed.settingsTab).toBe("panel");
+    expect(resumed.settingsQuery).toBe("position");
+    expect(resumed.settingsIndex).toBe(0);
+    expect(resumed.render(90)).toHaveLength(12);
+
+    panel.settingsIndex = 0;
+    panel.handleInput("\u001br");
+    await panel.settle();
+    expect(current.panelPosition).toBe(DEFAULT_PANEL_POSITION);
+    expect(reopened).toHaveLength(2);
+    expect(reopened[1]?.settingsTab).toBe("panel");
+    expect(reopened[1]?.settingsQuery).toBe("position");
+    const saved = JSON.parse(await readFile(paths.projectFile, "utf8")) as {
+      settings?: Record<string, unknown>;
+    };
+    expect(saved.settings).toEqual({ panelHeight: 12 });
+    panel.dispose();
+    resumed.dispose();
   });
 
   it("preserves templates via writeAtomic and reflects provenance and reload boundaries in the TUI", async () => {

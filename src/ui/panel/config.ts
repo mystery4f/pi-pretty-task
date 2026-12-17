@@ -210,7 +210,14 @@ export function commitSettingEdit(panel: PanelHost): void {
     return;
   }
   const cleared = panel.settingsDraft.trim() === "";
-  const patch = parseDraftSettingPatch(key, panel.settingsDraft, panel.settingsScope, settings);
+  let patch: SettingsPatch;
+  try {
+    patch = parseDraftSettingPatch(key, panel.settingsDraft, panel.settingsScope, settings);
+  } catch (error) {
+    panel.notice = messageOf(error);
+    panel.paint();
+    return;
+  }
   resetSettingEdit(panel);
   applySettingPatch(panel, key, patch, cleared);
 }
@@ -257,9 +264,14 @@ function applySettingPatch(
     return;
   }
   const scope = panel.settingsScope;
+  const positionBefore = panel.currentSettings().panelPosition;
   panel.enqueue(async () => {
     try {
       panel.cachedSettings = await update(scope, patch);
+      if (panel.cachedSettings.panelPosition !== positionBefore) {
+        panel.requestReopen();
+        return;
+      }
       panel.notice = formatSettingSavedNotice(key, scope, cleared, panel.cachedSettings);
     } catch (error) {
       panel.notice = messageOf(error);

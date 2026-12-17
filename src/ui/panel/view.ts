@@ -72,6 +72,8 @@ export interface PanelHost extends PanelView {
   readTail(): Promise<void>;
   readPrompt(): Promise<void>;
   applyFilters(): void;
+  /** Ask the opener to close and reopen this panel in the new placement (ADR-0050). */
+  requestReopen(): void;
 }
 
 export interface PanelView {
@@ -82,8 +84,7 @@ export interface PanelView {
   readonly renderWidth: number;
   /**
    * Rows the pane leaves the panel, as the last render measured them. A page
-   * plans its body against this, so nothing is drawn where pi's overlay would
-   * cut it away.
+   * plans its body against this, so nothing is drawn past the editor slot.
    */
   readonly renderHeight: number;
   readonly tab: PanelTab;

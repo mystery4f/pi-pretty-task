@@ -278,7 +278,7 @@ settings.shortcuts.tasks (from project) and settings.shortcuts.release (from age
 
 ## 四层配置、面板编辑与为什么只从一个地方读
 
-`"settings"` 一共十二个合法键：十个扁平项（含两个平台的 shell 对）加两个点分快捷键；页面按平台显示十行（另一平台的 shell 对不列），并按 `PROCESS`、`NOTIFICATIONS & RETENTION`、`SHELL`、`SHORTCUTS` 四组排版。它们全部在 `src/tasks/base/settings.ts` 里统一读取并合成一个 `Settings` 值交给需要它的模块（[ADR-0029](adr/0029-settings-in-config-files-and-panel.md)），按四层优先级从高到低决出当前生效值：
+`"settings"` 一共十四个合法键：十二个扁平项（十个原项含两个平台的 shell 对，加上 `panelHeight` 与 `panelPosition`）加两个点分快捷键；页面按平台显示十二行（另一平台的 shell 对不列），并按 `PROCESS`、`NOTIFICATIONS & RETENTION`、`SHELL`、`SHORTCUTS`、`PANEL` 五组排版。它们全部在 `src/config/settings.ts` 里统一读取并合成一个 `Settings` 值交给需要它的模块（[ADR-0029](adr/0029-settings-in-config-files-and-panel.md)），按四层优先级从高到低决出当前生效值：
 
 - `env`：`process.env` 中的十个 `PI_PRETTY_TASK_*` 环境变量（已冻结为最高优先级覆盖层，未来新增配置项只进 `pretty-task.json`，不再新增环境变量）；
 - `project`：项目级 `<项目根>/.pi/pretty-task.json` 的 `"settings"` 对象；
@@ -296,6 +296,8 @@ settings.shortcuts.tasks (from project) and settings.shortcuts.release (from age
     "retentionDays": 7,
     "adoptForeground": "off",
     "foregroundTimeoutSeconds": 0,
+    "panelHeight": 20,
+    "panelPosition": "editor-slot",
     "shortcuts": {
       "tasks": "shift+down",
       "release": "ctrl+shift+b"
@@ -308,7 +310,7 @@ settings.shortcuts.tasks (from project) and settings.shortcuts.release (from age
 }
 ```
 
-前八个标量项按字段独立取最高已定义层（两个快捷键也是标量：写在哪一层就由哪一层拥有）。当前平台的 `(*Shell, *ShellPath)`（Windows 为 `shell` + `shellPath`，POSIX 为 `posixShell` + `posixShellPath`）作为**单层内成对、跨层整组覆盖**的原子对：
+前十个标量项按字段独立取最高已定义层（两个快捷键也是标量：写在哪一层就由哪一层拥有）。当前平台的 `(*Shell, *ShellPath)`（Windows 为 `shell` + `shellPath`，POSIX 为 `posixShell` + `posixShellPath`）作为**单层内成对、跨层整组覆盖**的原子对：
 - 任一层只要给出了 `*ShellPath`，同一层必须同时给出对应的 `*Shell`，禁止跨层凑对；
 - 按 `env` > `project` > `agent` > `default` 找到第一个定义了 `*Shell` 的层后，整组采用该层的 `(*Shell, *ShellPath)`；该决胜层未写 `*ShellPath` 时即对该 shell 执行自动搜寻，绝不继承更低层的 `*ShellPath`。
 
@@ -326,7 +328,12 @@ PI_PRETTY_TASK_NOTIFY_TIMEOUT is not a key this version reads; known keys: PI_PR
 - 标题栏显示当前写回的目标文件作用域，默认 `project`，按 `t`（或 `Tab`）切换为 `agent`；
 - 每行展示配置项名、当前生效值、来源标记（`env` / `project` / `agent` / `default`）及当前目标文件中的值；若某项正被 `env` 覆盖，界面显式提示文件修改被环境变量遮蔽；
 - 按 `Enter` 切换枚举/开关项或编辑数值/路径项，按 `d` 清除当前目标文件中该项的设定（清除 `shell` / `posixShell` 时同层的 `*ShellPath` 一并清除），所有写回均通过 `writeAtomic` 原子更新 `"settings"` 并完整保留同文件内的 `"templates"`；
-- `outputCapBytes`、`maxRunningTasks`、`notify`、`foregroundTimeoutSeconds` 与当前平台的 shell/路径在保存后对当前会话立即生效（作用于后续新启动的任务与通知）；`adoptForeground`、`retentionDays` 与两个快捷键固定标注 `requires /reload`：快捷键在加载时注册给 pi，注册无法撤销，所以面板里改了值要重载才生效。
+- `outputCapBytes`、`maxRunningTasks`、`notify`、`foregroundTimeoutSeconds`、当前平台的 shell/路径、`panelHeight` 与 `panelPosition` 在保存后立即生效：前几项作用于后续新启动的任务与通知，`panelHeight` 直接重排当前面板，`panelPosition` 关掉当前面板并在新位置重开（仍停设置页并保留目标文件、页签、搜索文本与选中项）；`adoptForeground`、`retentionDays` 与两个快捷键固定标注 `requires /reload`：快捷键在加载时注册给 pi，注册无法撤销，所以面板里改了值要重载才生效。
+
+## 面板高度与位置
+
+`panelHeight`（10–60 的整数行，默认 20）与 `panelPosition`（`editor-slot` 默认，或 `overlay`）属于 `PANEL` 分组，没有环境变量（[ADR-0050](adr/0050-panel-height-and-position-are-settings.md)）。列表页与设置页每次渲染按 `min(panelHeight, 终端行数 − 2)` 固定高度，终端更矮时由面板自己裁剪；详情页与 Iteration 页仍按 pane 预算。保存或还原 `panelHeight` 后当前面板立即重排；保存或还原 `panelPosition` 后先落盘，再关闭当前面板并按新位置重开，仍停在设置页并保留目标文件、页签、搜索文本与选中项。`overlay` 只设置宽度 `90%` 与边距，不锁 `maxHeight`，所以调高行数在浮层里也能立刻长高。
+
 ## 上限如何落到进程上
 
 上限与 shell 策略都来自同一个 `Settings`：扩展入口 `src/index.ts` 在注册任何工具之前调用 `readSettings()`，把环境读成 `Settings`，再按 `settings.templatePaths` 读模板文件；`settings.outputCapBytes`、`settings.maxRunningTasks` 与 `settings.shellPolicy` 交给 `ProcessTasks`，输出上限与 shell 进入 supervisor 的输出写入点与 `spawn` 调用，任务上限在 `start` 与 `launch` 之前数一次记录。`pretty_task_bg_run` 的 `shell` 在 `spawn` 之前解析完，不支持的取值不会留下一条跑不起来的记录。超限与超时都不引入第二套终止机制：它们只是带着原因调用 `ProcessTasks.stop()`，与 `pretty_task_bg_kill` 走同一条路。读输出时 `src/tasks/base/decode.ts` 是唯一解码点，`src/tasks/base/output.ts` 的尾巴读取与 `pretty_task_bg_logs` 的整段读取共用它。

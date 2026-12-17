@@ -8,7 +8,8 @@
 import { formatBytes } from "../../tasks/base/format.js";
 import type { Task } from "../../tasks/base/task.js";
 import { stepRecord } from "./chain-steps.js";
-import { listWindow, type PanelTaskView } from "./model.js";
+import { listWindowFor } from "./list-window.js";
+import type { PanelTaskView } from "./model.js";
 import { bestMatchFirst, mostRecentlyChangedFirst } from "./order.js";
 import { bestFieldMatch, type RowMatch } from "./query.js";
 import { inTab, passesFilter } from "./row-filter.js";
@@ -101,6 +102,6 @@ export function growthText(panel: PanelHost, row: PanelTaskView): string {
 /** Keep row `index` inside the list window. */
 export function scrollListTo(panel: PanelHost, index: number): void {
   if (index < panel.listTop) panel.listTop = index;
-  const rows = listWindow(panel.rows.length, panel.renderHeight).rows;
+  const rows = listWindowFor(panel).rows;
   if (index >= panel.listTop + rows) panel.listTop = index - rows + 1;
 }

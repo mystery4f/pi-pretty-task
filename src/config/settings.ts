@@ -90,6 +90,18 @@ export const MAX_FOREGROUND_TIMEOUT_SECONDS = Math.floor(MAX_TIMEOUT_MS / 1000);
 /** pi's own settings directory; `pretty-task.json` is read from it. */
 export const AGENT_DIR_ENV = "PI_CODING_AGENT_DIR";
 
+/** Rows the list and settings pages draw by default (ADR-0050). */
+export const DEFAULT_PANEL_HEIGHT_ROWS = 20;
+
+/** Bounds accepted for settings.panelHeight (ADR-0050). */
+export const MIN_PANEL_HEIGHT_ROWS = 10;
+export const MAX_PANEL_HEIGHT_ROWS = 60;
+
+/** Where the panel opens: inline in the editor slot, or as a centered overlay (ADR-0050). */
+export const PANEL_POSITIONS = ["editor-slot", "overlay"] as const;
+export type PanelPosition = (typeof PANEL_POSITIONS)[number];
+export const DEFAULT_PANEL_POSITION: PanelPosition = "editor-slot";
+
 /** Every `PI_PRETTY_TASK_*` key this version reads. Anything else is a typo. */
 const KNOWN_KEYS: readonly string[] = [
   OUTPUT_CAP_ENV,
@@ -141,6 +153,10 @@ export interface SettingsFileLayer {
   readonly retentionDays?: number;
   readonly adoptForeground?: "on" | "off";
   readonly foregroundTimeoutSeconds?: number;
+  /** Fixed rows the list and settings pages draw (ADR-0050). */
+  readonly panelHeight?: number;
+  /** Where the panel opens: editor-slot or overlay (ADR-0050). */
+  readonly panelPosition?: PanelPosition;
   readonly shell?: WindowsShellName;
   readonly shellPath?: string;
   readonly posixShell?: PosixShellName;
@@ -177,6 +193,8 @@ export const KNOWN_SETTING_KEYS: readonly SettingKey[] = [
   "posixShellPath",
   "shortcuts.tasks",
   "shortcuts.release",
+  "panelHeight",
+  "panelPosition",
 ];
 
 /** One file edit: a key and its new value, or `undefined` to remove that key. */
@@ -309,6 +327,10 @@ export interface Settings {
   readonly foregroundTimeoutMs: number;
   /** Whole seconds corresponding to `foregroundTimeoutMs`. */
   readonly foregroundTimeoutSeconds: number;
+  /** Fixed rows the list and settings pages draw (ADR-0050). */
+  readonly panelHeight: number;
+  /** Where the panel opens: editor-slot or overlay (ADR-0050). */
+  readonly panelPosition: PanelPosition;
   /** Where the named templates and file settings are read from: project first, then agent dir. */
   readonly templatePaths: TemplateConfigPaths;
   /** Target platform these settings were resolved for. */
@@ -358,6 +380,8 @@ const SCALAR_KEYS = [
   "retentionDays",
   "adoptForeground",
   "foregroundTimeoutSeconds",
+  "panelHeight",
+  "panelPosition",
   // Both merge as plain scalars: the highest layer that names one owns it, and the
   // default layer carries the platform's own value (ADR-0037).
   "shortcuts.tasks",
@@ -406,6 +430,8 @@ export function readSettings(options: SettingsOptions = {}): Settings {
     posixShellPath: "default",
     "shortcuts.tasks": "default",
     "shortcuts.release": "default",
+    panelHeight: "default",
+    panelPosition: "default",
   };
   const effective: Record<string, unknown> = {};
 
@@ -483,7 +509,8 @@ export function readSettings(options: SettingsOptions = {}): Settings {
   const adoptForeground = (typedEffective.adoptForeground ?? "off") === "on";
   const foregroundTimeoutSeconds =
     typedEffective.foregroundTimeoutSeconds ?? DEFAULT_FOREGROUND_TIMEOUT_SECONDS;
-
+  const panelHeight = typedEffective.panelHeight ?? DEFAULT_PANEL_HEIGHT_ROWS;
+  const panelPosition = typedEffective.panelPosition ?? DEFAULT_PANEL_POSITION;
   // Both keys are parsed here, once, so a value that cannot be a key fails the load
   // with a message naming it, and two keys that resolve to the same press fail too:
   // pi's own conflict check compares literal strings, so `alt+shift+b` and
@@ -499,6 +526,8 @@ export function readSettings(options: SettingsOptions = {}): Settings {
     adoptForeground,
     foregroundTimeoutMs: foregroundTimeoutSeconds * 1000,
     foregroundTimeoutSeconds,
+    panelHeight,
+    panelPosition,
     templatePaths,
     platform,
     shortcuts,
@@ -522,6 +551,8 @@ function defaultSettingsLayer(platform: NodeJS.Platform): SettingsFileLayer {
     retentionDays: DEFAULT_RETENTION_DAYS,
     adoptForeground: "off",
     foregroundTimeoutSeconds: DEFAULT_FOREGROUND_TIMEOUT_SECONDS,
+    panelHeight: DEFAULT_PANEL_HEIGHT_ROWS,
+    panelPosition: DEFAULT_PANEL_POSITION,
     ...(platform === "win32" ? { shell: "bash" as const } : { posixShell: "bash" as const }),
     shortcuts: {
       tasks: defaultShortcutKeyIds(platform).tasks,
@@ -781,6 +812,31 @@ export function parseSettingsObject(
       );
     }
     layer.foregroundTimeoutSeconds = value;
+  }
+
+  if (raw.panelHeight !== undefined) {
+    const value = raw.panelHeight;
+    if (
+      typeof value !== "number" ||
+      !Number.isSafeInteger(value) ||
+      value < MIN_PANEL_HEIGHT_ROWS ||
+      value > MAX_PANEL_HEIGHT_ROWS
+    ) {
+      throw new Error(
+        `${file}: settings.panelHeight must be a whole number from ${String(MIN_PANEL_HEIGHT_ROWS)} to ${String(MAX_PANEL_HEIGHT_ROWS)} rows; received ${JSON.stringify(value)}`,
+      );
+    }
+    layer.panelHeight = value;
+  }
+
+  if (raw.panelPosition !== undefined) {
+    const value = raw.panelPosition;
+    if (value !== "editor-slot" && value !== "overlay") {
+      throw new Error(
+        `${file}: settings.panelPosition does not accept ${JSON.stringify(value)}; it is one of: ${PANEL_POSITIONS.join(", ")}`,
+      );
+    }
+    layer.panelPosition = value;
   }
 
   // One rule for both leaves: a value that is not a key pi can press fails here, with

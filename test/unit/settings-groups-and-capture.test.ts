@@ -16,9 +16,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { readSettings, type Settings, writeSettingsFile } from "../../src/config/settings.js";
 import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import {
+  formatSettingValue,
+  parseDraftSettingPatch,
   settingGroups,
   settingKeysForPlatform,
   settingKeysForTab,
+  settingsTabs,
   visibleSettingKeys,
 } from "../../src/ui/panel/settings-view.js";
 import { TasksPanel } from "../../src/ui/panel/tasks-panel.js";
@@ -73,7 +76,7 @@ describe("the settings page in groups", () => {
   it("prints one heading per group, and the same keys the cursor walks", () => {
     const settings = freshSettings();
     const titles = settingGroups("linux").map((group) => group.title);
-    expect(titles).toEqual(["PROCESS", "NOTIFICATIONS & RETENTION", "SHELL", "SHORTCUTS"]);
+    expect(titles).toEqual(["PROCESS", "NOTIFICATIONS & RETENTION", "SHELL", "SHORTCUTS", "PANEL"]);
     // The group list is the cursor order, not a second copy of it.
     expect(settingGroups("linux").flatMap((group) => group.keys)).toEqual(
       settingKeysForPlatform("linux"),
@@ -81,17 +84,24 @@ describe("the settings page in groups", () => {
     expect(visibleSettingKeys(settings)).toEqual(settingKeysForPlatform("linux"));
   });
 
-  it("shows a tab per group, a heading per group, and the effective value on each row", () => {
+  it("shows one tab per group and the selected row's effective value", async () => {
     const panel = makePanel(freshSettings(), []);
     panel.handleInput("s");
     const lines = panel.render(120);
     const text = lines.join("\n");
-    for (const title of ["PROCESS", "NOTIFICATIONS & RETENTION", "SHELL", "SHORTCUTS"]) {
+    // The fixed-height panel keeps the tab bar; group headings are only shown
+    // when the visible slice has room for them.
+    for (const title of ["Process", "Notifications", "Shell", "Shortcuts", "Panel"]) {
       expect(text).toContain(title);
     }
-    // One line per setting: label on the left, effective value beside it (ADR-0047).
-    expect(lines.find((line) => line.includes("Panel shortcut"))).toContain("Shift+↓");
+    // The selected row keeps its effective value beside the label (ADR-0047).
     expect(lines.find((line) => line.includes("Output cap"))).toContain("20971520");
+    const keys = visibleSettingKeys(freshSettings());
+    const target = keys.indexOf("shortcuts.tasks");
+    while (panel.settingsIndex < target) panel.handleInput("\u001b[B");
+    await panel.settle();
+    const after = panel.render(120);
+    expect(after.find((line) => line.includes("Panel shortcut"))).toContain("Shift+↓");
   });
 
   it("prints an ignored key above the table, where the file's owner sees it", () => {
@@ -120,6 +130,31 @@ describe("the settings page in groups", () => {
     // Walking past the last key is clamped there: a heading is never a stop.
     // No templates here, so the last key is the last stop.
     expect(panel.settingsIndex).toBe(keys.length - 1);
+  });
+  it("adds a PANEL group with height and position after shortcuts", () => {
+    const settings = freshSettings();
+    const panel = settingGroups("linux").at(-1);
+    expect(panel?.id).toBe("panel");
+    expect(panel?.keys).toEqual(["panelHeight", "panelPosition"]);
+    expect(settingsTabs("linux", false).map((tab) => tab.label)).toEqual([
+      "All",
+      "Process",
+      "Notifications",
+      "Shell",
+      "Shortcuts",
+      "Panel",
+    ]);
+    expect(formatSettingValue("panelHeight", settings.effective.panelHeight, "linux")).toBe(
+      "20 rows",
+    );
+    expect(parseDraftSettingPatch("panelHeight", "18", "project", settings)).toEqual({
+      panelHeight: 18,
+    });
+    expect(() => parseDraftSettingPatch("panelHeight", "9", "project", settings)).toThrow(
+      /settings\.panelHeight must be a whole number from 10 to 60 rows/,
+    );
+    expect(settingKeysForTab(settings, "panel", "")).toEqual(["panelHeight", "panelPosition"]);
+    expect(settingKeysForTab(settings, "all", "overlay")).toEqual(["panelPosition"]);
   });
 });
 

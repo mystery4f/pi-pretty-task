@@ -9,16 +9,15 @@
 import type { ThemeColor } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { CmdLoopTask } from "../../tasks/base/task.js";
-import { waitingHint } from "../../tasks/process/waiting.js";
 import { STATUS_COLOUR } from "../status-colour.js";
 import { stepRecord } from "./chain-steps.js";
 import { foreign } from "./foreign.js";
 import { dotColour, FIRE_COLOUR, FIRE_MARK, nameColour, stepColour } from "./format.js";
 import { fittedFooter, LIST_KEYS, pad } from "./keys.js";
 import { badgeWords, exitText, kindWord, rightText } from "./kinds.js";
+import { inFrontHint, listWindowFor } from "./list-window.js";
 import {
   ID_COLUMN_WIDTH,
-  listWindow,
   PANEL_TABS,
   type PanelTab,
   type PanelTaskView,
@@ -55,7 +54,9 @@ export function renderList(panel: PanelView, width: number): string[] {
   const body: string[] = [];
 
   if (panel.rows.length === 0) {
+    const windowSpec = listWindowFor(panel);
     body.push("", theme.fg("dim", emptyPageMessage(panel)));
+    while (body.length < windowSpec.bodyRoom) body.push("");
     return listFrame(panel, body, width);
   }
 
@@ -71,8 +72,9 @@ export function renderList(panel: PanelView, width: number): string[] {
   const nameRoom = Math.min(longest, Math.max(12, inner - (panel.tab === "chains" ? 48 : 79)));
 
   // The paging line says how much is hidden, so it is paid for out of the window
-  // rather than pushing the frame past the pane.
-  const { rows: shown, paged } = listWindow(panel.rows.length, panel.renderHeight);
+  const windowSpec = listWindowFor(panel);
+  const shown = windowSpec.rows;
+  const paged = windowSpec.paged;
   const visible = panel.rows.slice(panel.listTop, panel.listTop + shown);
   visible.forEach((row, offset) => {
     body.push(
@@ -87,6 +89,7 @@ export function renderList(panel: PanelView, width: number): string[] {
     );
   }
   if (panel.notice !== undefined) body.push(theme.fg("warning", `  ${panel.notice}`));
+  while (body.length < windowSpec.bodyRoom) body.push("");
   return listFrame(panel, body, width);
 }
 
@@ -193,17 +196,6 @@ export function listFooter(_panel: PanelView, room: number): string {
   return fittedFooter(LIST_KEYS, room);
 }
 
-/**
- * The line above the keys when pi is waiting on something this extension can let
- * go. The counts and the words come from the release policy's own counter, so a
- * kind of waiting added there shows up here without a second edit (ticket #71).
- */
-export function foregroundHint(panel: PanelView): string | undefined {
-  const counts = panel.source.waiting?.();
-  if (counts === undefined) return undefined;
-  return waitingHint(counts, panel.source.shortcuts.release.label);
-}
-
 /** The box around the rows: the header sits above it, the keys inside the bottom. */
 export function listFrame(panel: PanelView, body: string[], width: number): string[] {
   const theme = panel.theme;
@@ -227,7 +219,7 @@ export function listFrame(panel: PanelView, body: string[], width: number): stri
   for (const line of body) lines.push(row(line));
   // A command still in front is not a task, so it has no row; this line is where
   // the panel says it exists and which key moves it (ADR-0020).
-  const inFront = foregroundHint(panel);
+  const inFront = inFrontHint(panel);
   if (inFront !== undefined) lines.push(row(theme.fg("dim", ` ${inFront}`)));
   // The keys are chosen while still plain text: cutting a coloured string can slice
   // an escape in half and leave the border one column off.

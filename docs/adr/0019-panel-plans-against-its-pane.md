@@ -36,3 +36,7 @@ Herdr 分格之后 `/tasks` 的详情页"看不到信息"，实测两个 pane：
 
 - 详细推导与实测数字：[`docs/panel-narrow-detail.md`](../panel-narrow-detail.md)
 - 面板三页与只列根的取舍见 [ADR-0012](0012-panel-tabs-and-roots.md)
+
+## 修订 2026-12-17
+
+固定高度的列表页与设置页改由 `settings.panelHeight`（默认 20，范围 10–60，ADR-0050）决定目标行数，仍按 `min(panelHeight, available)` 受终端可容纳高度约束；详情页与 Iteration 页继续使用本文的 `panelHeightBudget` 预算与窄屏规则。浮层不再是无条件位置，改由 `settings.panelPosition` 在编辑器槽位与浮层之间选择；浮层的 `overlayOptions` 不再用固定比例提前裁剪面板自算的高度。

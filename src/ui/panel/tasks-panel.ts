@@ -1,5 +1,5 @@
 /**
- * The `/tasks` panel: one overlay over every task in the session, list and detail.
+ * The `/tasks` panel: one inline dialog over every task in the session, list and detail.
  *
  * It is a plain pi-tui `Component` with no state of its own beyond keys and
  * pixels: records and processes belong to the store, and the panel reaches them
@@ -36,6 +36,7 @@ import {
   toggleSettingsScope,
 } from "./config.js";
 import { renderDetail, renderIterationDetail } from "./detail.js";
+import { padPanelHeight } from "./fit-height.js";
 import { frame } from "./frame.js";
 import { handlePanelInput } from "./input.js";
 import { PAGE_KINDS } from "./kinds.js";
@@ -43,6 +44,7 @@ import { renderList } from "./list.js";
 import {
   DEFAULT_PANEL_FILTER,
   DEFAULT_RENDER_ROWS,
+  fixedPanelHeight,
   type PanelFilter,
   type PanelMode,
   type PanelSource,
@@ -50,6 +52,7 @@ import {
   type PanelTaskView,
   type PanelTerminal,
   panelHeightBudget,
+  type SettingsResumeState,
   type SettingsTab,
   type TasksPanelOptions,
 } from "./model.js";
@@ -195,11 +198,22 @@ export class TasksPanel implements Component, PanelView {
   /** Serialises async work so a keypress never races the refresh it started. */
   pending: Promise<void> = Promise.resolve();
 
+  /** Reopen callback supplied by the opener; undefined when the panel stands alone (ADR-0050). */
+  readonly reopen: ((state: SettingsResumeState) => void) | undefined;
   constructor(options: TasksPanelOptions) {
     this.tui = options.tui;
     this.theme = options.theme;
     this.done = options.done;
     this.source = options.source;
+    this.reopen = options.reopen;
+    const resume = options.resumeSettings;
+    if (resume !== undefined) {
+      this.mode = "settings";
+      this.settingsScope = resume.settingsScope;
+      this.settingsTab = resume.settingsTab;
+      this.settingsQuery = resume.settingsQuery;
+      this.settingsIndex = resume.settingsIndex;
+    }
     this.now = options.now ?? Date.now;
     const refreshMs = options.refreshMs ?? REFRESH_MS;
     if (refreshMs > 0) {
@@ -306,15 +320,21 @@ export class TasksPanel implements Component, PanelView {
     // Field values are cut against the frame they sit in, so the frame never has to
     // re-measure text that already carries colour.
     this.renderWidth = width;
-    // A real terminal answers how tall the pane is; pi's overlay clamps the frame
-    // to this budget and cuts from the top, so the pages plan against it.
-    this.renderHeight =
-      this.tui.terminal === undefined
-        ? DEFAULT_RENDER_ROWS
-        : panelHeightBudget(this.tui.terminal.rows);
-    if (this.mode === "settings") return renderSettingsView(this, width);
-    if (this.mode === "iteration") return renderIterationDetail(this, width);
-    return this.mode === "detail" ? renderDetail(this, width) : renderList(this, width);
+    // Detail pages plan against the pane's size; the list and settings pages keep
+    // the panel at one fixed height so the dock never jumps.
+    const fixed = this.mode !== "detail" && this.mode !== "iteration";
+    const rows = this.tui.terminal === undefined ? DEFAULT_RENDER_ROWS : this.tui.terminal.rows;
+    const panelHeight = this.currentSettings().panelHeight;
+    this.renderHeight = fixed ? fixedPanelHeight(rows, panelHeight) : panelHeightBudget(rows);
+    const lines =
+      this.mode === "settings"
+        ? renderSettingsView(this, width)
+        : this.mode === "iteration"
+          ? renderIterationDetail(this, width)
+          : this.mode === "detail"
+            ? renderDetail(this, width)
+            : renderList(this, width);
+    return fixed ? padPanelHeight(lines, this.renderHeight, this.theme, width) : lines;
   }
 
   /** The keyboard model lives in `input.ts`; this is the component's one entry. */
@@ -467,6 +487,20 @@ export class TasksPanel implements Component, PanelView {
   /** `←` or `Esc` from the settings view: return to the task list. */
   closeSettings(): void {
     closeSettings(this);
+  }
+
+  /** Ask the opener to close and reopen this panel in the new placement (ADR-0050). */
+  requestReopen(): void {
+    if (this.reopen === undefined) {
+      this.paint();
+      return;
+    }
+    this.reopen({
+      settingsScope: this.settingsScope,
+      settingsTab: this.settingsTab,
+      settingsQuery: this.settingsQuery,
+      settingsIndex: this.settingsIndex,
+    });
   }
 
   /** `t` or `Tab` in the settings view: switch the target file between project and agent. */

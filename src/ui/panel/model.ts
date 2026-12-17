@@ -61,57 +61,26 @@ export const DETAIL_FIELD_RESERVE = 11;
  */
 export const DEFAULT_RENDER_ROWS = 50;
 
-/**
-/**
- * Rows a list frame spends besides its rows: the header bands (a query line
- * included), the box, the `Showing` line, the hint above the keys and the keys
- * themselves. The worst case, so a long query nor a command in front can push the
- * rows out of the frame. The hint's row is reserved whether or not it is drawn:
- * a takeover must not resize the list under the reader's cursor.
- */
-export const LIST_OVERHEAD_ROWS = 10;
-
-/**
- * Share of the terminal height the panel's overlay may take. The command builds
- * its `maxHeight` from this number, so what the panel reserves and what pi lets
- * it draw cannot disagree.
- */
-export const PANEL_HEIGHT_SHARE = 0.8;
-
-/** Rows kept clear above and below the overlay: the command's `margin`. */
+/** Rows kept clear for the layout above and below the panel. */
 export const PANEL_MARGIN = 1;
 
 /**
- * Rows the panel may draw in a terminal `rows` high. pi's overlay clamps its
- * `maxHeight` to the terminal less its margins and cuts the frame from the top,
- * so a panel drawing more than this loses its keys and its output tail first.
+ * Rows the panel may draw in a terminal `rows` high for detail pages, which
+ * plan their fields and output window against the pane's real size.
  */
 export function panelHeightBudget(rows: number): number {
   const available = Math.max(1, rows - PANEL_MARGIN * 2);
-  const share = Math.floor(rows * PANEL_HEIGHT_SHARE);
+  const share = Math.floor(rows * 0.8);
   return Math.max(1, Math.min(share, available));
-}
-/**
- * Rows the list may draw in a pane `height` rows high: what the header bands,
- * the box, the `Showing` line and the keys leave, capped so a tall pane does not
- * spend all of it on rows.
- */
-export function listRowsFor(height: number): number {
-  return Math.max(1, Math.min(LIST_VISIBLE_ROWS, height - LIST_OVERHEAD_ROWS));
 }
 
 /**
- * Rows of a list page for a pane: the paging line costs one row of the window,
- * so a list too long to fit shows one row fewer — the scroll clamp and the
- * renderer both read this, or the last row would stay below the fold.
+ * Rows the list and settings pages always draw: the configured height so the dock
+ * never jumps with content, shrinking only when the pane is shorter.
  */
-export function listWindow(
-  rowCount: number,
-  height: number,
-): { readonly rows: number; readonly paged: boolean } {
-  const rows = listRowsFor(height);
-  const paged = rowCount > rows;
-  return { paged, rows: Math.max(1, paged ? rows - 1 : rows) };
+export function fixedPanelHeight(rows: number, panelHeight: number): number {
+  const available = Math.max(1, rows - PANEL_MARGIN * 2);
+  return Math.min(panelHeight, available);
 }
 
 /** An id carries its kind, so the column holds all of `bg-1a2cf` and pads the old six. */
@@ -252,6 +221,10 @@ export interface TasksPanelOptions {
   readonly refreshMs?: number;
   /** Clock for the ages shown on rows and details; tests pin it to a fixed time. */
   readonly now?: () => number;
+  /** State restored after a position change closes and reopens the panel (ADR-0050). */
+  readonly resumeSettings?: SettingsResumeState;
+  /** Ask the opener to close and reopen this panel in the new placement (ADR-0050). */
+  readonly reopen?: (state: SettingsResumeState) => void;
 }
 
 /** List → task detail → iteration detail; the third level exists only under a loop. */
@@ -263,7 +236,22 @@ export type PanelMode = "list" | "detail" | "iteration" | "settings";
  * so a renderer and the panel state can name the same type without importing the
  * page that draws it.
  */
-export type SettingsTab = "all" | "process" | "notify" | "shell" | "shortcuts" | "templates";
+export type SettingsTab =
+  | "all"
+  | "process"
+  | "notify"
+  | "shell"
+  | "shortcuts"
+  | "panel"
+  | "templates";
+
+/** The settings-page state carried across a position change reopen (ADR-0050). */
+export interface SettingsResumeState {
+  readonly settingsScope: SettingScope;
+  readonly settingsTab: SettingsTab;
+  readonly settingsQuery: string;
+  readonly settingsIndex: number;
+}
 
 /**
  * The panel's three pages (ADR-0012). Every record belongs to one page, and a child

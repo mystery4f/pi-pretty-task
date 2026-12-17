@@ -18,3 +18,7 @@
 - 设置页从此没有「命令字符」，所以它不能再用 `s` / `t` / `d` 这类单键——这是账户上真实的代价，写在 README 的 Settings keys 一行里，也写进 ADR-0029 的修订。
 - `Space` 不再切换开关（它现在是查询里的空格），`Enter` 是唯一的提交键。
 - 页面结构变了，`docs/preview-frames.txt` 与截图随之重出；`npm run preview:check` 是唯一守住「README 里的图就是代码画出来的那张」的地方。
+
+## 修订 2026-12-17
+
+ADR-0050 在 `SETTING_SPECS` 中新增 `panel` 分组（页签标签 `PANEL`，排在 `SHORTCUTS` 之后）与两行：`panelHeight`（number）与 `panelPosition`（enum，`editor-slot` / `overlay`）。页签、行、搜索与还原默认继续从同一张表派生，交互键位不变；默认 20 行使 `docs/preview-frames.txt` 与截图按新布局重出。

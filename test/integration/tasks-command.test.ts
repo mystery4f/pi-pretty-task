@@ -7,6 +7,8 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { sessionTaskDirectory } from "../../src/tasks/base/runtime-state.js";
 import { TaskSessions } from "../../src/tasks/base/task-sessions.js";
@@ -190,7 +192,7 @@ describe("status line", () => {
 });
 
 describe("/tasks command", () => {
-  it("is registered and opens an overlay, not a widget", async () => {
+  it("is registered and opens an inline dialog, not a widget", async () => {
     const dir = await makeTempDir();
     cleanup.push(dir.dispose);
     const harness = createHarness({ cwd: dir.path, sessionId: "session-command" });
@@ -199,13 +201,70 @@ describe("/tasks command", () => {
 
     const { panel, closed } = await openPanel(harness);
     expect(panel.render(100).join("\n")).toContain("No processes here");
-    expect(harness.lastCustomOptions()?.overlay).toBe(true);
+    expect(harness.lastCustomOptions()?.overlay).toBeUndefined();
 
     panel.handleInput("\u001bq");
     await closed;
 
-    // ADR 0003: the overlay is gone, and what remains is one line of text.
+    // ADR 0003: the dialog is gone, and what remains is one line of text.
     expect(harness.widgetKeys).toEqual([SUMMARY_KEY]);
+  });
+
+  it("opens an overlay only when panelPosition is overlay, without locking maxHeight", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    await mkdir(join(dir.path, ".pi"), { recursive: true });
+    await writeFile(
+      join(dir.path, ".pi", "pretty-task.json"),
+      JSON.stringify({ settings: { panelPosition: "overlay", panelHeight: 14 } }),
+      "utf8",
+    );
+    const harness = createHarness({ cwd: dir.path, sessionId: "session-overlay" });
+
+    const { panel, closed } = await openPanel(harness);
+    expect(harness.lastCustomOptions()?.overlay).toBe(true);
+    const overlayOptions = harness.lastCustomOptions()?.overlayOptions;
+    const resolved =
+      typeof overlayOptions === "function"
+        ? (overlayOptions as () => Record<string, unknown>)()
+        : (overlayOptions as Record<string, unknown> | undefined);
+    expect(resolved).toMatchObject({ width: "90%", margin: 1 });
+    expect(resolved).not.toHaveProperty("maxHeight");
+    expect(panel.render(100)).toHaveLength(14);
+
+    panel.handleInput("\u001bq");
+    await closed;
+  });
+
+  it("reopens in the new placement after saving panelPosition and keeps the settings page", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const harness = createHarness({ cwd: dir.path, sessionId: "session-reopen" });
+
+    const closed = harness.runCommand(TASKS_COMMAND);
+    const first = harness.lastCustom();
+    if (!(first instanceof TasksPanel)) throw new Error("the tasks command opened no panel");
+    await first.settle();
+    expect(harness.lastCustomOptions()?.overlay).toBeUndefined();
+
+    first.handleInput("s");
+    await first.settle();
+    first.settingsTab = "panel";
+    first.settingsQuery = "position";
+    first.settingsIndex = 0;
+    first.handleInput("\r");
+    await waitFor("the panel to reopen in overlay", () => harness.lastCustom() !== first);
+    const second = harness.lastCustom();
+    if (!(second instanceof TasksPanel)) throw new Error("the reopened command opened no panel");
+    await second.settle();
+    expect(harness.lastCustomOptions()?.overlay).toBe(true);
+    expect(second.mode).toBe("settings");
+    expect(second.settingsTab).toBe("panel");
+    expect(second.settingsQuery).toBe("position");
+    expect(second.settingsIndex).toBe(0);
+
+    second.handleInput("\u001bq");
+    await closed;
   });
 
   it("leaves exactly one summary line when the panel closes", async () => {
