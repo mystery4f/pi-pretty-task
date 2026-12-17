@@ -315,7 +315,9 @@ export function createExtension(
   // `pretty_task_loop_update` (ADR-0009).
   const wakes = new WakeDesk({
     iterations,
-    send: (fire) => sendLoopWake(pi, fire),
+    send: (fire) => {
+      if (live) sendLoopWake(pi, fire);
+    },
     onChange: () => publishStatusLine(),
   });
   const loops = new LoopTasks({
@@ -384,7 +386,7 @@ export function createExtension(
   let uiAttached = false;
   const terminal = createTerminalNotifications({
     enabled: settings.notify,
-    attached: () => uiAttached,
+    attached: () => live && uiAttached,
     write: options.writeTerminal,
   });
 
@@ -555,10 +557,12 @@ export function createExtension(
       if (releaseEditorOpen) return;
       releaseEditorOpen = true;
       try {
-        const send = (text: string): Promise<void> => sendSteer(pi, ctx, text);
+        const ui = ctx.ui;
+        const send = (text: string): Promise<void> =>
+          live ? sendSteer(pi, ctx, text) : Promise.resolve();
         const idle = ctx.isIdle();
         const outcome = await letOneGo(foreground, processTasks, {
-          editor: () => ctx.ui.editor(RELEASE_MESSAGE_TITLE),
+          editor: () => ui.editor(RELEASE_MESSAGE_TITLE),
           ...(idle ? { sendAfterRelease: send } : { sendBeforeRelease: send }),
         });
         // The policy answers what was let go and what the press says; this root only
@@ -583,10 +587,10 @@ export function createExtension(
           return;
         }
         if (answer.kind === "notice") {
-          ctx.ui.notify(answer.text, "info");
+          if (live) ui.notify(answer.text, "info");
           return;
         }
-        if (answer.kind === "warning") ctx.ui.notify(answer.text, "warning");
+        if (answer.kind === "warning" && live) ui.notify(answer.text, "warning");
       } finally {
         releaseEditorOpen = false;
       }
@@ -600,7 +604,7 @@ export function createExtension(
   const publishStatusLine = (): void => {
     const ui = statusUi;
     const scope = statusScope;
-    if (ui === undefined || scope === undefined) return;
+    if (!live || ui === undefined || scope === undefined) return;
     void publishStatus(ui, processTasks, loops, chainTasks, scope, shortcuts);
   };
   /**
@@ -608,21 +612,25 @@ export function createExtension(
    * in, but an extension loaded mid-session (`/reload`) never sees it, and the
    * footer would then stay empty for the rest of the session.
    */
-  const remember = async (ctx: {
-    readonly cwd: string;
-    readonly sessionManager: { getSessionId(): string };
-    readonly ui: ExtensionUIContext;
-    /** pi says whether this mode has a UI at all; a tool call's context may omit it. */
-    readonly hasUI?: boolean;
-  }): Promise<void> => {
+  const remember = async (
+    ctx: {
+      readonly cwd: string;
+      readonly sessionManager: { getSessionId(): string };
+      readonly ui: ExtensionUIContext;
+      /** pi says whether this mode has a UI at all; a tool call's context may omit it. */
+      readonly hasUI?: boolean;
+    },
+    scope: TaskScope = scopeOf(ctx),
+  ): Promise<void> => {
     const fresh = statusUi === undefined;
-    const scope = scopeOf(ctx);
-    statusUi = ctx.ui;
+    const ui = ctx.ui;
+    const hasUi = ctx.hasUI === true;
+    statusUi = ui;
     statusScope = scope;
     // A run starts inside a tool call, which carries no session of its own.
     foreground.setScope(scope);
-    uiAttached = ctx.hasUI === true;
-    if (fresh) await publishStatus(ctx.ui, processTasks, loops, chainTasks, scope, shortcuts);
+    uiAttached = hasUi;
+    if (fresh) await publishStatus(ui, processTasks, loops, chainTasks, scope, shortcuts);
   };
 
   const interval = options.pumpIntervalMs ?? DEFAULT_PUMP_INTERVAL_MS;
@@ -630,6 +638,7 @@ export function createExtension(
 
   // A timer failure must not become an unhandled rejection that kills pi.
   const pumpSafely = async (): Promise<void> => {
+    if (!live) return;
     try {
       await loops.pump(now());
       // A reload can land while the pump awaited the store. The wakes and the
@@ -675,6 +684,8 @@ export function createExtension(
   });
   pi.on("session_start", async (_event, ctx) => {
     const scope = { cwd: ctx.cwd, sessionId: ctx.sessionManager.getSessionId() };
+    const ui = ctx.ui;
+    const hasUi = ctx.hasUI;
     // A runtime parked by the load this one replaced is taken over before anything
     // is loaded from disk: a task that was running stays running instead of being
     // repaired to `interrupted`, its ending still reaches a store, and the step of a
@@ -688,13 +699,13 @@ export function createExtension(
       for (const notice of parked.notices) sendNotice(notice);
     }
     await loops.attach(scope);
-    statusUi = ctx.ui;
+    statusUi = ui;
     statusScope = scope;
     foreground.setScope(scope);
-    uiAttached = ctx.hasUI;
+    uiAttached = hasUi;
     // The line exists before the panel is ever opened; `/tasks` only refreshes it,
     // so the first paint is awaited rather than left to race the session start.
-    await publishStatus(ctx.ui, processTasks, loops, chainTasks, scope, shortcuts);
+    await publishStatus(ui, processTasks, loops, chainTasks, scope, shortcuts);
     // Old sessions are reclaimed here, once per session start and never on a
     // timer: a sweep only runs where its cost can be waited out, and a process
     // that stays up for days never deletes history a user is still reading.
@@ -709,12 +720,6 @@ export function createExtension(
   pi.on("agent_start", async (_event, ctx) => {
     await remember(ctx);
     wakes.busy();
-  });
-  // One pump on a turn boundary covers the case where the timer was delayed by
-  // a long turn; a loop that became due during the turn wakes right after it.
-  pi.on("turn_end", async (_event, ctx) => {
-    await remember(ctx);
-    await pumpSafely();
   });
   // The tool events are the only description of the turn a fire woke. Starts are
   // recorded into the newest open iteration of the session, ends are paired by
@@ -746,16 +751,26 @@ export function createExtension(
   // continuation will run after it, so the iteration can close. The settle runs
   // first, then the wakes this turn was blocking go out — a wake never shares a
   // settle with the turn before it, and its own events open the next run.
+  // The pump also runs here so a loop delayed by a long turn fires when the agent
+  // settles. `agent_settled` rather than `turn_end`: pi 1.10 routes `turn_end`
+  // through its boundary machinery, which reports an error when the turn has no
+  // persisted assistant entry.
   pi.on("agent_settled", async (event, ctx) => {
-    await remember(ctx);
+    const scope = scopeOf(ctx);
+    await remember(ctx, scope);
     // The turn's outcome reaches every loop that fired it (ticket #46), so a fire the
     // provider gave up on is counted before the next wake can fire. One turn can be
     // several loops' fire, which is why the settle reports one result per loop.
-    const turns = await recordSafely(iterations.settle(scopeOf(ctx), event.aborted));
-    await recordSafely(loops.completeTurns(scopeOf(ctx), turns ?? []));
+    const turns = await recordSafely(iterations.settle(scope, event.aborted));
+    await recordSafely(loops.completeTurns(scope, turns ?? []));
+    if (!live) return;
+    await pumpSafely();
+    if (!live) return;
     await wakes.settled();
   });
   pi.on("session_shutdown", async (event, ctx) => {
+    const cwd = ctx.cwd;
+    const sessionId = ctx.sessionManager.getSessionId();
     // Let the commands still in front go while the store is still open: a run left
     // here unrecorded outlives the extension as a tree with no id to look up (ADR-0020).
     // Awaited, unlike a detach on a deadline: a reload evaluates this module again and
@@ -779,7 +794,7 @@ export function createExtension(
         // The stores are handed over, not let go of: the same code comes back for
         // them and keeps supervising the processes it started. Code that does not
         // come back is let go of by the load that finds it (ADR-0046).
-        parkedAt = sessionTaskDirectory(ctx.cwd, ctx.sessionManager.getSessionId());
+        parkedAt = sessionTaskDirectory(cwd, sessionId);
         handover.park(parkedAt, { sessions, processes: processTasks });
       } else {
         // Never silent: a reload that hands nothing over must say so somewhere, and

@@ -305,8 +305,9 @@ async function openPanel(
   settingsBindings?: PanelSettingsBindings,
   shortcuts: Shortcuts = defaultShortcuts(process.platform),
 ): Promise<void> {
+  const ui = ctx.ui;
   if (ctx.mode !== "tui" || !ctx.hasUI) {
-    ctx.ui.notify(
+    ui.notify(
       "The task panel needs the interactive UI; use pretty_task_bg_status and pretty_task_bg_logs here.",
       "warning",
     );
@@ -341,7 +342,7 @@ async function openPanel(
     },
   );
 
-  await publishStatus(ctx.ui, processes, loops, chains, scope, shortcuts);
+  await publishStatus(ui, processes, loops, chains, scope, shortcuts);
 }
 
 /**
