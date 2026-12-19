@@ -264,9 +264,17 @@ export interface Harness {
 }
 
 /** One call the extension made to `ctx.ui.setWidget`. */
+/** The width a widget factory is rendered at when the harness records a component. */
+export const HARNESS_WIDGET_WIDTH = 80;
+
+/** One call the extension made to `ctx.ui.setWidget`. */
 export interface WidgetUpdate {
   readonly key: string;
   readonly lines: readonly string[];
+  /** The component a factory form returned; absent for a plain string array. */
+  readonly component?: Component;
+  /** Where the widget was placed, when the call asked. */
+  readonly placement?: string;
 }
 
 /** One call the extension made to `ctx.ui.setStatus`. */
@@ -438,8 +446,22 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
     setStatus(key: string, text: string | undefined): void {
       statuses.push({ key, text });
     },
-    setWidget(key: string, content: readonly string[] | undefined): void {
+    setWidget(
+      key: string,
+      content: readonly string[] | ((tui: TUI, theme: Theme) => Component) | undefined,
+      options?: { readonly placement?: string },
+    ): void {
       widgetKeys.push(key);
+      if (typeof content === "function") {
+        const component = content(fakeTui, plainTheme());
+        widgets.push({
+          key,
+          lines: [...component.render(HARNESS_WIDGET_WIDTH)],
+          component,
+          ...(options?.placement === undefined ? {} : { placement: options.placement }),
+        });
+        return;
+      }
       widgets.push({ key, lines: content === undefined ? [] : [...content] });
     },
     notify(message: string, level?: string): void {

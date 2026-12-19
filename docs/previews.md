@@ -25,7 +25,7 @@ npm run preview:dump --only <label>          # 只打文字帧，不起浏览器
 | `docs/preview-settings.png` | 按 `s` 进入设置页：十一项设置各带来源徽标（env / project / agent / default）、目标文件里的值、`live` 还是 `requires /reload`；选中行下面列出四层的值和遮蔽它的环境变量 | 四层优先级是看得见的：改哪一层、改了生不生效，不用翻文档（两个快捷键没有环境变量，`APPLY` 一列写 `requires /reload`）。有模板时列表下方多一块 `TEMPLATES`：每个模板的名字与命令，`↓` 走过去、`d` 从目标文件删掉 |
 | `docs/preview-detach.png` | 改道卡本身：同一张卡的两个触发器（`ctrl+shift+b` 与计时器），带面板底色。卡片是会话条目，面板截图里看不到，只有这一张图能看 | 改道留得下，而且说清是谁结束的等待 |
 | `docs/preview-cards.png` | 三张消息卡片：失败任务的尾巴、signalled 命令 loop 的报告、一次唤醒送进来的 prompt | 不进 `/tasks` 也知道发生过什么，卡片和模型读到的是同一份事实 |
-| `docs/preview-status.png` | 面板关着时编辑器上方那一行：跑着 / 有信号 / 已结束 / 回来的入口 | 面板收起之后，摘要还在 |
+| `docs/preview-status.png` | 面板关着时编辑器上方的摘要卡：圆角边框里一行「跑着 / 有信号 / 已结束 / 回来的入口」，左键可展开最近记录 | 面板收起之后，摘要还在，点一下还能看明细 |
 | `docs/preview.gif` | 动画 16 帧、一轮 28.6 s，顺序与时长只在 `scripts/preview/storyboard.mjs` 的 `TOUR` 里：`session:prompt`、`session:running`、`session:detach`、`session:card`、`story:start`、`story:open the log`、`story:follow`、`story:back to the list`、`story:finished`、`story:filter running`、`story:filter failed`、`story:search`、`story:keep the query`、`cards:finished`、`status:line`、`result:blocked`；窗口标题栏右侧那排按键就是到这一帧为止按过的键（`TOUR` 的 `key` 逐帧累积，最后一枚高亮），窗口下方三行说明只写帧里看不见的键 | 一个人的一次操作：在普通会话里敲命令、`ctrl+shift+b` 把它放走、回执与卡片落下，再用 `Shift+↓`（打不动键时用 `/tasks`）读同一个任务——列表、详情、跟随、筛选、搜索，加上结束通知、状态栏与 `wait: true` 的返回 |
 
 README 引用的每一张都必须在上表里、也必须在磁盘上：`test/unit/readme-coverage.test.ts` 会对两边做集合比较，漏一边就红。
@@ -41,7 +41,7 @@ README 引用的每一张都必须在上表里、也必须在磁盘上：`test/u
 - `render.mjs` — 用脚本按键驱动 `TasksPanel`，每按一次键 `await panel.settle()` 后 `render(106)` 抓一帧。面板从 `dist/` 导入，所以必须先 build。列表、进程页、loop 页、chain 页、命令 loop 页、筛到 `failed`、搜一次、按 `s` 进设置页、改道那一帧都从这里出。
 - `fixtures.mjs` — 固定的场景：九个进程、三个 loop、一个 chain、若干输出尾巴。时间基准是常量 `CLOCK`（2026-11-21 09:12 UTC），面板按本机时区渲染，所以图上永远是同一批时间戳。
 - `card.mjs` — 改道卡不是面板页，按键驱动碰不到它：这里把 `{id, trigger, afterSeconds}` 直接交给 `dist/ui/notification.js` 的 `renderTaskDetached`，两个触发器各画一张，同样的宽度断言。
-- `transcript.mjs` — 另外两类不是面板：三张消息卡交给 `renderTaskFinished` / `renderLoopSignal` / `renderLoopWake`，外面套上 pi 给自定义消息加的那层 `Box(1, 1, theme.bg("customMessageBg"))`；状态行直接调 `statusLineText(view.task)`，不复制一份文案。任何一行超宽就抛错，不会静默截断。
+- `transcript.mjs` — 另外两类不是面板：三张消息卡交给 `renderTaskFinished` / `renderLoopSignal` / `renderLoopWake`，外面套上 pi 给自定义消息加的那层 `Box(1, 1, theme.bg("customMessageBg"))`；摘要卡直接渲染出厂组件 `SummaryWidget`（内文由 `statusLineText` 给出），不复制一份文案；任何一行超宽就抛错，不会静默截断。
 - `capture-record.mjs` — 采证：`node scripts/preview/capture-record.mjs [--session <前缀>] [--tasks <tasks.json>]` 把本机真实会话的 `.pi/tasks/<sessionId>/tasks.json` 原样抄进 `record/session.json`，连同每个任务的输出尾巴（每文件最多 200 行 / 32 KB）。不改写路径、不重命名，图里的 id 因此能在原文件里查到。
 - `record.mjs` — 动画的素材源：读那份快照，给出 `TASKS`、这条故事的任务 `STORY`（`bg-v5y1b`）、`logLines(id)`，以及一个 `PanelSource`——列表在改道前不含故事任务，输出尾巴在任务结束前只给前 12 行。动画只读它，静图仍读 `fixtures.mjs`，所以静图像素不变。快照按原样保留（id、时间、路径、输出都是那场会话的），但**只有名字和命令是 ASCII 的记录才进画面**：这张图给英文读者看，编造的名字不行、中文的快照名也不该是图里唯一的汉字。过滤在这一层做，不动 `session.json` 一个字节。
 - `session.mjs` — 动画的开头四帧：普通会话里的命令、跑到一半的输出、`ctrl+shift+b` 落下的回执、回执之后那张卡。命令原文、输出、回执与卡片内容都来自快照，编辑器是页面里真画的 DOM。

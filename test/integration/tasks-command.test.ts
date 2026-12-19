@@ -15,6 +15,7 @@ import { TaskSessions } from "../../src/tasks/base/task-sessions.js";
 import { TaskStore } from "../../src/tasks/base/task-store.js";
 import { LoopTasks } from "../../src/tasks/loop/loop-tasks.js";
 import { TasksPanel } from "../../src/ui/panel/tasks-panel.js";
+import { SUMMARY_TITLE, SummaryWidget } from "../../src/ui/summary-widget.js";
 import {
   SUMMARY_KEY,
   statusLineText,
@@ -188,6 +189,59 @@ describe("status line", () => {
 
     expect(harness.widgetKeys).toContain(SUMMARY_KEY);
     expect(harness.statuses).toEqual([]);
+  });
+  it("publishes a clickable summary widget that stays expanded across republishes", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const harness = createHarness({ cwd: dir.path, sessionId: "session-widget" });
+    await harness.startSession();
+    await harness.call("pretty_task_loop_create", {
+      name: "poll",
+      schedule: "10s",
+      prompt: "check the queue",
+    });
+    // `/tasks` republishes the summary on the way out, the same paint a status change gives.
+    const first = await openPanel(harness);
+    first.panel.handleInput("\u001bq");
+    await first.closed;
+
+    const update = harness.widgets.at(-1);
+    if (!(update?.component instanceof SummaryWidget))
+      throw new Error("the summary is not a SummaryWidget component");
+    expect(update.placement).toBe("aboveEditor");
+    const folded = update.lines.join("\n");
+    expect(folded).toContain(`╭─ ${SUMMARY_TITLE} `);
+    expect(folded).not.toContain("poll");
+
+    const click = {
+      type: "click" as const,
+      button: "left" as const,
+      x: 0,
+      y: 0,
+      screenX: 0,
+      screenY: 0,
+      width: 80,
+      height: 3,
+      shift: false,
+      alt: false,
+      ctrl: false,
+    };
+    expect(update.component.handleMouse(click)).toEqual({ handled: true });
+    expect(update.component.render(80).join("\n")).toContain("poll");
+
+    // The state lives in the extension, so the next status publish keeps the card open.
+    await harness.call("pretty_task_loop_create", {
+      name: "second poll",
+      schedule: "10s",
+      prompt: "check again",
+    });
+    const second = await openPanel(harness);
+    second.panel.handleInput("\u001bq");
+    await second.closed;
+    const next = harness.widgets.at(-1)?.component;
+    if (!(next instanceof SummaryWidget)) throw new Error("the summary widget was not republished");
+    expect(next.render(80).join("\n")).toContain("poll");
+    expect(next.render(80).join("\n")).toContain("second poll");
   });
 });
 

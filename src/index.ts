@@ -52,6 +52,7 @@ import {
   TASK_DETACHED_ENTRY_TYPE,
   TASK_FINISHED_CUSTOM_TYPE,
 } from "./ui/notification.js";
+import type { SummaryWidgetState } from "./ui/summary-widget.js";
 import { publishStatus, registerTasksCommand } from "./ui/tasks-command.js";
 import { createTerminalNotifications } from "./ui/terminal-notification.js";
 
@@ -483,6 +484,8 @@ export function createExtension(
   pi.registerMessageRenderer(LOOP_SIGNAL_CUSTOM_TYPE, renderLoopSignal);
   pi.registerMessageRenderer(LOOP_WAKE_CUSTOM_TYPE, renderLoopWake);
   pi.registerEntryRenderer(TASK_DETACHED_ENTRY_TYPE, detachedCardRenderer(shortcuts.release));
+  // A click on the summary card flips this; it survives every status publish and `/tasks` panel close.
+  const summaryState: SummaryWidgetState = { expanded: false };
   registerTasksCommand(
     pi,
     processTasks,
@@ -525,6 +528,8 @@ export function createExtension(
       },
     },
     shortcuts,
+    summaryState,
+    now,
   );
 
   // The takeover is opt-in and covers only what this extension spawns: a tool it
@@ -605,7 +610,7 @@ export function createExtension(
     const ui = statusUi;
     const scope = statusScope;
     if (!live || ui === undefined || scope === undefined) return;
-    void publishStatus(ui, processTasks, loops, chainTasks, scope, shortcuts);
+    void publishStatus(ui, processTasks, loops, chainTasks, scope, shortcuts, summaryState, now);
   };
   /**
    * Adopt the UI of whatever event is running. `session_start` is the normal way
@@ -630,7 +635,8 @@ export function createExtension(
     // A run starts inside a tool call, which carries no session of its own.
     foreground.setScope(scope);
     uiAttached = hasUi;
-    if (fresh) await publishStatus(ui, processTasks, loops, chainTasks, scope, shortcuts);
+    if (fresh)
+      await publishStatus(ui, processTasks, loops, chainTasks, scope, shortcuts, summaryState, now);
   };
 
   const interval = options.pumpIntervalMs ?? DEFAULT_PUMP_INTERVAL_MS;
@@ -705,7 +711,7 @@ export function createExtension(
     uiAttached = hasUi;
     // The line exists before the panel is ever opened; `/tasks` only refreshes it,
     // so the first paint is awaited rather than left to race the session start.
-    await publishStatus(ui, processTasks, loops, chainTasks, scope, shortcuts);
+    await publishStatus(ui, processTasks, loops, chainTasks, scope, shortcuts, summaryState, now);
     // Old sessions are reclaimed here, once per session start and never on a
     // timer: a sweep only runs where its cost can be waited out, and a process
     // that stays up for days never deletes history a user is still reading.

@@ -3,7 +3,7 @@
  * transcript, and the one line that stands in for the panel while it is closed.
  *
  * Both come from `dist/`, like the panel shots: the message renderers and
- * `statusLineText` are the shipped functions, so a change in `src/ui/` lands in
+ * `SummaryWidget` and `statusLineText` are the shipped symbols, so a change in `src/ui/` lands in
  * the image instead of drifting away from it. A message cards sits inside the
  * host's own panel — `components/custom-message.js` wraps whatever a renderer
  * returns in `new Box(1, 1, (t) => theme.bg("customMessageBg", t))` — so this
@@ -19,6 +19,7 @@ import {
   renderTaskFinished,
   TASK_FINISHED_CUSTOM_TYPE,
 } from "../../dist/ui/notification.js";
+import { SummaryWidget } from "../../dist/ui/summary-widget.js";
 import { statusLineText } from "../../dist/ui/tasks-command.js";
 import { CLOCK, source } from "./fixtures.mjs";
 import { makeTheme } from "./theme.mjs";
@@ -147,15 +148,30 @@ export function renderMessageCards() {
 }
 
 /**
- * The summary line with the fixture session behind it: live processes, one loop
+ * The summary widget with the fixture session behind it: live processes, one loop
  * whose condition is raised, the records that have ended, and the way back in.
- * The widget slot takes plain strings, so the line is dim — the widget's style,
- * not a choice made here.
+ * It renders the shipped `SummaryWidget` itself, so the frame, the fold and the
+ * wording are the ones the extension publishes.
  */
 export async function renderStatusLine() {
   const views = await source.list();
   const line = statusLineText(views.map((view) => view.task));
   if (!line.includes("running"))
     throw new Error(`the status line counted nothing running: ${line}`);
-  return ["", THEME.fg("dim", line), ""];
+  const widget = new SummaryWidget({
+    folded: line,
+    views,
+    now: () => CLOCK,
+    isExpanded: () => false,
+    onToggle: () => undefined,
+    theme: THEME,
+  });
+  for (const rendered of widget.render(WIDTH)) {
+    const width = visibleWidth(rendered);
+    if (width > WIDTH)
+      throw new Error(
+        `status widget line is ${String(width)} columns, wider than ${String(WIDTH)}: ${rendered}`,
+      );
+  }
+  return ["", ...widget.render(WIDTH), ""];
 }

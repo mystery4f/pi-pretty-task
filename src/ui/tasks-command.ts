@@ -3,7 +3,7 @@
  * exactly one status-line summary in its place (#10, ADR 0003).
  *
  * This module is the seam between pi's command API and the panel: it builds the
- * session scope, binds the panel to the store, and never registers a widget.
+ * session scope, binds the panel to the store, and publishes the summary widget.
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
@@ -42,6 +42,7 @@ import {
   TasksPanel,
 } from "./panel/tasks-panel.js";
 import { readScopeTasks } from "./scope-tasks.js";
+import { SummaryWidget, type SummaryWidgetState } from "./summary-widget.js";
 
 /**
  * The panel's door has two forms, and they are different kinds of thing:
@@ -87,7 +88,7 @@ export function tasksHint(shortcuts: Shortcuts): string {
   return `${TASKS_COMMAND_LABEL} or ${shortcuts.tasks.label}`;
 }
 
-/** Widget slot this package owns; one line above the editor, replaced in place. */
+/** Widget slot this package owns; the summary card above the editor, replaced in place. */
 export const SUMMARY_KEY = "pi-pretty-task";
 
 /** Kept for the footer readers of the earlier build; the summary moved above the editor. */
@@ -276,11 +277,23 @@ export function registerTasksCommand(
   waiting?: () => WaitingCounts,
   settingsBindings?: PanelSettingsBindings,
   shortcuts: Shortcuts = defaultShortcuts(process.platform),
+  summary: SummaryWidgetState = { expanded: false },
+  now: () => number = Date.now,
 ): void {
   pi.registerCommand(TASKS_COMMAND, {
     description: "Open the task panel: background processes, loops and chains",
     handler: async (_args, ctx) => {
-      await openPanel(ctx, processes, loops, chains, waiting, settingsBindings, shortcuts);
+      await openPanel(
+        ctx,
+        processes,
+        loops,
+        chains,
+        waiting,
+        settingsBindings,
+        shortcuts,
+        summary,
+        now,
+      );
     },
   });
   // The status line advertises this key, so it has to work: the panel is the only
@@ -290,7 +303,17 @@ export function registerTasksCommand(
   pi.registerShortcut(shortcuts.tasks.keyId, {
     description: "Open the task panel",
     handler: async (ctx) => {
-      await openPanel(ctx, processes, loops, chains, waiting, settingsBindings, shortcuts);
+      await openPanel(
+        ctx,
+        processes,
+        loops,
+        chains,
+        waiting,
+        settingsBindings,
+        shortcuts,
+        summary,
+        now,
+      );
     },
   });
 }
@@ -309,6 +332,8 @@ async function openPanel(
   waiting?: () => WaitingCounts,
   settingsBindings?: PanelSettingsBindings,
   shortcuts: Shortcuts = defaultShortcuts(process.platform),
+  summary: SummaryWidgetState = { expanded: false },
+  now: () => number = Date.now,
 ): Promise<void> {
   const ui = ctx.ui;
   if (ctx.mode !== "tui" || !ctx.hasUI) {
@@ -324,7 +349,7 @@ async function openPanel(
     loops,
     chains,
     scope,
-    Date.now,
+    now,
     waiting,
     settingsBindings,
     shortcuts,
@@ -361,12 +386,12 @@ async function openPanel(
     placement = placementOf();
   }
 
-  await publishStatus(ui, processes, loops, chains, scope, shortcuts);
+  await publishStatus(ui, processes, loops, chains, scope, shortcuts, summary, now);
 }
 
 /**
- * Replace the one-line summary of both kinds. With no task there is nothing to
- * count, so the line is removed rather than left saying zero.
+ * Replace the summary card of both kinds. With no task there is nothing to
+ * count, so the card is removed rather than left saying zero (ADR-0051).
  */
 export async function publishStatus(
   ui: ExtensionUIContext,
@@ -375,20 +400,56 @@ export async function publishStatus(
   chains: ChainTasks,
   scope: TaskScope,
   shortcuts: Shortcuts = defaultShortcuts(process.platform),
+  summary: SummaryWidgetState = { expanded: false },
+  now: () => number = Date.now,
 ): Promise<void> {
+  const publish = (views: readonly PanelTaskView[], folded: string): void => {
+    ui.setWidget(
+      SUMMARY_KEY,
+      (tui, theme) =>
+        new SummaryWidget({
+          folded,
+          views,
+          now,
+          theme,
+          isExpanded: () => summary.expanded,
+          onToggle: () => {
+            summary.expanded = !summary.expanded;
+            tui.requestRender();
+          },
+        }),
+      { placement: "aboveEditor" },
+    );
+  };
   try {
     // Every record is counted, children included (ADR-0014): a fire that fails every
     // ten seconds has to show up in the line even though no page gives it a row.
     const read = await readScopeTasks({ processes, loops, chains }, scope);
-    const tasks = [
-      ...read.processes.map((view) => view.task),
-      ...read.loops.map((view) => view.task),
-      ...read.chains.map((view) => view.task),
+    const at = now();
+    const views: PanelTaskView[] = [
+      ...read.processes.map((view) => rowOf(view.task, at, { outputBytes: view.outputBytes })),
+      ...read.loops.map((view) =>
+        rowOf(
+          view.task,
+          at,
+          view.untilNextFireMs === undefined ? {} : { untilNextFireMs: view.untilNextFireMs },
+        ),
+      ),
+      ...read.chains.map((view) => rowOf(view.task, at)),
     ];
-    const hint = tasksHint(shortcuts);
-    ui.setWidget(SUMMARY_KEY, tasks.length === 0 ? undefined : [statusLineText(tasks, hint)]);
+    if (views.length === 0) {
+      ui.setWidget(SUMMARY_KEY, undefined);
+      return;
+    }
+    publish(
+      views,
+      statusLineText(
+        views.map((view) => view.task),
+        tasksHint(shortcuts),
+      ),
+    );
   } catch {
     // The count is a courtesy: a store that cannot list still gets the way back in.
-    ui.setWidget(SUMMARY_KEY, [tasksHint(shortcuts)]);
+    publish([], tasksHint(shortcuts));
   }
 }

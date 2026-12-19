@@ -68,7 +68,7 @@ Deliberately not here: subagent/delegate/fusion tools, monitors-with-shell, work
 
 ## The panel
 
-Opens with `/tasks` or `Shift+↓`, and has three tabs — processes, loops, chains — plus five filters (`all`, `running`, `failed`, `done`, `signal`). It opens on `all`, so a session whose work has all ended still shows its rows; `f` narrows. One summary line above the editor stays after it closes; the footer row is shared with every other extension, so the count lives where it can be read.
+Opens with `/tasks` or `Shift+↓`, and has three tabs — processes, loops, chains — plus five filters (`all`, `running`, `failed`, `done`, `signal`). It opens on `all`, so a session whose work has all ended still shows its rows; `f` narrows. One summary card above the editor stays after it closes; the footer row is shared with every other extension, so the count lives where it can be read.
 
 List keys: `↑/↓` select, `Enter` open, `k` stop, `a` stop all, `f` cycle filter (`all`/`running`/`failed`/`done`/`signal`), `o` toggle other sessions' records, `R` rerun, `c` show the output path, `/` search, `s` open settings, `x` close from the list, `1/2/3` pick a tab, `alt+q` close from anywhere (the first press leaves search mode).
 
@@ -94,9 +94,9 @@ Search matches the name, the command and a loop's prompt at once, and keeps filt
 
 ![The settings page: pill tabs, a search band, rows grouped under PROCESS, NOTIFICATIONS & RETENTION, SHELL and SHORTCUTS, the selected row's description naming all four layers, whether the change applies now or after /reload, and the variable shadowing it](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-settings.png)
 
-With the panel closed, one line stands in for it: how many records are running, how many command loops have a raised signal, how many have ended, and the way back in. It is a widget (`PI_PRETTY_TASK` slot), so another extension cannot take the line, and it reprints after every change the extension makes.
+With the panel closed, a rounded card stands above the editor: one dim line says how many records are running, how many command loops have a raised signal, how many have ended, and the way back in. Left-click the card to unfold the eight most recently changed records — status, exit code and badges in the same words `/tasks` uses — and click again to fold it back. The card is a pi widget in the `pi-pretty-task` slot, so it follows the terminal theme and another extension cannot take it, and it reprints after every change the extension makes.
 
-![The status line above the editor: 9 running · 1 signal · 9 finished, and the command that reopens the panel](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-status.png)
+![The summary card above the editor: a framed line reading 9 running · 1 signal · 9 finished and the command that reopens the panel](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-status.png)
 
 Every image on this page is a screenshot of the shipped panel, not a mock-up: `npm run preview` renders them from `TasksPanel` itself, so a change in `src/ui/panel/` shows up in the next run instead of drifting away from the picture.
 
