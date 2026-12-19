@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-17T13:07:41.220Z",
+  "last_updated": "2026-12-19T15:17:09.562Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -2872,6 +2872,22 @@
       "created": "2026-12-13",
       "updated": "2026-12-13"
     },
+    "sources/obs-2026-12-19-pi-pretty-task-summary-widget-framed-and-clickable": {
+      "type": "source",
+      "title": "Observation: pi-pretty-task summary widget framed and clickable",
+      "tags": [
+        "pi-pretty-task",
+        "widget",
+        "adr"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-12-19-pi-pretty-task-summary-widget-framed-and-clickable",
+      "relevance": "medium",
+      "observed_at": "2026-12-19T15:17:09.491Z",
+      "source_context": "优化 pi-pretty-task 状态摘要 widget 边框与点击查看明细",
+      "created": "2026-12-19",
+      "updated": "2026-12-19"
+    },
     "sources/panel-input-branch-nested-passes-tests-live-dead": {
       "type": "source",
       "title": "按键分支放错位置：测试全绿、实际不生效",
@@ -3234,7 +3250,7 @@
       "type": "synthesis",
       "title": "pi-pretty-task 文档索引",
       "created": "2026-11-13",
-      "updated": "2026-12-17"
+      "updated": "2026-12-19"
     },
     "syntheses/release-1-0-0-publish-support": {
       "type": "synthesis",

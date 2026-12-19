@@ -123,3 +123,4 @@
 {"page_type":"concept","title":"依赖版本口径：本机必须等于 CI","path":"concepts/依赖版本口径本机必须等于-ci","timestamp":"2026-12-11T08:36:38.740Z","kind":"ensure_page"}
 {"slug":"card-tests-assert-through-visible-width","title":"Width-limited card cuts the tail a test asserts","category":"testing","timestamp":"2026-12-11T08:36:52.091Z","kind":"retro"}
 {"slug":"obs-2026-12-13-pi-提示词三层长度与-trace-8000-截断陷阱","title":"pi 提示词三层长度与 trace 8000 截断陷阱","relevance":"high","timestamp":"2026-12-13T09:32:48.578Z","kind":"observe"}
+{"slug":"obs-2026-12-19-pi-pretty-task-summary-widget-framed-and-clickable","title":"pi-pretty-task summary widget framed and clickable","relevance":"medium","timestamp":"2026-12-19T15:17:09.494Z","kind":"observe"}

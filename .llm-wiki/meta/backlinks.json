@@ -1173,6 +1173,7 @@
   "sources/obs-2026-12-10-chain-restart-disk-wait": [],
   "sources/obs-2026-12-10-reload-runtime-两次重载真机验收-70-detach-与默认交接": [],
   "sources/obs-2026-12-13-pi-提示词三层长度与-trace-8000-截断陷阱": [],
+  "sources/obs-2026-12-19-pi-pretty-task-summary-widget-framed-and-clickable": [],
   "sources/panel-input-branch-nested-passes-tests-live-dead": [],
   "sources/pi-extension-not-loaded-diagnosis-load-check": [],
   "sources/pi-extension-stale-instance-unhandled-rejection": [],

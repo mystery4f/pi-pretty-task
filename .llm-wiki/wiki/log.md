@@ -1,5 +1,9 @@
 # Wiki Update Log
 
+## 2026-12-19
+
+- **observe**: {"relevance":"medium","slug":"obs-2026-12-19-pi-pretty-task-summary-widget-framed-and-clickable","title":"pi-pretty-task summary widget framed and clickable"}
+
 ## 2026-12-13
 
 - **observe**: {"relevance":"high","slug":"obs-2026-12-13-pi-提示词三层长度与-trace-8000-截断陷阱","title":"pi 提示词三层长度与 trace 8000 截断陷阱"}
