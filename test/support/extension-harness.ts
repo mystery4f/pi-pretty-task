@@ -18,6 +18,7 @@ import type {
   ExtensionToolContext,
   MessageRenderer,
   MessageRenderOptions,
+  TerminalInputHandler,
   Theme,
   ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
@@ -185,6 +186,8 @@ export interface Harness {
   readonly userMessages: readonly SentUserMessage[];
   /** Titles of every `ctx.ui.editor` the extension opened, oldest first. */
   readonly editorTitles: readonly string[];
+  /** Live `ctx.ui.onTerminalInput` handlers, oldest first. */
+  readonly terminalInputHandlers: readonly TerminalInputHandler[];
   /** Custom types the extension registered a message renderer for. */
   readonly rendererTypes: readonly string[];
   /** Custom types the extension registered a session-entry renderer for. */
@@ -380,6 +383,7 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
   const messages: SentMessage[] = [];
   const userMessages: SentUserMessage[] = [];
   const editorTitles: string[] = [];
+  const terminalInputHandlers: TerminalInputHandler[] = [];
   let pending = options.pendingMessages ?? false;
   const handlers = new Map<string, Array<(event: unknown, ctx: unknown) => unknown>>();
   const commands = new Map<string, CommandDefinition>();
@@ -466,6 +470,13 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
     },
     notify(message: string, level?: string): void {
       notifications.push({ message, level });
+    },
+    onTerminalInput(handler: TerminalInputHandler): () => void {
+      terminalInputHandlers.push(handler);
+      return () => {
+        const index = terminalInputHandlers.indexOf(handler);
+        if (index >= 0) terminalInputHandlers.splice(index, 1);
+      };
     },
     async editor(title: string): Promise<string | undefined> {
       editorTitles.push(title);
@@ -622,6 +633,7 @@ export function createHarness(defaultTurn: Turn, options: HarnessOptions = {}): 
     messages,
     userMessages,
     editorTitles,
+    terminalInputHandlers,
     rendererTypes: [...renderers.keys()],
     entries,
     entryRendererTypes: [...entryRenderers.keys()],

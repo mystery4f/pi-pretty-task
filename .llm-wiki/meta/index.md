@@ -389,4 +389,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-19T15:17:09.562Z* | *Total pages: 374*
+*Last updated: 2026-12-20T16:32:38.574Z* | *Total pages: 374*

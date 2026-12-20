@@ -41,6 +41,7 @@ import type { RunningProcess, StartProcessOptions } from "./tasks/process/superv
 import { loadTemplates, writeTemplateFile } from "./tasks/process/templates.js";
 import { processTaskTools, type TemplateResolver } from "./tasks/process/tools.js";
 import { countWaiting } from "./tasks/process/waiting.js";
+import { openEditorWithClipboardPaste } from "./ui/editor-paste.js";
 import { LOOP_WAKE_CUSTOM_TYPE, renderLoopWake, sendLoopWake } from "./ui/loop-wake.js";
 import {
   type DetachedTaskDetails,
@@ -567,7 +568,7 @@ export function createExtension(
           live ? sendSteer(pi, ctx, text) : Promise.resolve();
         const idle = ctx.isIdle();
         const outcome = await letOneGo(foreground, processTasks, {
-          editor: () => ui.editor(RELEASE_MESSAGE_TITLE),
+          editor: () => openEditorWithClipboardPaste(ui, RELEASE_MESSAGE_TITLE),
           ...(idle ? { sendAfterRelease: send } : { sendBeforeRelease: send }),
         });
         // The policy answers what was let go and what the press says; this root only

@@ -213,7 +213,7 @@ Every setting lives in a `pretty-task.json` file — `<project>/.pi/pretty-task.
 | `adoptForeground` | `off` | Run pi's `bash` tool and `!` commands through this extension, so the command in front can be moved to a task; the `powershell` tool it registers has no such move (requires `/reload`) |
 | `foregroundTimeoutSeconds` | `0` | Seconds before the command in front is moved to the background by itself; `0` never moves; either trigger says which one it was, once, in the tool result and on a card |
 | `settings.shortcuts.tasks` | `Shift+↓` | Key that opens this panel; recorded by pressing it on the settings page, printed the way `/hotkeys` prints it (requires `/reload`) |
-| `settings.shortcuts.release` | `Ctrl+Shift+B` | Key that opens a multi-line message, then lets exactly one waiting command go; Esc cancels, blank releases only, and the message is delivered as a steer message before the next LLM call. The one to change when your terminal eats the default, e.g. to `alt+shift+b` (requires `/reload`) |
+| `settings.shortcuts.release` | `Ctrl+Shift+B` | Key that opens a multi-line message, then lets exactly one waiting command go; Ctrl+V pastes clipboard text into that message; Esc cancels, blank releases only, and the message is delivered as a steer message before the next LLM call. The one to change when your terminal eats the default, e.g. to `alt+shift+b` (requires `/reload`) |
 | `panelHeight` | `20` | Fixed rows the list and settings pages draw (10–60); a shorter pane wins |
 | `panelPosition` | `editor-slot` | Where the panel opens: `editor-slot` inline in the editor or `overlay` centered over the task; changing it closes and reopens the panel on the settings page |
 
