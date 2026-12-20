@@ -380,3 +380,6 @@
 ## [2026-12-19T15:17:09.494Z] observe
 - slug: "obs-2026-12-19-pi-pretty-task-summary-widget-framed-and-clickable", title: "pi-pretty-task summary widget framed and clickable", relevance: "medium"
 
+## [2026-12-20T16:39:16.997Z] observe
+- slug: "obs-2026-12-20-release-1-17-1-clipboard-paste-in-the-release-editor", title: "Release 1.17.1: clipboard paste in the release editor", relevance: "high"
+

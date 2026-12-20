@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-20T16:32:38.574Z",
+  "last_updated": "2026-12-20T16:39:17.066Z",
   "pages": {
     "concepts/400-行文件上限": {
       "type": "concept",
@@ -2887,6 +2887,25 @@
       "source_context": "优化 pi-pretty-task 状态摘要 widget 边框与点击查看明细",
       "created": "2026-12-19",
       "updated": "2026-12-19"
+    },
+    "sources/obs-2026-12-20-release-1-17-1-clipboard-paste-in-the-release-editor": {
+      "type": "source",
+      "title": "Observation: Release 1.17.1: clipboard paste in the release editor",
+      "tags": [
+        "release",
+        "editor",
+        "clipboard",
+        "paste",
+        "ADR-0052",
+        "pi-tui"
+      ],
+      "status": "observation",
+      "slug": "obs-2026-12-20-release-1-17-1-clipboard-paste-in-the-release-editor",
+      "relevance": "high",
+      "observed_at": "2026-12-20T16:39:16.993Z",
+      "source_context": "Fixing clipboard paste in the release dialog and releasing 1.17.1",
+      "created": "2026-12-20",
+      "updated": "2026-12-20"
     },
     "sources/panel-input-branch-nested-passes-tests-live-dead": {
       "type": "source",

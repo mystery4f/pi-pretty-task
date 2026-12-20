@@ -1,5 +1,9 @@
 # Wiki Update Log
 
+## 2026-12-20
+
+- **observe**: {"relevance":"high","slug":"obs-2026-12-20-release-1-17-1-clipboard-paste-in-the-release-editor","title":"Release 1.17.1: clipboard paste in the release editor"}
+
 ## 2026-12-19
 
 - **observe**: {"relevance":"medium","slug":"obs-2026-12-19-pi-pretty-task-summary-widget-framed-and-clickable","title":"pi-pretty-task summary widget framed and clickable"}

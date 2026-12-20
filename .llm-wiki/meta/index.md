@@ -331,6 +331,7 @@
 - [[sources/obs-2026-12-10-reload-runtime-两次重载真机验收-70-detach-与默认交接]] — Observation: reload_runtime 两次重载真机验收 #70 detach 与默认交接 *(created: 2026-12-10)*
 - [[sources/obs-2026-12-13-pi-提示词三层长度与-trace-8000-截断陷阱]] — Observation: pi 提示词三层长度与 trace 8000 截断陷阱 *(created: 2026-12-13)*
 - [[sources/obs-2026-12-19-pi-pretty-task-summary-widget-framed-and-clickable]] — Observation: pi-pretty-task summary widget framed and clickable *(created: 2026-12-19)*
+- [[sources/obs-2026-12-20-release-1-17-1-clipboard-paste-in-the-release-editor]] — Observation: Release 1.17.1: clipboard paste in the release editor *(created: 2026-12-20)*
 - [[sources/panel-input-branch-nested-passes-tests-live-dead]] — 按键分支放错位置：测试全绿、实际不生效 *(created: 2026-12-06)*
 - [[sources/pi-extension-not-loaded-diagnosis-load-check]] — Diagnosing a pi extension that is installed but not loaded *(created: 2026-11-29)*
 - [[sources/pi-extension-stale-instance-unhandled-rejection]] — pi 扩展实例失效后的 sendMessage 抛出会杀死进程 *(created: 2026-11-24)*
@@ -389,4 +390,4 @@
 - [[syntheses/verify-red-tests-handoff]] — verify 红测修复交接（5 个 integration 用例） *(created: 2026-11-16)*
 
 ---
-*Last updated: 2026-12-20T16:32:38.574Z* | *Total pages: 374*
+*Last updated: 2026-12-20T16:39:17.066Z* | *Total pages: 375*
