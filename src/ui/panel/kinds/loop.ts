@@ -5,7 +5,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 import { matchesKey, visibleWidth } from "@earendil-works/pi-tui";
-import { formatDuration } from "../../../tasks/base/format.js";
+import { formatAge, formatDuration } from "../../../tasks/base/format.js";
 import type { CmdLoopTask, PromptLoopTask } from "../../../tasks/base/task.js";
 import { detailWindowRows, stopSelected } from "../actions.js";
 import { failureStreak, firesText, openRetry, retryText } from "../format.js";
@@ -26,7 +26,7 @@ function loopNumbers(row: PanelTaskView, now: number, room: number): string {
   const task = row.task;
   if (task.kind !== "prompt-loop" && task.kind !== "cmd-loop") return "";
   const elapsed = formatDuration(row.elapsedMs);
-  const age = ` · ${formatDuration(Math.max(0, now - task.updatedAt))} ago`;
+  const age = ` · ${formatAge(Math.max(0, now - task.updatedAt))} ago`;
   const streak = failureStreak(task);
   // The streak without its separator, so it can stand alone once the count is gone.
   const streakText = streak === 0 ? "" : `${String(streak)} failed`;

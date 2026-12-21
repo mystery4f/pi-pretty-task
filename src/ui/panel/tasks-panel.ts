@@ -91,8 +91,10 @@ export * from "./query.js";
 export * from "./row-filter.js";
 export * from "./settings-view.js";
 
-/** Refresh period; the tail of a running task should look alive. */
-const REFRESH_MS = 1000;
+/** Refresh period while live rows are shown; their runtime and tail move every second. */
+export const REFRESH_MS = 1000;
+/** Refresh period when only settled rows are shown; their age moves slowly (ADR-0054). */
+export const IDLE_REFRESH_MS = 5000;
 
 /**
  * The page a reopened panel lands on: the last one a reader used (ADR-0012). It
@@ -217,7 +219,12 @@ export class TasksPanel implements Component, PanelView {
     this.now = options.now ?? Date.now;
     const refreshMs = options.refreshMs ?? REFRESH_MS;
     if (refreshMs > 0) {
+      const idleRefreshMs = Math.max(refreshMs, IDLE_REFRESH_MS);
+      let lastRefreshAt = Date.now();
       this.timer = setInterval(() => {
+        const period = this.liveRefreshNeeded() ? refreshMs : idleRefreshMs;
+        if (Date.now() - lastRefreshAt < period) return;
+        lastRefreshAt = Date.now();
         this.enqueue(async () => {
           await this.refresh();
           this.paint();
@@ -235,6 +242,12 @@ export class TasksPanel implements Component, PanelView {
   /** Resolves once every queued action has finished; a seam for deterministic tests. */
   settle(): Promise<void> {
     return this.pending;
+  }
+
+  /** Whether a shown row still moves every tick: a running task's runtime or tail. */
+  liveRefreshNeeded(): boolean {
+    if (this.mode === "settings") return false;
+    return this.rows.some((row) => row.task.status === "running");
   }
 
   /** Reload rows, and the detail tail while it is being followed. */

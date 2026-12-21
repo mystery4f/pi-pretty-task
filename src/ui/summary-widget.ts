@@ -38,6 +38,11 @@ const PADDING_X = 1;
 /** Expansion kept by the extension so a re-publish keeps the card open. */
 export interface SummaryWidgetState {
   expanded: boolean;
+  /**
+   * What the extension last sent to `setWidget`: `undefined` before the first
+   * publish, `null` after clearing the slot, or the folded summary line.
+   */
+  lastPublished?: string | null;
 }
 
 export interface SummaryWidgetOptions {

@@ -653,7 +653,7 @@ export function createExtension(
       // instance that replaced this one instead of draining into the old one.
       if (!live) return;
       await wakes.flush();
-      // The countdown is part of the line, so every tick repaints it.
+      // Expanded detail is live; publishStatus skips an unchanged folded line.
       publishStatusLine();
     } catch (error) {
       process.stderr.write(`pi-pretty-task: loop pump failed: ${String(error)}\n`);

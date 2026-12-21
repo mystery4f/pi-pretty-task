@@ -5,7 +5,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { formatBytes, formatDuration } from "../../../tasks/base/format.js";
+import { formatAge, formatBytes, formatDuration } from "../../../tasks/base/format.js";
 import { tailDetailInput } from "../actions.js";
 import type { TaskKindPage } from "../kind.js";
 import { readTail } from "../reader.js";
@@ -26,7 +26,7 @@ export const processPage: TaskKindPage = {
     // row is never wrapped and never pushed past its border (ADR-0015).
     const elapsed = formatDuration(row.elapsedMs);
     const size = formatBytes(row.outputBytes);
-    const age = ` · ${formatDuration(Math.max(0, now - row.task.updatedAt))} ago`;
+    const age = ` · ${formatAge(Math.max(0, now - row.task.updatedAt))} ago`;
     const candidates = [`${elapsed} ${size}${age}`, `${elapsed} ${size}`, elapsed];
     return candidates.find((candidate) => visibleWidth(candidate) <= room) ?? "";
   },

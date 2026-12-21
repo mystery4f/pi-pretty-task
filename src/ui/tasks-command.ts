@@ -404,6 +404,7 @@ export async function publishStatus(
   now: () => number = Date.now,
 ): Promise<void> {
   const publish = (views: readonly PanelTaskView[], folded: string): void => {
+    summary.lastPublished = folded;
     ui.setWidget(
       SUMMARY_KEY,
       (tui, theme) =>
@@ -438,16 +439,18 @@ export async function publishStatus(
       ...read.chains.map((view) => rowOf(view.task, at)),
     ];
     if (views.length === 0) {
-      ui.setWidget(SUMMARY_KEY, undefined);
+      if (summary.lastPublished !== null) {
+        ui.setWidget(SUMMARY_KEY, undefined);
+        summary.lastPublished = null;
+      }
       return;
     }
-    publish(
-      views,
-      statusLineText(
-        views.map((view) => view.task),
-        tasksHint(shortcuts),
-      ),
+    const folded = statusLineText(
+      views.map((view) => view.task),
+      tasksHint(shortcuts),
     );
+    if (!summary.expanded && summary.lastPublished === folded) return;
+    publish(views, folded);
   } catch {
     // The count is a courtesy: a store that cannot list still gets the way back in.
     publish([], tasksHint(shortcuts));

@@ -28,6 +28,17 @@ export function formatDuration(milliseconds: number): string {
   return `${String(hours)}h ${String(minutes % 60).padStart(2, "0")}m`;
 }
 
+/** `12s`, `3m`, `1h`: a coarse age, so `ago` drops tenths and settles to minutes after a minute. */
+export function formatAge(milliseconds: number): string {
+  const totalSeconds = Math.floor(Math.max(0, milliseconds) / 1000);
+  if (totalSeconds < 60) return `${String(totalSeconds)}s`;
+
+  const totalMinutes = Math.floor(totalSeconds / 60);
+  if (totalMinutes < 60) return `${String(totalMinutes)}m`;
+
+  return `${String(Math.floor(totalMinutes / 60))}h`;
+}
+
 /** `512 B`, `1.5 KiB`, `20.0 MiB`. */
 export function formatBytes(bytes: number): string {
   const total = Math.max(0, Math.round(bytes));

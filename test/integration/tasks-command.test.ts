@@ -17,6 +17,7 @@ import { LoopTasks } from "../../src/tasks/loop/loop-tasks.js";
 import { TasksPanel } from "../../src/ui/panel/tasks-panel.js";
 import { SUMMARY_TITLE, SummaryWidget } from "../../src/ui/summary-widget.js";
 import {
+  publishStatus,
   SUMMARY_KEY,
   statusLineText,
   TASKS_COMMAND,
@@ -189,6 +190,72 @@ describe("status line", () => {
 
     expect(harness.widgetKeys).toContain(SUMMARY_KEY);
     expect(harness.statuses).toEqual([]);
+  });
+
+  it("publishes the summary widget only when its folded line changes or it is expanded", async () => {
+    const calls: Array<{ readonly key: string; readonly content: unknown }> = [];
+    const ui = {
+      setWidget: (key: string, content: unknown) => {
+        calls.push({ key, content });
+      },
+    };
+    let task: Record<string, unknown> | undefined = {
+      id: "bg-1",
+      kind: "process",
+      name: "build",
+      status: "running",
+      createdAt: 1,
+      updatedAt: 1,
+      command: "make",
+      cwd: "/tmp",
+      outputPath: "/tmp/out",
+      outputBytes: 0,
+    };
+    const processes = {
+      listAll: async () => (task === undefined ? [] : [{ task, outputBytes: 0 }]),
+    };
+    const empty = { list: async () => [] };
+    const scope = { cwd: "/tmp", sessionId: "session-widget-cache" };
+    const publish = (
+      summary: { expanded: boolean; lastPublished?: string | null },
+      at: number,
+    ): Promise<void> =>
+      publishStatus(
+        ui as never,
+        processes as never,
+        empty as never,
+        empty as never,
+        scope,
+        undefined,
+        summary,
+        () => at,
+      );
+
+    const summary = { expanded: false };
+    await publish(summary, 1000);
+    await publish(summary, 2000);
+    expect(calls).toHaveLength(1);
+
+    task = {
+      ...task,
+      status: "finished",
+      updatedAt: 2000,
+      exitCode: 0,
+    };
+    await publish(summary, 3000);
+    expect(calls).toHaveLength(2);
+
+    const expanded = { expanded: true };
+    await publish(expanded, 4000);
+    await publish(expanded, 5000);
+    expect(calls).toHaveLength(4);
+
+    task = undefined;
+    const cleared = { expanded: false };
+    await publish(cleared, 6000);
+    await publish(cleared, 7000);
+    expect(calls).toHaveLength(5);
+    expect(calls.at(-1)).toEqual({ key: SUMMARY_KEY, content: undefined });
   });
   it("publishes a clickable summary widget that stays expanded across republishes", async () => {
     const dir = await makeTempDir();

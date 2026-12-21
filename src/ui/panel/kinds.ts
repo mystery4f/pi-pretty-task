@@ -7,7 +7,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { formatDuration } from "../../tasks/base/format.js";
+import { formatAge, formatDuration } from "../../tasks/base/format.js";
 import type { Task, TaskKind } from "../../tasks/base/task.js";
 import type { KindWord, TaskKindPage } from "./kind.js";
 import { chainPage } from "./kinds/chain.js";
@@ -52,7 +52,7 @@ export function rightText(
 ): string {
   if (foreign) {
     const elapsed = formatDuration(row.elapsedMs);
-    const age = ` · ${formatDuration(Math.max(0, now - row.task.updatedAt))} ago`;
+    const age = ` · ${formatAge(Math.max(0, now - row.task.updatedAt))} ago`;
     const candidates = [`${elapsed}${age}`, elapsed];
     return candidates.find((candidate) => visibleWidth(candidate) <= room) ?? "";
   }

@@ -4,15 +4,15 @@
  ● Running 9  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
   1 Processes 4 │ 2 Loops 3 │ 3 Chains 1 · filter: all
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ › ● web          bg-7h3q2 · proc running                        4m 12s 62.5 KiB · 2.0s ago +4.1 KiB ↑  │
-│   ● api          bg-c41my · proc running                                   1m 05s 12.1 KiB · 5.0s ago  │
-│   ● lint         bg-3kt9v · proc running                                     22.0s 1.4 KiB · 9.0s ago  │
-│   ● storybook    bg-8q0fe · proc running                                   3m 00s 9.6 KiB · 14.0s ago  │
-│   ● test         bg-9vw3b · proc failed      exit 1                        1m 04s 8.2 KiB · 32.0s ago  │
-│   ● db:migrate   bg-2mzp8 · proc completed   exit 0                      1m 00s 2.1 KiB · 14m 00s ago  │
-│   ● e2e          bg-6tqxl · proc killed                                 1m 40s 43.1 KiB · 18m 20s ago  │
-│   ● seed         bg-1rb4s · proc completed   exit 0                      4m 00s 1.2 KiB · 21m 00s ago  │
-│   ● publish      bg-5nx7d · proc failed      exit 1                      1m 30s 3.5 KiB · 38m 30s ago  │
+│ › ● web          bg-7h3q2 · proc running                          4m 12s 62.5 KiB · 2s ago +4.1 KiB ↑  │
+│   ● api          bg-c41my · proc running                                     1m 05s 12.1 KiB · 5s ago  │
+│   ● lint         bg-3kt9v · proc running                                       22.0s 1.4 KiB · 9s ago  │
+│   ● storybook    bg-8q0fe · proc running                                     3m 00s 9.6 KiB · 14s ago  │
+│   ● test         bg-9vw3b · proc failed      exit 1                          1m 04s 8.2 KiB · 32s ago  │
+│   ● db:migrate   bg-2mzp8 · proc completed   exit 0                          1m 00s 2.1 KiB · 14m ago  │
+│   ● e2e          bg-6tqxl · proc killed                                     1m 40s 43.1 KiB · 18m ago  │
+│   ● seed         bg-1rb4s · proc completed   exit 0                          4m 00s 1.2 KiB · 21m ago  │
+│   ● publish      bg-5nx7d · proc failed      exit 1                          1m 30s 3.5 KiB · 38m ago  │
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
@@ -30,7 +30,7 @@
 │ID:         bg-7h3q2                                                                                    │
 │Status:     running                                                                                     │
 │Runtime:    4m 12s                                                                                      │
-│Updated:    09:11:58 · 2.0s ago                                                                         │
+│Updated:    09:11:58 · 2s ago                                                                           │
 │Command:    npm run dev                                                                                 │
 │CWD:        /home/mystery/work/storefront                                                               │
 │Output:     /home/mystery/work/storefront/.pi/tasks/session/bg-7h3q2.log                                │
@@ -93,7 +93,7 @@
 │ID:         ch-5d0ra                                                                                    │
 │Status:     running                                                                                     │
 │Runtime:    4m 00s                                                                                      │
-│Updated:    09:11:50 · 10.0s ago                                                                        │
+│Updated:    09:11:50 · 10s ago                                                                          │
 │Steps:      2 of 3 done · step 3 of 3                                                                   │
 │                                                                                                        │
 │ Steps, in run order (3):                                                                               │
@@ -112,7 +112,7 @@
 │Status:     running                                                                                     │
 │Kind:       cmd-loop                                                                                    │
 │Runtime:    1h 00m                                                                                      │
-│Updated:    09:11:00 · 1m 00s ago                                                                       │
+│Updated:    09:11:00 · 1m ago                                                                           │
 │Schedule:   5m                                                                                          │
 │Fires:      14                                                                                          │
 │Next fire:  09:16:00 (in 4m 00s)                                                                        │
@@ -135,8 +135,8 @@
  ● Running 9  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
   1 Processes 4 │ 2 Loops 3 │ 3 Chains 1 · filter: failed
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ › ● test         bg-9vw3b · proc failed      exit 1                        1m 04s 8.2 KiB · 32.0s ago  │
-│   ● publish      bg-5nx7d · proc failed      exit 1                      1m 30s 3.5 KiB · 38m 30s ago  │
+│ › ● test         bg-9vw3b · proc failed      exit 1                          1m 04s 8.2 KiB · 32s ago  │
+│   ● publish      bg-5nx7d · proc failed      exit 1                          1m 30s 3.5 KiB · 38m ago  │
 │  showing failed                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
@@ -158,13 +158,13 @@
   1 Processes 4 │ 2 Loops 3 │ 3 Chains 1 · filter: all
  search: run
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ › ● web          bg-7h3q2 · proc running                                   4m 12s 66.6 KiB · 2.0s ago  │
-│   ● api          bg-c41my · proc running                                   1m 05s 12.1 KiB · 5.0s ago  │
-│   ● lint         bg-3kt9v · proc running                                     22.0s 1.4 KiB · 9.0s ago  │
-│   ● storybook    bg-8q0fe · proc running                                   3m 00s 9.6 KiB · 14.0s ago  │
-│   ● seed         bg-1rb4s · proc completed   exit 0 via command          4m 00s 1.2 KiB · 21m 00s ago  │
-│   ● db:migrate   bg-2mzp8 · proc completed   exit 0 via command          1m 00s 2.1 KiB · 14m 00s ago  │
-│   ● test         bg-9vw3b · proc failed      exit 1 via command            1m 04s 8.2 KiB · 32.0s ago  │
+│ › ● web          bg-7h3q2 · proc running                                     4m 12s 66.6 KiB · 2s ago  │
+│   ● api          bg-c41my · proc running                                     1m 05s 12.1 KiB · 5s ago  │
+│   ● lint         bg-3kt9v · proc running                                       22.0s 1.4 KiB · 9s ago  │
+│   ● storybook    bg-8q0fe · proc running                                     3m 00s 9.6 KiB · 14s ago  │
+│   ● seed         bg-1rb4s · proc completed   exit 0 via command              4m 00s 1.2 KiB · 21m ago  │
+│   ● db:migrate   bg-2mzp8 · proc completed   exit 0 via command              1m 00s 2.1 KiB · 14m ago  │
+│   ● test         bg-9vw3b · proc failed      exit 1 via command              1m 04s 8.2 KiB · 32s ago  │
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
@@ -305,9 +305,9 @@ same way.
  ● Running 0  ● Succeeded 2  ● Failed 1  ● Timeout 0  ● Killed 0
   1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: all
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ › ● tsc + biome           bg-7qp5b · proc completed   exit 0                    5.4s 907 B · 0.0s ago  │
-│   ● sleep 11; echo waited bg-00nmk · proc completed   exit 0                     11.2s 7 B · 0.0s ago  │
-│   ● demo-blocking         bg-4wu33 · proc failed      exit 7                3m 00s 2.1 KiB · 0.0s ago  │
+│ › ● tsc + biome           bg-7qp5b · proc completed   exit 0                      5.4s 907 B · 0s ago  │
+│   ● sleep 11; echo waited bg-00nmk · proc completed   exit 0                       11.2s 7 B · 0s ago  │
+│   ● demo-blocking         bg-4wu33 · proc failed      exit 7                  3m 00s 2.1 KiB · 0s ago  │
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
@@ -331,7 +331,7 @@ same way.
 │ID:         bg-7qp5b                                                                                    │
 │Status:     completed                                                                                   │
 │Runtime:    5.4s                                                                                        │
-│Updated:    13:17:54 · 0.0s ago                                                                         │
+│Updated:    13:17:54 · 0s ago                                                                           │
 │Exit code:  0                                                                                           │
 │Ended:      13:17:54                                                                                    │
 │Command:    cd "C:/Users/10781/.pi/agent/git/github.com/mystery4f/pi-pretty-task" && npx tsc -p         │
@@ -368,7 +368,7 @@ same way.
 │ID:         bg-7qp5b                                                                                    │
 │Status:     completed                                                                                   │
 │Runtime:    5.4s                                                                                        │
-│Updated:    13:17:54 · 0.0s ago                                                                         │
+│Updated:    13:17:54 · 0s ago                                                                           │
 │Exit code:  0                                                                                           │
 │Ended:      13:17:54                                                                                    │
 │Command:    cd "C:/Users/10781/.pi/agent/git/github.com/mystery4f/pi-pretty-task" && npx tsc -p         │
@@ -401,10 +401,10 @@ same way.
  ● Running 1  ● Succeeded 2  ● Failed 1  ● Timeout 0  ● Killed 0
   1 Processes 1 │ 2 Loops 0 │ 3 Chains 0 · filter: all
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ › ● tsc + biome               bg-7qp5b · proc completed   exit 0                5.4s 907 B · 0.0s ago  │
-│   ● sleep 11; echo waited     bg-00nmk · proc completed   exit 0                 11.2s 7 B · 0.0s ago  │
-│   ● for i in $(seq 1 100); do bg-v5y1b · proc running                        54m 44s 302 B · 0.0s ago  │
-│   ● demo-blocking             bg-4wu33 · proc failed      exit 7            3m 00s 2.1 KiB · 0.0s ago  │
+│ › ● tsc + biome               bg-7qp5b · proc completed   exit 0                  5.4s 907 B · 0s ago  │
+│   ● sleep 11; echo waited     bg-00nmk · proc completed   exit 0                   11.2s 7 B · 0s ago  │
+│   ● for i in $(seq 1 100); do bg-v5y1b · proc running                          54m 44s 302 B · 0s ago  │
+│   ● demo-blocking             bg-4wu33 · proc failed      exit 7              3m 00s 2.1 KiB · 0s ago  │
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
@@ -423,10 +423,10 @@ same way.
  ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
   1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: all
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ › ● tsc + biome               bg-7qp5b · proc completed   exit 0                5.4s 907 B · 0.0s ago  │
-│   ● sleep 11; echo waited     bg-00nmk · proc completed   exit 0                 11.2s 7 B · 0.0s ago  │
-│   ● for i in $(seq 1 100); do bg-v5y1b · proc completed   exit 0            5m 12s 2.5 KiB +2.2 KiB ↑  │
-│   ● demo-blocking             bg-4wu33 · proc failed      exit 7            3m 00s 2.1 KiB · 0.0s ago  │
+│ › ● tsc + biome               bg-7qp5b · proc completed   exit 0                  5.4s 907 B · 0s ago  │
+│   ● sleep 11; echo waited     bg-00nmk · proc completed   exit 0                   11.2s 7 B · 0s ago  │
+│   ● for i in $(seq 1 100); do bg-v5y1b · proc completed   exit 0   5m 12s 2.5 KiB · 0s ago +2.2 KiB ↑  │
+│   ● demo-blocking             bg-4wu33 · proc failed      exit 7              3m 00s 2.1 KiB · 0s ago  │
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
@@ -467,7 +467,7 @@ same way.
  ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
   1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: failed
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ › ● demo-blocking bg-4wu33 · proc failed      exit 7                        3m 00s 2.1 KiB · 0.0s ago  │
+│ › ● demo-blocking bg-4wu33 · proc failed      exit 7                          3m 00s 2.1 KiB · 0s ago  │
 │  showing failed                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
@@ -489,7 +489,7 @@ same way.
  ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
   1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: failed
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ › ● demo-blocking bg-4wu33 · proc failed      exit 7                        3m 00s 2.1 KiB · 0.0s ago  │
+│ › ● demo-blocking bg-4wu33 · proc failed      exit 7                          3m 00s 2.1 KiB · 0s ago  │
 │  showing failed                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
@@ -511,7 +511,7 @@ same way.
  ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
   1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: failed
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ › ● demo-blocking bg-4wu33 · proc failed      exit 7                        3m 00s 2.1 KiB · 0.0s ago  │
+│ › ● demo-blocking bg-4wu33 · proc failed      exit 7                          3m 00s 2.1 KiB · 0s ago  │
 │  showing failed                                                                                        │
 │                                                                                                        │
 │                                                                                                        │

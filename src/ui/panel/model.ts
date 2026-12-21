@@ -217,7 +217,7 @@ export interface TasksPanelOptions {
   /** Called once when the panel should close; pi then disposes the component. */
   readonly done: () => void;
   readonly source: PanelSource;
-  /** Refresh period in milliseconds; 0 disables the tick, letting tests drive refreshes. */
+  /** Live refresh period in milliseconds; settled views refresh slower. 0 disables the tick. */
   readonly refreshMs?: number;
   /** Clock for the ages shown on rows and details; tests pin it to a fixed time. */
   readonly now?: () => number;

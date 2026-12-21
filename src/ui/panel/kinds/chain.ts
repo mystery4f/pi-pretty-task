@@ -5,7 +5,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { formatDuration } from "../../../tasks/base/format.js";
+import { formatAge, formatDuration } from "../../../tasks/base/format.js";
 import { tailDetailInput } from "../actions.js";
 import type { SearchWord, StepWord, TaskKindPage } from "../kind.js";
 import { renderChainDetail } from "../render-chain.js";
@@ -29,7 +29,7 @@ export const chainPage: TaskKindPage = {
     // A chain reports its place in the queue: the step it is on, and how many it holds.
     // The steps' own bytes and exit codes read on the step lines of its detail.
     const elapsed = formatDuration(row.elapsedMs);
-    const age = ` · ${formatDuration(Math.max(0, now - row.task.updatedAt))} ago`;
+    const age = ` · ${formatAge(Math.max(0, now - row.task.updatedAt))} ago`;
     const at = Math.min(row.task.cursor + 1, row.task.steps.length);
     const place = `${String(at)}/${String(row.task.steps.length)}`;
     // The elapsed time and the queue's place outrank the age, which goes first on a

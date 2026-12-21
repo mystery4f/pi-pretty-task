@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   commandPreview,
+  formatAge,
   formatBytes,
   formatClockTime,
   formatDuration,
@@ -107,6 +108,17 @@ describe("format", () => {
     expect(formatDuration(12_340)).toBe("12.3s");
     expect(formatDuration(125_000)).toBe("2m 05s");
     expect(formatDuration(3_780_000)).toBe("1h 03m");
+  });
+  it("says age coarsely in whole seconds, minutes and hours", () => {
+    expect(formatAge(-5)).toBe("0s");
+    expect(formatAge(400)).toBe("0s");
+    expect(formatAge(12_340)).toBe("12s");
+    expect(formatAge(59_999)).toBe("59s");
+    expect(formatAge(60_000)).toBe("1m");
+    expect(formatAge(125_000)).toBe("2m");
+    expect(formatAge(3_599_999)).toBe("59m");
+    expect(formatAge(3_600_000)).toBe("1h");
+    expect(formatAge(3_780_000)).toBe("1h");
   });
 
   it("says sizes in binary units", () => {

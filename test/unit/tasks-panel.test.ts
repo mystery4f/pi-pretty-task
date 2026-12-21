@@ -28,6 +28,7 @@ import {
   DEFAULT_PANEL_FILTER,
   DEFAULT_RENDER_ROWS,
   DETAIL_OUTPUT_LINES,
+  IDLE_REFRESH_MS,
   LIST_VISIBLE_ROWS,
   PANEL_FILTERS,
   PANEL_TABS,
@@ -36,6 +37,7 @@ import {
   type PanelStopResult,
   type PanelTab,
   type PanelTaskView,
+  REFRESH_MS,
   rememberPanelTab,
   TasksPanel,
 } from "../../src/ui/panel/tasks-panel.js";
@@ -2273,14 +2275,14 @@ describe("recency and search", () => {
     const row = drawn()
       .split("\n")
       .find((line) => line.includes("nightly build"));
-    expect(row).toContain("12.0s ago");
+    expect(row).toContain("12s ago");
 
     panel.handleInput(ENTER);
     // The label column pads the value, so the absolute time and its age are
     // asserted as the two things the field says.
     expect(plain(drawn())).toContain("Updated:");
     expect(plain(drawn())).toContain(formatClockTime(5_000));
-    expect(plain(drawn())).toContain("12.0s ago");
+    expect(plain(drawn())).toContain("12s ago");
 
     panel.dispose();
   });
@@ -3685,6 +3687,52 @@ describe("the keys the footers print", () => {
         before,
       );
       opened.panel.dispose();
+    }
+  });
+});
+
+describe("refresh cadence", () => {
+  it("refreshes a live page every second and a settled page every five", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const liveSource = new FakeSource();
+    liveSource.rows = [view("run1")];
+    const live = new TasksPanel({
+      tui: { requestRender: () => undefined, terminal: { rows: 20 } },
+      theme: plainTheme(),
+      done: () => undefined,
+      source: liveSource,
+      now: () => CLOCK,
+    });
+    const settledSource = new FakeSource();
+    settledSource.rows = [view("done1", { status: "completed", exitCode: 0 })];
+    const settled = new TasksPanel({
+      tui: { requestRender: () => undefined, terminal: { rows: 20 } },
+      theme: plainTheme(),
+      done: () => undefined,
+      source: settledSource,
+      now: () => CLOCK,
+    });
+    try {
+      await live.settle();
+      await settled.settle();
+      expect(liveSource.listCalls).toBe(1);
+      expect(settledSource.listCalls).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(REFRESH_MS);
+      await live.settle();
+      await settled.settle();
+      expect(liveSource.listCalls).toBe(2);
+      expect(settledSource.listCalls).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(IDLE_REFRESH_MS - REFRESH_MS);
+      await live.settle();
+      await settled.settle();
+      expect(settledSource.listCalls).toBe(2);
+    } finally {
+      live.dispose();
+      settled.dispose();
+      vi.useRealTimers();
     }
   });
 });

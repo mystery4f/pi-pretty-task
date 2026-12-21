@@ -5,7 +5,7 @@
  */
 
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { formatClockTime, formatDuration } from "../../tasks/base/format.js";
+import { formatAge, formatClockTime } from "../../tasks/base/format.js";
 import { foreign } from "./foreign.js";
 import { promptBody } from "./format.js";
 import { pad } from "./keys.js";
@@ -174,6 +174,6 @@ export function sessionField(panel: PanelView, row: PanelTaskView): string[] {
 
 /** Absolute clock plus age: the list shows only the age, the detail can afford both. */
 export function updatedText(panel: PanelView, updatedAt: number): string {
-  const age = formatDuration(Math.max(0, panel.now() - updatedAt));
+  const age = formatAge(Math.max(0, panel.now() - updatedAt));
   return `${formatClockTime(updatedAt)} · ${age} ago`;
 }
