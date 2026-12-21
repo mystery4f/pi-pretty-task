@@ -383,3 +383,6 @@
 ## [2026-12-20T16:39:16.997Z] observe
 - slug: "obs-2026-12-20-release-1-17-1-clipboard-paste-in-the-release-editor", title: "Release 1.17.1: clipboard paste in the release editor", relevance: "high"
 
+## [2026-12-21T12:26:37.169Z] observe
+- slug: "obs-2026-12-21-pi-pretty-task-1-17-2-release-coarse-ages-and-quiet-idle-ref", title: "pi-pretty-task 1.17.2 release: coarse ages and quiet idle refresh", relevance: "low"
+

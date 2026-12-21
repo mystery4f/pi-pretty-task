@@ -75,6 +75,7 @@
 - [Observation: pi 提示词三层长度与 trace 8000 截断陷阱](obs-2026-12-13-pi-%E6%8F%90%E7%A4%BA%E8%AF%8D%E4%B8%89%E5%B1%82%E9%95%BF%E5%BA%A6%E4%B8%8E-trace-8000-%E6%88%AA%E6%96%AD%E9%99%B7%E9%98%B1.md)
 - [Observation: pi-pretty-task summary widget framed and clickable](obs-2026-12-19-pi-pretty-task-summary-widget-framed-and-clickable.md)
 - [Observation: Release 1.17.1: clipboard paste in the release editor](obs-2026-12-20-release-1-17-1-clipboard-paste-in-the-release-editor.md)
+- [Observation: pi-pretty-task 1.17.2 release: coarse ages and quiet idle refresh](obs-2026-12-21-pi-pretty-task-1-17-2-release-coarse-ages-and-quiet-idle-ref.md)
 - [按键分支放错位置：测试全绿、实际不生效](panel-input-branch-nested-passes-tests-live-dead.md)
 - [Diagnosing a pi extension that is installed but not loaded](pi-extension-not-loaded-diagnosis-load-check.md)
 - [pi 扩展实例失效后的 sendMessage 抛出会杀死进程](pi-extension-stale-instance-unhandled-rejection.md)

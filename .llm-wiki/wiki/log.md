@@ -1,5 +1,9 @@
 # Wiki Update Log
 
+## 2026-12-21
+
+- **observe**: {"relevance":"low","slug":"obs-2026-12-21-pi-pretty-task-1-17-2-release-coarse-ages-and-quiet-idle-ref","title":"pi-pretty-task 1.17.2 release: coarse ages and quiet idle refresh"}
+
 ## 2026-12-20
 
 - **observe**: {"relevance":"high","slug":"obs-2026-12-20-release-1-17-1-clipboard-paste-in-the-release-editor","title":"Release 1.17.1: clipboard paste in the release editor"}
