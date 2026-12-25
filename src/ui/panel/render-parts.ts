@@ -79,7 +79,7 @@ export function fitFields(
   if (dropped === 0) return kept;
   if (kept.length + 1 > room) return kept;
   const hidden = `  … ${String(dropped)} more field${dropped === 1 ? "" : "s"} — a taller pane shows them`;
-  return [...kept, panel.theme.fg("dim", hidden)];
+  return [...kept, panel.theme.fg("muted", hidden)];
 }
 
 /** Visible slice of the detail buffer, as half-open `[from, to)`. */
@@ -150,15 +150,15 @@ export function promptBlock(panel: PanelView, warning: string | undefined): stri
   // The labelled value above continues at LABEL_WIDTH on a wide pane, so its own
   // sublines continue there too; a narrow pane starts both at 2 (ADR-0019).
   const indent = panel.renderWidth >= DETAIL_WIDE_MIN_WIDTH ? LABEL_WIDTH : 2;
-  const sub = (text: string, colour: "dim" | "warning"): string[] =>
+  const sub = (text: string, colour: "muted" | "warning"): string[] =>
     wrapValue(panel, text, indent).map((line) => theme.fg(colour, line));
   return [
     ...block(panel, "Prompt file", preview.path),
     // The warning sits right under the path it is about; a fired loop that had to
     // rebuild the file carries it even now that the file reads fine again.
     ...(body.problem === undefined ? [] : sub(body.problem, "warning")),
-    ...body.lines.flatMap((line) => sub(line, "dim")),
-    ...(body.changed === undefined ? [] : sub(body.changed, "dim")),
+    ...body.lines.flatMap((line) => sub(line, "muted")),
+    ...(body.changed === undefined ? [] : sub(body.changed, "muted")),
   ];
 }
 
@@ -169,7 +169,7 @@ export function promptBlock(panel: PanelView, warning: string | undefined): stri
  */
 export function sessionField(panel: PanelView, row: PanelTaskView): string[] {
   if (!foreign(panel, row) || row.sessionId === undefined) return [];
-  return field(panel, "Session", panel.theme.fg("dim", row.sessionId));
+  return field(panel, "Session", panel.theme.fg("muted", row.sessionId));
 }
 
 /** Absolute clock plus age: the list shows only the age, the detail can afford both. */

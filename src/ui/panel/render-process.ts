@@ -59,7 +59,7 @@ export function renderProcessDetail(panel: PanelView, row: PanelTaskView, width:
   const body = fitFields(panel, groups, budget.fields);
   body.push("", theme.fg("muted", " Output tail:"));
   body.push(...outputBox(panel, width - 2, tailRows));
-  body.push(theme.fg("dim", ` ${position(panel)}`));
+  body.push(theme.fg("muted", ` ${position(panel)}`));
 
   if (panel.notice !== undefined) body.push(theme.fg("warning", `  ${panel.notice}`));
   const live = task.status === "running" ? "live tail refreshes every second" : "final output";
@@ -92,11 +92,11 @@ export function outputBox(
   if (panel.detailError !== undefined) {
     lines.push(row(theme.fg("error", ` output unavailable: ${panel.detailError}`)));
   } else if (panel.detailLines.length === 0) {
-    lines.push(row(theme.fg("dim", " no output yet")));
+    lines.push(row(theme.fg("muted", " no output yet")));
   } else {
     const [from, to] = window(panel);
     for (const line of panel.detailLines.slice(from, to)) lines.push(row(` ${line}`));
-    if (panel.detailTruncated) lines.push(row(theme.fg("dim", " … older output left out")));
+    if (panel.detailTruncated) lines.push(row(theme.fg("muted", " … older output left out")));
   }
   // Keep the window the same height whatever the output does: a box that grows
   // and shrinks under the reader's eyes is harder to scan than an empty one.

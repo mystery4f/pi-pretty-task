@@ -830,6 +830,24 @@ describe("the three pages", () => {
     panel.dispose();
   });
 
+  it("paints the selected row's secondary cells in text and unselected ones in muted", async () => {
+    const { theme, painted } = recordingTheme();
+    const source = new FakeSource();
+    source.rows = [view("bg-aaaa1"), view("bg-bbbb2")];
+    const { panel } = openPanel(source, () => 13_000, theme);
+    await panel.settle();
+    panel.render(WIDTH);
+
+    const colourOf = (id: string): string[] =>
+      painted.filter((stroke) => stroke.text.trim() === id).map((stroke) => stroke.colour);
+    expect(colourOf("bg-aaaa1")).toContain("text");
+    expect(colourOf("bg-aaaa1")).not.toContain("muted");
+    expect(colourOf("bg-bbbb2")).toContain("muted");
+    expect(colourOf("bg-bbbb2")).not.toContain("text");
+
+    panel.dispose();
+  });
+
   it("walks the pages with tab and wraps from the last one to the first", async () => {
     const { panel, drawn } = openPanel(threeKinds());
     await panel.settle();

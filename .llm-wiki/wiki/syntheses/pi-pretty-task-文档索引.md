@@ -2,7 +2,7 @@
 type: synthesis
 title: pi-pretty-task 文档索引
 created: 2026-11-13
-updated: 2026-12-21
+updated: 2026-12-25
 ---
 
 # pi-pretty-task 文档索引
@@ -77,6 +77,7 @@ updated: 2026-12-21
 | [0052 释放弹窗支持 Ctrl+V 粘贴剪贴板文本](../../docs/adr/0052-release-editor-pastes-clipboard-text.md) | `ctx.ui.editor` 的 `ExtensionEditorComponent` 只认 bracketed paste，不处理 `app.clipboard.pasteImage`；弹窗期间注册临时 `ui.onTerminalInput`，匹配 `ctrl+v` / Windows `alt+v` 后同步读取剪贴板（termux-clipboard-get / pbpaste / powershell Get-Clipboard / wl-paste / xclip / xsel），返回 `\x1b[200~文本\x1b[201~` 交给内部 Editor；空剪贴板吞键，忽略 release/repeat，关闭时注销；不新增设置或环境变量 |
 | [0053 任务 age 改用整秒/分钟/小时](../../docs/adr/0053-age-display-is-coarse.md) | 面板每秒重绘、widget 每秒重发，age 复用 `formatDuration` 时一分钟内带十分位、一小时内带秒，任务结束后数字每秒跳；新增 `formatAge` 向下取整（不满 1 分钟整秒 `12s`、不满 1 小时整分钟 `3m`、再往整小时 `1h`），仅替换 `panel/kinds.ts`、`panel/kinds/{process,loop,chain}.ts` 行右侧和 `render-parts.ts` 的 `updatedText`；`formatDuration`、运行时长、倒计时、通知与工具输出不变；widget 显示/点击行为不动，不新增设置或环境变量；预览帧与 PNG 重出 |
 | [0054 刷新只做有变化的重绘：widget 去重与面板空闲降频](../../docs/adr/0054-refresh-only-when-content-changes.md) | 折叠 widget 只在 `statusLineText` 计数/状态或展开/清槽状态变化时调用 `setWidget`（空会话只清槽一次），展开明细仍每秒发布；面板保持 1 秒定时器但只有当前页存在 running 行（且不在设置页）时每秒 `refresh + paint`，全部已结束时每 5 秒一次；调度 pump 与 1 秒精度不变，不新增设置或环境变量 |
+| [0055 浅色主题可读性：按底色选文字 token，结构线用 border](../../docs/adr/0055-light-theme-readable-ink.md) | 内置浅色主题 `dim` 对白底约 3.25:1、`muted` 对宿主染色底（`selectedBg` / `customMessageBg` / 工具行底色）仅约 3.9–4.0:1；规则是默认底上次要文字用 `muted`、染色底和选中行次级文字一律用 `text`，卡片标题用加粗 `text`、详情标题带用 `text` 配 `selectedBg`、非激活设置标签去掉底色，结构线用 `border`、完成态圆点用 `success`；不改宿主主题，不新增设置或环境变量 |
 
 ## 工具链与代码风格
 

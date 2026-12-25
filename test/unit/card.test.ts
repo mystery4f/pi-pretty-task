@@ -6,6 +6,7 @@
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
+import type { Theme } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { describe, expect, it } from "vitest";
 import { type CardSpec, cardComponent, MAX_CARD_WIDTH } from "../../src/ui/card.js";
@@ -62,6 +63,22 @@ describe("the session card", () => {
       ).render(60),
     ]);
     expect(bare).toHaveLength(3);
+  });
+
+  it("draws card text in `text` rather than `muted`, since the host paints customMessageBg", () => {
+    const painted: Array<{ colour: string; text: string }> = [];
+    const record = (colour: string, text: string): string => {
+      painted.push({ colour, text });
+      return text;
+    };
+    const theme = { fg: record, bold: (text: string) => text } as unknown as Theme;
+    cardComponent(SPEC, theme).render(80);
+
+    expect(painted.filter((stroke) => stroke.text === SPEC.title)).toEqual([
+      { colour: "text", text: SPEC.title },
+    ]);
+    expect(painted.find((stroke) => stroke.text === SPEC.hints[0])?.colour).toBe("text");
+    expect(painted.filter((stroke) => stroke.colour === "muted")).toEqual([]);
   });
 });
 

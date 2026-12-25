@@ -45,7 +45,7 @@ export function tailLines(text: string, count: number): string[] {
 export function dotColour(task: Task): ThemeColor {
   if (task.status === "running") return STATUS_COLOUR.running;
   if (task.status === "paused") return STATUS_COLOUR.paused;
-  return task.status === "completed" ? "dim" : STATUS_COLOUR[task.status];
+  return task.status === "completed" ? "success" : STATUS_COLOUR[task.status];
 }
 
 /**

@@ -191,10 +191,10 @@ export function describeCall(tool: PrettyToolName, rawArgs: unknown, theme: Them
   const parts = partsFor(tool, args);
   let head = `${theme.fg("accent", "▣")} ${theme.bold(parts.verb)}`;
   if (parts.name !== undefined) head += `  ${theme.bold(parts.name)}`;
-  if (parts.chips.length > 0) head += ` ${theme.fg("dim", `· ${parts.chips.join(" · ")}`)}`;
+  if (parts.chips.length > 0) head += ` ${theme.fg("text", `· ${parts.chips.join(" · ")}`)}`;
   const lines = [head];
   if (parts.body !== undefined) {
-    lines.push(`  ${theme.fg("muted", `${parts.bodyGlyph ?? "$"} ${parts.body}`)}`);
+    lines.push(`  ${theme.fg("text", `${parts.bodyGlyph ?? "$"} ${parts.body}`)}`);
   }
   return lines.join("\n");
 }
@@ -431,12 +431,14 @@ function paintResult(parts: ResultParts | undefined, body: string, theme: Theme)
     const first = body.split("\n").find((line) => line.trim().length > 0) ?? "no result";
     return `  ${branch} ${theme.fg("error", `! ${first}`)}`;
   }
-  const head = [`  ${branch} ${theme.fg(parts.colour, `● ${parts.label}`)}`];
-  if (parts.id !== undefined) head.push(theme.fg("muted", parts.id));
-  for (const item of parts.meta) head.push(theme.fg("muted", item));
+  // Neutral labels sit on the tool background too, where `muted` loses contrast.
+  const labelColour = parts.colour === "muted" ? "text" : parts.colour;
+  const head = [`  ${branch} ${theme.bold(theme.fg(labelColour, `● ${parts.label}`))}`];
+  if (parts.id !== undefined) head.push(theme.fg("text", parts.id));
+  for (const item of parts.meta) head.push(theme.fg("text", item));
   const lines = [head.join("  ")];
   if (body.length > 0) {
-    for (const line of body.split("\n")) lines.push(`      ${theme.fg("dim", line)}`);
+    for (const line of body.split("\n")) lines.push(`      ${theme.fg("text", line)}`);
   }
   return lines.join("\n");
 }

@@ -53,7 +53,7 @@ export function cardComponent(spec: CardSpec, theme: Theme): Component {
       const total = Math.max(MIN_CARD_WIDTH, Math.min(width, MAX_CARD_WIDTH));
       const room = total - 4;
       const frame = (text: string): string => theme.fg("borderAccent", text);
-      const lines: string[] = [topEdge(spec.title, total, frame)];
+      const lines: string[] = [topEdge(spec.title, total, frame, theme)];
       lines.push(row(statusLine(spec.status, theme), room, frame));
       const body = spec.body ?? [];
       const hints = spec.hints ?? [];
@@ -61,7 +61,7 @@ export function cardComponent(spec: CardSpec, theme: Theme): Component {
       for (const line of body) lines.push(row(line, room, frame));
       if (hints.length > 0) {
         lines.push(row("", room, frame));
-        for (const hint of hints) lines.push(row(theme.fg("dim", hint), room, frame));
+        for (const hint of hints) lines.push(row(theme.fg("text", hint), room, frame));
       }
       lines.push(frame(`╰${"─".repeat(total - 2)}╯`));
       return lines;
@@ -69,8 +69,13 @@ export function cardComponent(spec: CardSpec, theme: Theme): Component {
   };
 }
 
-/** The top edge: the subject on the left, the brand on the right, dashes between. */
-function topEdge(title: string, total: number, frame: (text: string) => string): string {
+/** The top edge: the subject in `text`, the brand and dashes in the frame's colour. */
+function topEdge(
+  title: string,
+  total: number,
+  frame: (text: string) => string,
+  theme: Theme,
+): string {
   const lead = "╭─ ";
   const brand = `▣ pretty-task`;
   const tail = " ─╮";
@@ -80,13 +85,20 @@ function topEdge(title: string, total: number, frame: (text: string) => string):
     const room = Math.max(1, total - fixed - 2);
     const fitted = truncateToWidth(title, room, "…", false);
     const dashes = total - fixed - visibleWidth(fitted) - 2;
-    return frame(`${lead}${fitted}`) + frame("─".repeat(Math.max(0, dashes))) + frame(tail);
+    return (
+      frame(lead) +
+      theme.bold(theme.fg("text", fitted)) +
+      frame("─".repeat(Math.max(0, dashes))) +
+      frame(tail)
+    );
   }
   const room = total - fixed - visibleWidth(brand) - 2;
   const fitted = truncateToWidth(title, room, "…", false);
   const dashes = room - visibleWidth(fitted);
   return (
-    frame(`${lead}${fitted} `) +
+    frame(lead) +
+    theme.bold(theme.fg("text", fitted)) +
+    frame(" ") +
     frame("─".repeat(Math.max(0, dashes))) +
     frame(` ${brand}`) +
     frame(tail)
@@ -102,9 +114,9 @@ function row(line: string, room: number, frame: (text: string) => string): strin
 
 /** The opening row: the ending in its colour, the record, then its facts. */
 function statusLine(status: CardStatus, theme: Theme): string {
-  let line = theme.fg(status.colour, status.label);
-  if (status.id !== undefined) line += `  ${theme.fg("muted", status.id)}`;
+  let line = theme.bold(theme.fg(status.colour, status.label));
+  if (status.id !== undefined) line += `  ${theme.fg("text", status.id)}`;
   const meta = status.meta ?? [];
-  if (meta.length > 0) line += ` ${theme.fg("muted", `· ${meta.join(" · ")}`)}`;
+  if (meta.length > 0) line += ` ${theme.fg("text", `· ${meta.join(" · ")}`)}`;
   return line;
 }

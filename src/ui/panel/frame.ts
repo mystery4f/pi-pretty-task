@@ -36,7 +36,7 @@ export function frame(
     return fit + " ".repeat(Math.max(0, room - visibleWidth(fit)));
   };
   const band = (text: string): string =>
-    theme.bg("selectedBg", theme.fg("accent", padded(text, inner)));
+    theme.bg("selectedBg", theme.fg("text", padded(text, inner)));
   const row = (content = ""): string => `${edge("│")}${padded(content, inner)}${edge("│")}`;
 
   const lines = [
@@ -46,7 +46,7 @@ export function frame(
     row(),
   ];
   for (const line of body) lines.push(row(line));
-  lines.push(row(), row(theme.fg("dim", ` ${footer}`)));
+  lines.push(row(), row(theme.fg("muted", ` ${footer}`)));
   lines.push(edge(`╰${"─".repeat(inner)}╯`));
   return lines;
 }

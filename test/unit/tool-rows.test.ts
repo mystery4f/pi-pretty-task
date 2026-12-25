@@ -5,6 +5,7 @@
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
+import type { Theme } from "@earendil-works/pi-coding-agent";
 import { describe, expect, it } from "vitest";
 import {
   describeCall,
@@ -158,5 +159,26 @@ describe("the pretty_task result row", () => {
     ).split("\n");
     expect(row).toHaveLength(1 + RESULT_PREVIEW_LINES + 1);
     expect(row.at(-1)).toBe("      … 4 more lines");
+  });
+
+  it("draws command and result text in `text` on the tool background, not `muted`", () => {
+    const painted: Array<{ colour: string; text: string }> = [];
+    const record = (colour: string, text: string): string => {
+      painted.push({ colour, text });
+      return text;
+    };
+    const theme = { fg: record, bold: (text: string) => text } as unknown as Theme;
+    describeCall("pretty_task_bg_run", { command: "npm run build", name: "build" }, theme);
+    describeResult(
+      "pretty_task_bg_run",
+      {
+        content: [{ type: "text", text: "Started bg-1." }],
+        details: { id: "bg-1", status: "running" },
+      },
+      theme,
+    );
+
+    expect(painted.find((stroke) => stroke.text === "$ npm run build")?.colour).toBe("text");
+    expect(painted.some((stroke) => stroke.colour === "muted")).toBe(false);
   });
 });

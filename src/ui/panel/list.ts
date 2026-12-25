@@ -55,7 +55,7 @@ export function renderList(panel: PanelView, width: number): string[] {
 
   if (panel.rows.length === 0) {
     const windowSpec = listWindowFor(panel);
-    body.push("", theme.fg("dim", emptyPageMessage(panel)));
+    body.push("", theme.fg("muted", emptyPageMessage(panel)));
     while (body.length < windowSpec.bodyRoom) body.push("");
     return listFrame(panel, body, width);
   }
@@ -85,7 +85,10 @@ export function renderList(panel: PanelView, width: number): string[] {
     const first = panel.listTop + 1;
     const last = Math.min(panel.rows.length, panel.listTop + shown);
     body.push(
-      theme.fg("dim", `  Showing ${String(first)}-${String(last)} of ${String(panel.rows.length)}`),
+      theme.fg(
+        "muted",
+        `  Showing ${String(first)}-${String(last)} of ${String(panel.rows.length)}`,
+      ),
     );
   }
   if (panel.notice !== undefined) body.push(theme.fg("warning", `  ${panel.notice}`));
@@ -102,10 +105,10 @@ export function renderList(panel: PanelView, width: number): string[] {
  */
 export function listHeader(panel: PanelView, width: number): string[] {
   const theme = panel.theme;
-  const heading = theme.fg("borderMuted", "──") + theme.fg("text", " Background Tasks ");
+  const heading = theme.fg("border", "──") + theme.fg("text", " Background Tasks ");
   const rule = Math.max(0, width - visibleWidth("── Background Tasks "));
   const lines = [
-    heading + theme.fg("borderMuted", "─".repeat(rule)),
+    heading + theme.fg("border", "─".repeat(rule)),
     ` ${countsLine(panel)} `,
     ` ${tabBand(panel)} `,
   ];
@@ -131,13 +134,10 @@ export function tabBand(panel: PanelView): string {
     const title = `${String(index + 1)} ${TAB_TITLE[tab]}`;
     const badge = theme.fg(live > 0 ? "accent" : "muted", String(live));
     return tab === panel.tab
-      ? theme.bg(
-          "selectedBg",
-          `${theme.fg("text", ` ${title} `)}${theme.fg("accent", `${badge} `)}`,
-        )
+      ? theme.bg("selectedBg", theme.fg("text", ` ${title} ${String(live)} `))
       : `${theme.fg("muted", ` ${title} `)}${badge} `;
   });
-  const divider = theme.fg("borderMuted", "│");
+  const divider = theme.fg("border", "│");
   return `${pages.join(divider)}${theme.fg("muted", `· filter: ${panel.filter}`)}`;
 }
 
@@ -220,11 +220,11 @@ export function listFrame(panel: PanelView, body: string[], width: number): stri
   // A command still in front is not a task, so it has no row; this line is where
   // the panel says it exists and which key moves it (ADR-0020).
   const inFront = inFrontHint(panel);
-  if (inFront !== undefined) lines.push(row(theme.fg("dim", ` ${inFront}`)));
+  if (inFront !== undefined) lines.push(row(theme.fg("muted", ` ${inFront}`)));
   // The keys are chosen while still plain text: cutting a coloured string can slice
   // an escape in half and leave the border one column off.
   const footer = listFooter(panel, inner - 1);
-  lines.push(row(), row(theme.fg("dim", ` ${footer}`)));
+  lines.push(row(), row(theme.fg("muted", ` ${footer}`)));
   lines.push(edge(`╰${"─".repeat(inner)}╯`));
   return lines;
 }
@@ -246,18 +246,20 @@ export function listRow(
   const match = panel.matchScores.get(row);
   const lit = (field: MatchField): readonly number[] =>
     match?.field === field ? match.positions : [];
+  // On the `selectedBg` wash, `muted` drops below 4:1 in the light theme; `text` keeps it legible.
+  const secondary: ThemeColor = selected ? "text" : "muted";
   const pointer = selected ? theme.fg("accent", "›") : " ";
   const dot = theme.fg(dotColour(task), "●");
-  const id = highlight(panel, pad(task.id, ID_COLUMN_WIDTH), "dim", lit("id"));
+  const id = highlight(panel, pad(task.id, ID_COLUMN_WIDTH), secondary, lit("id"));
   // A row `o` brought in says whose it is: the store names a session by a UUID, so
   // the row carries its first six characters and the detail the whole id.
   const tag =
-    row.sessionId === undefined ? "" : theme.fg("muted", ` @${row.sessionId.slice(0, 6)}`);
+    row.sessionId === undefined ? "" : theme.fg(secondary, ` @${row.sessionId.slice(0, 6)}`);
   const tagPlain = row.sessionId === undefined ? "" : ` @${row.sessionId.slice(0, 6)}`;
-  const separator = theme.fg("dim", "·");
+  const separator = theme.fg(secondary, "·");
   // Both kinds share one table, so the row has to say which it is: a loop runs
   // nothing and a process wakes nobody, and their numbers mean different things.
-  const kind = highlight(panel, kindWord(task.kind), "muted", lit("kind"));
+  const kind = highlight(panel, kindWord(task.kind), secondary, lit("kind"));
   const status = highlight(panel, pad(task.status, 11), STATUS_COLOUR[task.status], lit("status"));
   const exitPlain = exitText(task);
   // A raised signal or a closed gate rides beside the status word: the row is live,
@@ -268,19 +270,20 @@ export function listRow(
   // A hit in a word the row does not print still finds the row; the row names
   // the word instead of leaving the reader to guess why it is here.
   const notePlain = match?.hidden === true ? ` via ${match.field}` : "";
-  const note = notePlain === "" ? "" : theme.fg("muted", notePlain);
+  const note = notePlain === "" ? "" : theme.fg(secondary, notePlain);
 
   // The name column is as wide as the longest name, not as wide as the terminal:
   // a fixed split leaves a canyon between the name and the id on a wide screen.
   // A chain spends the column on its steps instead of a name of its own (ADR-0012).
-  const chain = task.kind === "chain" ? chainCells(panel, row, nameRoom) : undefined;
+  const chain = task.kind === "chain" ? chainCells(panel, row, nameRoom, selected) : undefined;
   const namePlain = pad(chain?.plain ?? task.name, nameRoom);
+  const nameTone = nameColour(task) === "muted" ? secondary : nameColour(task);
   const name =
     chain === undefined
-      ? highlight(panel, namePlain, nameColour(task), lit("name"))
+      ? highlight(panel, namePlain, nameTone, lit("name"))
       : `${chain.themed}${" ".repeat(Math.max(0, nameRoom - visibleWidth(chain.plain)))}`;
   const growth = panel.growthText(row);
-  const exit = exitPlain === "" ? "" : theme.fg("dim", ` ${exitPlain}`);
+  const exit = exitPlain === "" ? "" : theme.fg(secondary, ` ${exitPlain}`);
   const headPlain = ` ${pointer} ${dot} ${name} ${id}${tag} ${separator} ${kind} ${status}${exit}${badgeThemed}${note} `;
   // The numbers get the room the head leaves, minus one space of gap, so they can
   // shed their least important parts instead of pushing the row past the border.
@@ -288,7 +291,7 @@ export function listRow(
   // characters a reader sees should cost a number its place.
   const headCells = ` ${selected ? "›" : " "} ● ${namePlain} ${pad(task.id, ID_COLUMN_WIDTH)}${tagPlain} · ${kindWord(task.kind)} ${pad(task.status, 11)}${exitPlain === "" ? "" : ` ${exitPlain}`}${badgePlain}${notePlain} `;
   const right = theme.fg(
-    "dim",
+    secondary,
     rightText(
       row,
       panel.now(),
@@ -352,6 +355,7 @@ export function chainCells(
   panel: PanelView,
   row: PanelTaskView,
   room = Number.POSITIVE_INFINITY,
+  selected = false,
 ): {
   plain: string;
   themed: string;
@@ -384,20 +388,26 @@ export function chainCells(
     const trail = markers && to < cells.length ? " …" : "";
     const plain = `${lead}${kept.map((cell) => cell.name).join(" → ")}${trail}`;
     const themed =
-      panel.theme.fg("dim", lead) +
+      panel.theme.fg(selected ? "text" : "muted", lead) +
       kept
         .map((cell, offset) => {
           const index = from + offset;
-          const arrow = offset === 0 ? "" : panel.theme.fg("dim", " → ");
+          const arrow = offset === 0 ? "" : panel.theme.fg(selected ? "text" : "muted", " → ");
           const lit = match?.field === "step" && match.stepIndex === index ? match.positions : [];
+          const stepTone = stepColour(cell.status);
           const name =
             index === task.cursor
               ? panel.theme.bold(highlight(panel, cell.name, "accent", lit))
-              : highlight(panel, cell.name, stepColour(cell.status), lit);
+              : highlight(
+                  panel,
+                  cell.name,
+                  selected && stepTone === "muted" ? "text" : stepTone,
+                  lit,
+                );
           return `${arrow}${name}`;
         })
         .join("") +
-      panel.theme.fg("dim", trail);
+      panel.theme.fg(selected ? "text" : "muted", trail);
     return { plain, themed };
   };
   let from = 0;

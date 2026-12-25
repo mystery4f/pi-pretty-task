@@ -91,12 +91,12 @@ export function renderLoopDetail(panel: PanelView, row: PanelTaskView, width: nu
   const rows = Math.max(1, listRows - 2);
   const newestFirst = [...task.iterations].toReversed();
   if (newestFirst.length === 0) {
-    body.push(theme.fg("dim", "  no iteration recorded yet"));
+    body.push(theme.fg("muted", "  no iteration recorded yet"));
   } else {
     const selected = panel.currentIteration(task);
     const top = Math.min(Math.max(0, panel.iterationTop), Math.max(0, newestFirst.length - rows));
     const visible = newestFirst.slice(top, top + rows);
-    if (top > 0) body.push(theme.fg("dim", `  … ${String(top)} newer above`));
+    if (top > 0) body.push(theme.fg("muted", `  … ${String(top)} newer above`));
     for (const iteration of visible) {
       const marker = iteration.fire === selected?.fire ? theme.fg("accent", "›") : " ";
       // The row's mark depends on the fires before it, so the whole record is
@@ -105,7 +105,7 @@ export function renderLoopDetail(panel: PanelView, row: PanelTaskView, width: nu
       body.push(`${marker} ${truncateToWidth(text, Math.max(1, width - 4), "…", false)}`);
     }
     const below = newestFirst.length - top - visible.length;
-    if (below > 0) body.push(theme.fg("dim", `  … ${String(below)} older below`));
+    if (below > 0) body.push(theme.fg("muted", `  … ${String(below)} older below`));
   }
 
   if (panel.notice !== undefined) body.push(theme.fg("warning", `  ${panel.notice}`));

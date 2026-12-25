@@ -440,11 +440,11 @@ export function formatSettingValue(
   return typeof value === "string" ? value : String(value);
 }
 
-/** The reference panel's pill: the open tab is bright and inverted, the rest accent on the selection bar. */
+/** The active tab is bright and inverted; inactive tabs are plain text on the page. */
 function tabPill(theme: Theme, label: string, active: boolean): string {
   return active
     ? theme.fg("accent", theme.inverse(theme.bold(` ${label} `)))
-    : theme.bg("selectedBg", theme.fg("accent", ` ${label} `));
+    : theme.fg("muted", ` ${label} `);
 }
 
 /** Draw the tab bar, expanding around the active tab so narrow terminals keep it visible. */
@@ -499,8 +499,8 @@ function renderSettingsTabs(
     preferRight = !preferRight;
   }
   const cells = tabs.slice(start, end).map((tab) => tabPill(theme, tab.label, tab.id === active));
-  if (start > 0) cells.unshift(theme.fg("dim", "‹"));
-  if (end < tabs.length) cells.push(theme.fg("dim", "›"));
+  if (start > 0) cells.unshift(theme.fg("muted", "‹"));
+  if (end < tabs.length) cells.push(theme.fg("muted", "›"));
   return pad(cells.join(" "), width);
 }
 
@@ -576,7 +576,7 @@ function renderSettingDetail(panel: PanelView, key: SettingKey, width: number): 
   );
   const lines = [`    ${theme.fg("muted", summary)}`];
   const origin = `from ${settings.sources[key]}${envName === undefined ? "" : ` (${envName})`} · ${applyLine}`;
-  lines.push(`    ${theme.fg("dim", origin)}`);
+  lines.push(`    ${theme.fg("muted", origin)}`);
   const shadowedBy = shadowingEnvVar(key, settings);
   if (shadowedBy !== undefined) {
     lines.push(
@@ -584,7 +584,7 @@ function renderSettingDetail(panel: PanelView, key: SettingKey, width: number): 
     );
   }
   lines.push(
-    `    ${theme.fg("dim", `env=${formatLayerEntry(key, settings.layers.env)} · project=${formatLayerEntry(key, settings.layers.project)} · agent=${formatLayerEntry(key, settings.layers.agent)} · default=${formatLayerEntry(key, settings.layers.default)}`)}`,
+    `    ${theme.fg("muted", `env=${formatLayerEntry(key, settings.layers.env)} · project=${formatLayerEntry(key, settings.layers.project)} · agent=${formatLayerEntry(key, settings.layers.agent)} · default=${formatLayerEntry(key, settings.layers.default)}`)}`,
   );
   // The block keeps one height whatever the selected key says: a warning, a
   // longer summary or a missing shadow line must not resize the panel under the

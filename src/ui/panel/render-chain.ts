@@ -52,14 +52,14 @@ export function renderChainDetail(panel: PanelView, row: PanelTaskView, width: n
   const body = fitFields(panel, groups, budget.fields);
   body.push("", theme.fg("muted", ` Steps, in run order (${String(task.steps.length)}):`));
   if (task.steps.length === 0) {
-    body.push(theme.fg("dim", "  no step queued yet"));
+    body.push(theme.fg("muted", "  no step queued yet"));
   }
   // Two lines say how much is hidden, one above and one below, so they are taken
   // from the window rather than pushing the frame past the pane.
   const rows = Math.max(1, task.steps.length > stepRows ? stepRows - 2 : stepRows);
   const top = Math.max(0, Math.min(task.cursor - rows + 1, task.steps.length - rows));
   const room = Math.max(20, width - 4);
-  if (top > 0) body.push(theme.fg("dim", `  … ${String(top)} earlier above`));
+  if (top > 0) body.push(theme.fg("muted", `  … ${String(top)} earlier above`));
   task.steps.slice(top, top + rows).forEach((id, offset) => {
     const index = top + offset;
     const step = stepRecord(panel, id);
@@ -81,11 +81,11 @@ export function renderChainDetail(panel: PanelView, row: PanelTaskView, width: n
     // chain and the step it is on; the numbers trail and go first when cut.
     const facts = [code, duration].filter((cell) => cell.length > 0).join(" · ");
     const line = `${marker} ${mark} ${pad(status, 9)} ${name}${facts.length > 0 ? ` · ${facts}` : ""}`;
-    body.push(`${truncateToWidth(line.trimEnd(), room, "…", false)}  ${theme.fg("dim", id)}`);
+    body.push(`${truncateToWidth(line.trimEnd(), room, "…", false)}  ${theme.fg("muted", id)}`);
   });
   const below = Math.max(0, task.steps.length - top - rows);
   if (below > 0)
-    body.push(theme.fg("dim", `  … ${String(below)} more step${below === 1 ? "" : "s"}`));
+    body.push(theme.fg("muted", `  … ${String(below)} more step${below === 1 ? "" : "s"}`));
 
   if (panel.notice !== undefined) body.push(theme.fg("warning", `  ${panel.notice}`));
   return panel.frame(

@@ -151,8 +151,8 @@ export const renderTaskFinished: MessageRenderer<FinishedTaskDetails> = (
   // The reason wears the ending's colour: a kill reads as a warning, a failure as an error.
   if (details.reason !== undefined) meta.push(details.reason);
   const tail = tailLines(details.outputTail);
-  const body = tail.map((line) => theme.fg("dim", line));
-  if (details.outputTruncated === true) body.push(theme.fg("dim", "… older output left out"));
+  const body = tail.map((line) => theme.fg("text", line));
+  if (details.outputTruncated === true) body.push(theme.fg("text", "… older output left out"));
   return cardComponent(
     {
       title: details.name,
@@ -206,7 +206,7 @@ export function detachedCardRenderer(release: ShortcutKey): EntryRenderer<Detach
         },
         // The same clause the tool result carried, so the two surfaces name one trigger,
         // and the key in it is the one this load bound (ADR-0037).
-        body: [theme.fg("muted", detachReason(details, release))],
+        body: [theme.fg("text", detachReason(details, release))],
         hints: [
           `follow: pretty_task_bg_logs id=${details.id}`,
           `stop: pretty_task_bg_kill id=${details.id}`,
@@ -317,9 +317,9 @@ export const renderLoopSignal: MessageRenderer<LoopSignalDetails> = (message, _o
     meta.push(`exit ${String(details.exitCode)}`);
   }
   const head = tailLines(details.outputHead);
-  const body = head.map((line) => theme.fg("dim", line));
+  const body = head.map((line) => theme.fg("text", line));
   if (details.outputLines !== undefined && details.outputLines > head.length) {
-    body.push(theme.fg("dim", `… ${String(details.outputLines - head.length)} more lines`));
+    body.push(theme.fg("text", `… ${String(details.outputLines - head.length)} more lines`));
   }
   return cardComponent(
     {

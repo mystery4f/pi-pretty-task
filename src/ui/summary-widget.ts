@@ -121,12 +121,12 @@ function detailRow(
   const headCells = `● ${namePlain} ${task.id} · ${kindWord(task.kind)} ${task.status}${exitPlain === "" ? "" : ` ${exitPlain}`}${badgePlain}`;
   const head =
     `${theme.fg(dotColour(task), "●")} ${theme.fg(nameColour(task), namePlain)} ` +
-    `${theme.fg("dim", task.id)} ${theme.fg("dim", "·")} ${theme.fg("muted", kindWord(task.kind))} ` +
+    `${theme.fg("muted", task.id)} ${theme.fg("muted", "·")} ${theme.fg("muted", kindWord(task.kind))} ` +
     `${theme.fg(STATUS_COLOUR[task.status], task.status)}` +
-    (exitPlain === "" ? "" : theme.fg("dim", ` ${exitPlain}`)) +
+    (exitPlain === "" ? "" : theme.fg("muted", ` ${exitPlain}`)) +
     badges.map((word) => theme.fg("warning", ` ${word}`)).join("");
   const room = width - visibleWidth(headCells) - 1;
-  const right = room < 1 ? "" : theme.fg("dim", rightText(view, now, room));
+  const right = room < 1 ? "" : theme.fg("muted", rightText(view, now, room));
   const gap = Math.max(1, width - visibleWidth(headCells) - visibleWidth(right));
   return truncateToWidth(`${head}${" ".repeat(gap)}${right}`, width, "…", false);
 }
@@ -147,7 +147,7 @@ export function formatSummaryDetail(
   if (rest > 0) {
     lines.push(
       theme.fg(
-        "dim",
+        "muted",
         truncateToWidth(`… ${String(rest)} more · /tasks shows all`, width, "…", false),
       ),
     );
@@ -167,7 +167,7 @@ export class SummaryWidget implements Component {
   }
 
   private bodyLines(contentWidth: number): string[] {
-    const folded = this.options.theme.fg("dim", this.options.folded);
+    const folded = this.options.theme.fg("muted", this.options.folded);
     if (!this.options.isExpanded()) return [folded];
     return [
       folded,

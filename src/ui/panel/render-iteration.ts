@@ -74,7 +74,7 @@ export function renderIterationDetail(panel: PanelView, width: number): string[]
     theme.fg("muted", callsHeading(iteration, panel.callTop, Math.max(1, drawn.length))),
   );
   if (iteration.calls.length === 0) {
-    body.push(theme.fg("dim", "  no tool call in this turn"));
+    body.push(theme.fg("muted", "  no tool call in this turn"));
   }
   body.push(...drawn);
   const leftOut = iteration.calls.length - top - shown;
