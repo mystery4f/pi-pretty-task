@@ -8,6 +8,7 @@
 import { waitingHint } from "../../tasks/process/waiting.js";
 import { LIST_VISIBLE_ROWS } from "./model.js";
 import type { PanelView } from "./view.js";
+import { wakeSourceAreaRows } from "./wake-sources.js";
 
 export interface ListWindow {
   /** Rows of task rows that fit, not counting the paging line. */
@@ -35,10 +36,11 @@ export function listWindowFor(panel: PanelView): ListWindow {
   const inFront = inFrontHint(panel) === undefined ? 0 : 1;
   const notice = panel.notice === undefined ? 0 : 1;
   const bodyRoom = Math.max(1, panel.renderHeight - header - 4 - inFront);
-  const rowCap = Math.min(LIST_VISIBLE_ROWS, Math.max(1, bodyRoom - notice));
+  const area = wakeSourceAreaRows(panel);
+  const rowCap = Math.min(LIST_VISIBLE_ROWS, Math.max(1, bodyRoom - notice - area));
   if (panel.rows.length <= rowCap) {
     return { rows: Math.max(1, panel.rows.length), paged: false, bodyRoom };
   }
-  const rows = Math.max(1, Math.min(LIST_VISIBLE_ROWS, bodyRoom - notice - 1));
+  const rows = Math.max(1, Math.min(LIST_VISIBLE_ROWS, bodyRoom - notice - area - 1));
   return { rows, paged: true, bodyRoom };
 }

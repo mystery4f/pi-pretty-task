@@ -62,6 +62,36 @@ function loopNumbers(row: PanelTaskView, now: number, room: number): string {
   return candidates.find((candidate) => visibleWidth(candidate) <= room) ?? "";
 }
 
+function eventLoopNumbers(row: PanelTaskView, now: number, room: number): string {
+  const task = row.task;
+  if (task.kind !== "event-loop") return "";
+  const source = `source ${task.trigger.source}`;
+  const listening = task.listening ? "listening" : "not listening";
+  const elapsed = formatDuration(row.elapsedMs);
+  const age = ` · ${formatAge(Math.max(0, now - task.updatedAt))} ago`;
+  const streak = failureStreak(task);
+  const failed = streak === 0 ? "" : ` · ${String(streak)} failed`;
+  const retry = openRetry(task);
+  const retrying = retry === undefined ? "" : ` · ${retryText(retry)}`;
+  const head = `${source} · ${listening}`;
+  // The source and the listen flag are the row's reason to exist; counters and
+  // timestamps shed first, and a row too narrow for both words drops the numbers.
+  const fires =
+    task.maxFires === undefined
+      ? String(task.fires)
+      : `${String(task.fires)} / ${String(task.maxFires)}`;
+  const candidates = [
+    `${head} · ${elapsed} · ${fires} fires${failed}${retrying}${age}`,
+    `${head} · ${elapsed}${failed}${retrying}`,
+    `${head}${failed}${retrying}`,
+    head,
+    `${listening} · ${source}`,
+    source,
+    listening,
+  ];
+  return candidates.find((candidate) => visibleWidth(candidate) <= room) ?? "";
+}
+
 export const promptLoopPage: TaskKindPage = {
   kind: "prompt-loop",
   tab: "loops",
@@ -120,7 +150,7 @@ export const eventLoopPage: TaskKindPage = {
   exit: () => "",
   badges: (task) =>
     task.kind === "event-loop" && (task.consecutiveRefusals ?? 0) > 0 ? ["⏸ guard"] : [],
-  numbers: () => "",
+  numbers: eventLoopNumbers,
   namePrinted: () => true,
   searchWords: (task) =>
     task.kind === "event-loop" ? [{ field: "prompt", text: task.prompt }] : [],

@@ -15,6 +15,7 @@ import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import type {
   ChainTask,
   CmdLoopTask,
+  EventLoopTask,
   FireRecord,
   ProcessTask,
   PromptLoopTask,
@@ -37,6 +38,7 @@ import {
   type PanelStopResult,
   type PanelTab,
   type PanelTaskView,
+  type PanelWakeSource,
   REFRESH_MS,
   rememberPanelTab,
   TasksPanel,
@@ -142,6 +144,29 @@ function cmdLoopView(
  * One chain: a queue of step ids and a cursor (ADR-0013). The steps themselves are
  * ordinary process records, listed separately so a test can resolve them by id.
  */
+function eventLoopView(
+  id: string,
+  overrides: Partial<EventLoopTask> = {},
+  elapsedMs = 12_000,
+): PanelTaskView {
+  const created = overrides.createdAt ?? 1_000;
+  const task: EventLoopTask = {
+    id,
+    kind: "event-loop",
+    name: `loop ${id}`,
+    status: "running",
+    createdAt: created,
+    updatedAt: created,
+    prompt: "react to the wake event",
+    trigger: { source: "presence" },
+    listening: true,
+    fires: 0,
+    iterations: [],
+    ...overrides,
+  };
+  return { task, elapsedMs, outputBytes: 0 };
+}
+
 function chainView(
   id: string,
   overrides: Partial<ChainTask> = {},
@@ -217,6 +242,7 @@ class FakeSource implements PanelSource {
   /** Roots of the other sessions in the same checkout, tagged with their session. */
   otherRows: PanelTaskView[] = [];
   readonly tails = new Map<string, OutputTail | Error>();
+  wakeSourceRows: PanelWakeSource[] = [];
   readonly stopped: string[] = [];
   readonly tailed: string[] = [];
   /** The session each tail was asked for; undefined means this panel's own. */
@@ -230,6 +256,10 @@ class FakeSource implements PanelSource {
 
   async others(): Promise<readonly PanelTaskView[]> {
     return this.otherRows;
+  }
+
+  async wakeSources(): Promise<readonly PanelWakeSource[]> {
+    return this.wakeSourceRows;
   }
 
   /** Prompt files by loop id, as the loop's own store hands them over. */
@@ -3706,6 +3736,87 @@ describe("the keys the footers print", () => {
       );
       opened.panel.dispose();
     }
+  });
+});
+
+describe("wake sources and event loops", () => {
+  it("lists every source state, listeners, event time and error without lock fields", async () => {
+    const source = new FakeSource();
+    source.wakeSourceRows = [
+      {
+        id: "presence",
+        layer: "user",
+        state: "found",
+        describe: "tab presence",
+        listeners: [source.sessionId, "other1234-session"],
+        lastEventAt: CLOCK - 120_000,
+        lastError: "provider timed out",
+      },
+      {
+        id: "browser-tabs",
+        layer: "project",
+        state: "pending",
+        reason: "untrusted source",
+        listeners: [],
+      },
+      {
+        id: "legacy",
+        layer: "user",
+        state: "skipped",
+        reason: "imports a dependency",
+        listeners: [],
+      },
+      {
+        id: "broken",
+        layer: "project",
+        state: "failed",
+        reason: "start() is not a function",
+        listeners: [],
+      },
+    ];
+    const opened = openPanel(source, () => CLOCK);
+    await opened.panel.settle();
+
+    const frame = opened.render(200).join("\n");
+    expect(frame).toContain("Wake sources · 4");
+    expect(frame).toContain("presence [user] found · listening");
+    expect(frame).toContain("listeners this session, @other1");
+    expect(frame).toContain("event 2m ago · error provider timed out");
+    expect(frame).toContain("browser-tabs [project] pending confirmation · idle");
+    expect(frame).toContain("legacy [user] skipped: imports a dependency · idle");
+    expect(frame).toContain("broken [project] load failed: start() is not a function · idle");
+    expect(frame).not.toMatch(/heartbeat|lock/i);
+    opened.panel.dispose();
+  });
+
+  it("shows an event loop row with its source and listening state", async () => {
+    const source = new FakeSource();
+    source.rows = [eventLoopView("evt1", { lastFireAt: CLOCK - 60_000 })];
+    const opened = await openOn("loops", source, () => CLOCK);
+
+    const frame = opened.render(200).join("\n");
+    expect(frame).toContain("loop evt1");
+    expect(frame).toContain("source presence");
+    expect(frame).toContain("listening");
+    opened.panel.dispose();
+  });
+
+  it("keeps event loops under the guard filter when they had refused fires", async () => {
+    const source = new FakeSource();
+    source.rows = [
+      eventLoopView("evt1", { consecutiveRefusals: 2 }),
+      loopView("plain"),
+      view("proc1"),
+    ];
+    const opened = await openOn("loops", source, () => CLOCK);
+    pressFilter(opened.panel, "guard");
+    await opened.panel.settle();
+
+    const frame = opened.drawn();
+    expect(frame).toContain("loop evt1");
+    expect(frame).not.toContain("loop plain");
+    expect(frame).not.toContain("task proc1");
+    opened.panel.dispose();
   });
 });
 

@@ -9,7 +9,7 @@
  */
 
 import { readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import type {
   ExtensionAPI,
   ExtensionCommandContext,
@@ -29,6 +29,7 @@ import {
 import { defaultShortcuts, type Shortcuts } from "../tasks/base/shortcut.js";
 import type { Task } from "../tasks/base/task.js";
 import type { ChainTasks, ChainTaskView } from "../tasks/chain/chain-tasks.js";
+import type { EventRuntime } from "../tasks/loop/event-runtime.js";
 import type { LoopTasks, LoopTaskView } from "../tasks/loop/loop-tasks.js";
 import { readPromptPreview } from "../tasks/loop/prompt-file.js";
 import type { ProcessTasks, ProcessTaskView } from "../tasks/process/process-tasks.js";
@@ -39,6 +40,7 @@ import {
   DETAIL_TAIL_LINES,
   type PanelSource,
   type PanelTaskView,
+  type PanelWakeSource,
   TasksPanel,
 } from "./panel/tasks-panel.js";
 import { readScopeTasks } from "./scope-tasks.js";
@@ -145,6 +147,7 @@ export function panelSourceFor(
   waiting?: () => WaitingCounts,
   settingsBindings?: PanelSettingsBindings,
   shortcuts: Shortcuts = defaultShortcuts(process.platform),
+  eventRuntime?: EventRuntime,
 ): PanelSource {
   // One projection builds every row; these three only say which field of their own
   // a view adds to it, so a new row field cannot reach one kind and miss another.
@@ -164,6 +167,72 @@ export function panelSourceFor(
     // a foreground run belongs to the session's runner, a blocked call to the store,
     // and only the release policy sees all of them (ADR-0020, ADR-0025, ticket #71).
     ...(waiting === undefined ? {} : { waiting }),
+    ...(eventRuntime === undefined
+      ? {}
+      : {
+          async wakeSources(): Promise<readonly PanelWakeSource[]> {
+            const state = await eventRuntime.wakeSources(scope);
+            const stats = new Map<
+              string,
+              { lastEventAt?: number; lastError?: string; errorAt: number }
+            >();
+            for (const view of await loops.list(scope)) {
+              const task = view.task;
+              if (task.kind !== "event-loop") continue;
+              const sourceId = task.trigger.source;
+              const entry = stats.get(sourceId) ?? { errorAt: 0 };
+              if (
+                task.lastEventAt !== undefined &&
+                (entry.lastEventAt === undefined || task.lastEventAt > entry.lastEventAt)
+              ) {
+                entry.lastEventAt = task.lastEventAt;
+              }
+              const errorAt = task.lastFailureAt ?? 0;
+              if (task.lastError !== undefined && errorAt >= entry.errorAt) {
+                entry.lastError = task.lastError;
+                entry.errorAt = errorAt;
+              }
+              stats.set(sourceId, entry);
+            }
+            return state.sources.map((entry) => {
+              const id =
+                entry.id ?? (entry.file === undefined ? entry.layer : basename(entry.file));
+              const stateName =
+                entry.status === "loaded"
+                  ? "found"
+                  : entry.status === "pending"
+                    ? "pending"
+                    : entry.code === "read-failed" ||
+                        entry.code === "import-failed" ||
+                        entry.code === "factory-failed"
+                      ? "failed"
+                      : "skipped";
+              const listeners =
+                entry.id === undefined
+                  ? []
+                  : [
+                      ...new Set(
+                        state.listeners
+                          .filter((record) => record.sourceId === entry.id)
+                          .map((record) => record.sessionId),
+                      ),
+                    ];
+              const activity = entry.id === undefined ? undefined : stats.get(entry.id);
+              return {
+                id,
+                layer: entry.layer,
+                state: stateName,
+                ...(entry.describe === undefined ? {} : { describe: entry.describe }),
+                ...(entry.reason === undefined ? {} : { reason: entry.reason }),
+                listeners,
+                ...(activity?.lastEventAt === undefined
+                  ? {}
+                  : { lastEventAt: activity.lastEventAt }),
+                ...(activity?.lastError === undefined ? {} : { lastError: activity.lastError }),
+              };
+            });
+          },
+        }),
     ...(settingsBindings === undefined
       ? {}
       : {
@@ -279,6 +348,7 @@ export function registerTasksCommand(
   shortcuts: Shortcuts = defaultShortcuts(process.platform),
   summary: SummaryWidgetState = { expanded: false },
   now: () => number = Date.now,
+  eventRuntime?: EventRuntime,
 ): void {
   pi.registerCommand(TASKS_COMMAND, {
     description: "Open the task panel: background processes, loops and chains",
@@ -293,6 +363,7 @@ export function registerTasksCommand(
         shortcuts,
         summary,
         now,
+        eventRuntime,
       );
     },
   });
@@ -313,6 +384,7 @@ export function registerTasksCommand(
         shortcuts,
         summary,
         now,
+        eventRuntime,
       );
     },
   });
@@ -334,6 +406,7 @@ async function openPanel(
   shortcuts: Shortcuts = defaultShortcuts(process.platform),
   summary: SummaryWidgetState = { expanded: false },
   now: () => number = Date.now,
+  eventRuntime?: EventRuntime,
 ): Promise<void> {
   const ui = ctx.ui;
   if (ctx.mode !== "tui" || !ctx.hasUI) {
@@ -353,6 +426,7 @@ async function openPanel(
     waiting,
     settingsBindings,
     shortcuts,
+    eventRuntime,
   );
 
   const placementOf = (): Settings["panelPosition"] =>

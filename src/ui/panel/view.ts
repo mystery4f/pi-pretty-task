@@ -19,6 +19,7 @@ import type {
   PanelSource,
   PanelTab,
   PanelTaskView,
+  PanelWakeSource,
   SettingsTab,
 } from "./model.js";
 import type { RowMatch } from "./query.js";
@@ -93,6 +94,7 @@ export interface PanelView {
   readonly rows: readonly PanelTaskView[];
   readonly allRows: readonly PanelTaskView[];
   readonly otherRows: readonly PanelTaskView[];
+  readonly wakeSources: readonly PanelWakeSource[];
   readonly selectedId: string | undefined;
   readonly listTop: number;
   readonly searching: boolean;

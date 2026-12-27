@@ -200,6 +200,27 @@ export interface PanelSource {
    * result; a name the file already has is refused, never replaced.
    */
   updateTemplates?(scope: SettingScope, patch: TemplatePatch): Promise<TemplateCatalog>;
+  /**
+   * Wake sources in discovery order with live listeners; absent when this
+   * session has no event runtime or the read failed.
+   */
+  wakeSources?(): Promise<readonly PanelWakeSource[]>;
+}
+
+/** How a wake source ended up in this session's load. */
+export type PanelWakeSourceState = "found" | "pending" | "skipped" | "failed";
+
+/** One wake source as the panel lists it: discovery, listeners and last fire. */
+export interface PanelWakeSource {
+  readonly id: string;
+  readonly layer: "builtin" | "user" | "project";
+  readonly state: PanelWakeSourceState;
+  readonly describe?: string;
+  readonly reason?: string;
+  /** Session ids with a live presence record for this source, after pruning. */
+  readonly listeners: readonly string[];
+  readonly lastEventAt?: number;
+  readonly lastError?: string;
 }
 
 /**

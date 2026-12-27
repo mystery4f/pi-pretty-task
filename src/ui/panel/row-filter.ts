@@ -41,7 +41,10 @@ export function passesFilter(task: Task, filter: PanelFilter): boolean {
     case "guard":
       // A refused fire is not a failure and the loop is not idle: the gate is
       // closed (ADR-0033), which is what this filter is for.
-      return task.kind === "prompt-loop" && (task.consecutiveRefusals ?? 0) > 0;
+      return (
+        (task.kind === "prompt-loop" || task.kind === "event-loop") &&
+        (task.consecutiveRefusals ?? 0) > 0
+      );
     case "failed":
       return task.status === "failed";
     case "done":

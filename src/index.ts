@@ -547,6 +547,7 @@ export function createExtension(
     shortcuts,
     summaryState,
     now,
+    eventRuntime,
   );
   registerSourceCommands(pi, {
     events: eventRuntime,

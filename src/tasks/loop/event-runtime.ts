@@ -17,7 +17,10 @@ import {
   removeWakePresence,
   WakeDedupeRing,
   type WakeEvent,
+  type WakePresenceRecord,
   type WakeSourceEntry,
+  type WakeSourceEntryStatus,
+  type WakeSourceLayer,
   type WakeSourcesSnapshot,
   writeWakePresence,
 } from "../../sources/index.js";
@@ -52,6 +55,21 @@ export interface EventRuntimeOptions {
   readonly log?: (message: string) => void;
   /** Test seam replacing disk discovery; defaults to the real loader. */
   readonly loadSources?: typeof loadWakeSources;
+}
+
+export interface WakeSourceListing {
+  readonly id?: string;
+  readonly layer: WakeSourceLayer;
+  readonly file?: string;
+  readonly status: WakeSourceEntryStatus;
+  readonly describe?: string;
+  readonly code?: string;
+  readonly reason?: string;
+}
+
+export interface WakeSourcesState {
+  readonly sources: readonly WakeSourceListing[];
+  readonly listeners: readonly WakePresenceRecord[];
 }
 
 function sessionKey(scope: TaskScope): string {
@@ -146,6 +164,25 @@ export class EventRuntime {
       }
     }
     await readWakePresence(this.agentDir, { prune: true }).catch(() => []);
+  }
+
+  /** The panel's view of source discovery and live listeners, without handles. */
+  async wakeSources(scope: TaskScope): Promise<WakeSourcesState> {
+    const session = this.sessionFor(scope);
+    const snapshot = await this.ensureSnapshot(session);
+    const listeners = await readWakePresence(this.agentDir, { prune: true }).catch(() => []);
+    return {
+      sources: snapshot.entries.map((entry) => ({
+        ...(entry.id !== undefined ? { id: entry.id } : {}),
+        layer: entry.layer,
+        ...(entry.file !== undefined ? { file: entry.file } : {}),
+        status: entry.status,
+        ...(entry.describe !== undefined ? { describe: entry.describe } : {}),
+        ...(entry.code !== undefined ? { code: entry.code } : {}),
+        ...(entry.reason !== undefined ? { reason: entry.reason } : {}),
+      })),
+      listeners: listeners.map((record) => ({ ...record })),
+    };
   }
 
   /** Explicit listen: idempotent, ref-counted, starts the source watch on first listener. */

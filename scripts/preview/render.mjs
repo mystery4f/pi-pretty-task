@@ -208,6 +208,7 @@ export async function captureTour(tour) {
     renderIteration,
     renderChain,
     renderCommandLoop,
+    renderEventLoop,
     renderFailed,
     renderSearch,
     renderDetach,
@@ -476,6 +477,20 @@ export async function renderCommandLoop() {
       { name: "open the loop", key: ENTER },
     ],
     "cmd-loop",
+  );
+  return frames;
+}
+
+/** One event loop row with its wake source, listening state and source area. */
+export async function renderEventLoop() {
+  const frames = await drive(
+    [
+      { name: "loops", key: "2" },
+      { name: "older loop", key: DOWN },
+      { name: "older loop", key: DOWN },
+      { name: "older loop", key: DOWN },
+    ],
+    "event-loop",
   );
   return frames;
 }

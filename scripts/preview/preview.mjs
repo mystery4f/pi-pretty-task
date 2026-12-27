@@ -107,6 +107,11 @@ async function main() {
     { label: "tail", lines: linesOf("tail"), out: "preview-tail.png" },
     { label: "chain", lines: linesOf("chain"), out: "preview-chain.png" },
     { label: "cmd-loop", lines: linesOf("cmd-loop"), out: "preview-cmdloop.png" },
+    {
+      label: "event-loop",
+      lines: linesOf("event-loop"),
+      out: "preview-eventloop.png",
+    },
     { label: "failed", lines: linesOf("failed"), out: "preview-failed.png" },
     { label: "search", lines: linesOf("search"), out: "preview-search.png" },
     { label: "settings", lines: linesOf("settings"), out: "preview-settings.png" },

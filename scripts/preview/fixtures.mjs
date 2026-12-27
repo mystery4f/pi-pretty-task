@@ -277,6 +277,27 @@ const LOOPS = [
     ],
   },
   {
+    id: "le-2m4vq",
+    kind: "event-loop",
+    name: "browser-tabs",
+    status: "running",
+    createdAt: CLOCK - 1_500_000,
+    updatedAt: CLOCK - 1_000_000,
+    prompt: "Check the browser tab that raised an event and report what changed.",
+    trigger: { source: "presence" },
+    listening: true,
+    fires: 2,
+    lastEventAt: CLOCK - 120_000,
+    lastFireAt: CLOCK - 120_000,
+    iterations: [
+      iterationOf(1, [call(1, "read", "src/routes/cart.tsx", { durationMs: 40 })]),
+      iterationOf(2, [
+        call(1, "bash", "git diff --stat", { durationMs: 120 }),
+        call(2, "read", "src/routes/checkout.tsx", { durationMs: 50 }),
+      ]),
+    ],
+  },
+  {
     id: "ch-5d0ra",
     kind: "chain",
     name: "release",
@@ -384,4 +405,36 @@ export const source = {
   stop: async () => undefined,
   /** What pi is still waiting on: not a row, only the hint above the keys. */
   waiting: () => ({ foreground: inFront, blocked: 0, wait: 0 }),
+  wakeSources: async () => [
+    {
+      id: "presence",
+      layer: "user",
+      state: "found",
+      describe: "browser tab presence changes",
+      listeners: ["9b31d0c5", "a4c9e10f"],
+      lastEventAt: CLOCK - 120_000,
+      lastError: "provider timed out",
+    },
+    {
+      id: "browser-tabs",
+      layer: "project",
+      state: "pending",
+      reason: "untrusted source",
+      listeners: [],
+    },
+    {
+      id: "legacy",
+      layer: "user",
+      state: "skipped",
+      reason: "imports a dependency",
+      listeners: [],
+    },
+    {
+      id: "broken",
+      layer: "project",
+      state: "failed",
+      reason: "start() is not a function",
+      listeners: [],
+    },
+  ],
 };

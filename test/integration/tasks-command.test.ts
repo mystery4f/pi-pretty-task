@@ -7,9 +7,16 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
+import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import {
+  userWakeSourcesDirectory,
+  wakePresenceDirectory,
+  wakePresencePath,
+  writeWakePresence,
+} from "../../src/sources/index.js";
 import { sessionTaskDirectory } from "../../src/tasks/base/runtime-state.js";
 import { TaskSessions } from "../../src/tasks/base/task-sessions.js";
 import { TaskStore } from "../../src/tasks/base/task-store.js";
@@ -330,6 +337,44 @@ describe("/pretty-task-tasks command", () => {
 
     // ADR 0003: the dialog is gone, and what remains is one line of text.
     expect(harness.widgetKeys).toEqual([SUMMARY_KEY]);
+  });
+
+  it("shows discovered wake sources and prunes dead listeners before display", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const agentDir = join(dir.path, "agent-settings");
+    await mkdir(userWakeSourcesDirectory(agentDir), { recursive: true });
+    await writeFile(
+      join(userWakeSourcesDirectory(agentDir), "presence.mjs"),
+      `export default () => ({
+  id: "presence",
+  describe: "tab presence",
+  watch() {},
+  stop() {},
+});\n`,
+    );
+    await mkdir(wakePresenceDirectory(agentDir), { recursive: true });
+    await writeWakePresence(agentDir, {
+      sessionId: "live-session",
+      pid: process.pid,
+      sourceId: "presence",
+    });
+    await writeWakePresence(agentDir, {
+      sessionId: "dead-session",
+      pid: 2_147_483_647,
+      sourceId: "presence",
+    });
+    const harness = createHarness({ cwd: dir.path, sessionId: "session-sources" }, { agentDir });
+
+    const { panel, closed } = await openPanel(harness);
+    const drawn = panel.render(200).join("\n");
+    expect(drawn).toContain("Wake sources · 1");
+    expect(drawn).toContain("presence [user] found · listening");
+    expect(drawn).toContain("@live-s");
+    expect(drawn).not.toContain("@dead-");
+    expect(existsSync(wakePresencePath(agentDir, "presence", "dead-session"))).toBe(false);
+    panel.handleInput("\u001bq");
+    await closed;
   });
 
   it("opens an overlay only when panelPosition is overlay, without locking maxHeight", async () => {

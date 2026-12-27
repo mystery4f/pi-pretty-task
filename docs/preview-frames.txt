@@ -1,9 +1,14 @@
 
 ===== list (20 rows) =====
 ── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
- ● Running 9  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
-  1 Processes 4 │ 2 Loops 3 │ 3 Chains 1 · filter: all
+ ● Running 10  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 4 │ 2 Loops 4 │ 3 Chains 1 · filter: all
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Wake sources · 4                                                                                       │
+│ presence [user] found · listening · listeners this session, @a4c9e1 · event 2m ago · error provider ti…│
+│ browser-tabs [project] pending confirmation · idle · listeners none · event never · error none         │
+│ legacy [user] skipped: imports a dependency · idle · listeners none · event never · error none         │
+│ broken [project] load failed: start() is not a function · idle · listeners none · event never · error …│
 │ › ● web          bg-7h3q2 · proc running                          4m 12s 62.5 KiB · 2s ago +4.1 KiB ↑  │
 │   ● api          bg-c41my · proc running                                     1m 05s 12.1 KiB · 5s ago  │
 │   ● lint         bg-3kt9v · proc running                                       22.0s 1.4 KiB · 9s ago  │
@@ -11,12 +16,7 @@
 │   ● test         bg-9vw3b · proc failed      exit 1                          1m 04s 8.2 KiB · 32s ago  │
 │   ● db:migrate   bg-2mzp8 · proc completed   exit 0                          1m 00s 2.1 KiB · 14m ago  │
 │   ● e2e          bg-6tqxl · proc killed                                     1m 40s 43.1 KiB · 18m ago  │
-│   ● seed         bg-1rb4s · proc completed   exit 0                          4m 00s 1.2 KiB · 21m ago  │
-│   ● publish      bg-5nx7d · proc failed      exit 1                          1m 30s 3.5 KiB · 38m ago  │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
+│  Showing 1-7 of 9                                                                                      │
 │                                                                                                        │
 │ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
@@ -130,19 +130,41 @@
 │ ↑/↓ select · Enter fire · ← list · k stop · alt+q close                                                │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
+===== event-loop (20 rows) =====
+── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
+ ● Running 10  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 4 │ 2 Loops 4 │ 3 Chains 1 · filter: all
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Wake sources · 4                                                                                       │
+│ presence [user] found · listening · listeners this session, @a4c9e1 · event 2m ago · error provider ti…│
+│ browser-tabs [project] pending confirmation · idle · listeners none · event never · error none         │
+│ legacy [user] skipped: imports a dependency · idle · listeners none · event never · error none         │
+│ broken [project] load failed: start() is not a function · idle · listeners none · event never · error …│
+│   ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago  │
+│   ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago  │
+│   ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago  │
+│ › ● browser-tabs  le-2m4vq · evt running                        source presence · listening · 25m 00s  │
+│                                                                                                        │
+│                                                                                                        │
+│                                                                                                        │
+│                                                                                                        │
+│                                                                                                        │
+│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
 ===== failed (20 rows) =====
 ── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
- ● Running 9  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
-  1 Processes 4 │ 2 Loops 3 │ 3 Chains 1 · filter: failed
+ ● Running 10  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 4 │ 2 Loops 4 │ 3 Chains 1 · filter: failed
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Wake sources · 4                                                                                       │
+│ presence [user] found · listening · listeners this session, @a4c9e1 · event 2m ago · error provider ti…│
+│ browser-tabs [project] pending confirmation · idle · listeners none · event never · error none         │
+│ legacy [user] skipped: imports a dependency · idle · listeners none · event never · error none         │
+│ broken [project] load failed: start() is not a function · idle · listeners none · event never · error …│
 │ › ● test         bg-9vw3b · proc failed      exit 1                          1m 04s 8.2 KiB · 32s ago  │
 │   ● publish      bg-5nx7d · proc failed      exit 1                          1m 30s 3.5 KiB · 38m ago  │
 │  showing failed                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
@@ -154,10 +176,15 @@
 
 ===== search (20 rows) =====
 ── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
- ● Running 9  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
-  1 Processes 4 │ 2 Loops 3 │ 3 Chains 1 · filter: all
+ ● Running 10  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 4 │ 2 Loops 4 │ 3 Chains 1 · filter: all
  search: run
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Wake sources · 4                                                                                       │
+│ presence [user] found · listening · listeners this session, @a4c9e1 · event 2m ago · error provider ti…│
+│ browser-tabs [project] pending confirmation · idle · listeners none · event never · error none         │
+│ legacy [user] skipped: imports a dependency · idle · listeners none · event never · error none         │
+│ broken [project] load failed: start() is not a function · idle · listeners none · event never · error …│
 │ › ● web          bg-7h3q2 · proc running                                     4m 12s 66.6 KiB · 2s ago  │
 │   ● api          bg-c41my · proc running                                     1m 05s 12.1 KiB · 5s ago  │
 │   ● lint         bg-3kt9v · proc running                                       22.0s 1.4 KiB · 9s ago  │
@@ -165,11 +192,6 @@
 │   ● seed         bg-1rb4s · proc completed   exit 0 via command              4m 00s 1.2 KiB · 21m ago  │
 │   ● db:migrate   bg-2mzp8 · proc completed   exit 0 via command              1m 00s 2.1 KiB · 14m ago  │
 │   ● test         bg-9vw3b · proc failed      exit 1 via command              1m 04s 8.2 KiB · 32s ago  │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
 │                                                                                                        │
 │ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
@@ -257,7 +279,7 @@
 ===== status (5 rows) =====
 
  ╭─ pretty-task ──────────────────────────────────────────────────────────────────────────────╮
- │ 8 running · 1 signal · 9 finished · /pretty-task-tasks or Shift+↓                          │
+ │ 9 running · 1 signal · 9 finished · /pretty-task-tasks or Shift+↓                          │
  ╰────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -545,7 +567,7 @@ same way.
 ===== status:line (5 rows) =====
 
  ╭─ pretty-task ──────────────────────────────────────────────────────────────────────────────╮
- │ 9 running · 1 signal · 9 finished · /pretty-task-tasks or Shift+↓                          │
+ │ 10 running · 1 signal · 9 finished · /pretty-task-tasks or Shift+↓                         │
  ╰────────────────────────────────────────────────────────────────────────────────────────────╯
 
 

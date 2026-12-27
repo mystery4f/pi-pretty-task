@@ -16,6 +16,7 @@ import {
 } from "../../tasks/base/format.js";
 import type {
   CmdLoopTask,
+  EventLoopTask,
   FireOutcome,
   FireRecord,
   LoopBase,
@@ -66,7 +67,7 @@ export function retryText(retry: IterationRetry): string {
  * left behind by a turn that ended — a process that died mid-turn — is not shown as
  * in flight. What a finished turn's retry was is read on its own iteration page.
  */
-export function openRetry(task: PromptLoopTask): IterationRetry | undefined {
+export function openRetry(task: PromptLoopTask | EventLoopTask): IterationRetry | undefined {
   const newest = task.iterations[task.iterations.length - 1];
   return newest?.status === "running" ? newest.retry : undefined;
 }
@@ -129,7 +130,7 @@ export function firesText(task: LoopBase): string {
  * and a chain have no schedule to fail, so they answer zero.
  */
 export function failureStreak(task: Task): number {
-  if (task.kind === "cmd-loop" || task.kind === "prompt-loop") {
+  if (task.kind === "cmd-loop" || task.kind === "prompt-loop" || task.kind === "event-loop") {
     return task.consecutiveFailures ?? 0;
   }
   return 0;

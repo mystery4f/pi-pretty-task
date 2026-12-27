@@ -51,6 +51,7 @@ import {
   type PanelTab,
   type PanelTaskView,
   type PanelTerminal,
+  type PanelWakeSource,
   panelHeightBudget,
   type SettingsResumeState,
   type SettingsTab,
@@ -143,6 +144,8 @@ export class TasksPanel implements Component, PanelView {
   showOthers = false;
   /** Roots of the other sessions, loaded on demand and merged into the page. */
   otherRows: PanelTaskView[] = [];
+  /** Wake source discovery and listeners for the panel's source area. */
+  wakeSources: readonly PanelWakeSource[] = [];
   /**
    * What each page had selected when the reader left it, keyed by page. Reopening a
    * page lands where it was left rather than at the top (ADR-0012 keeps selection by id).
@@ -252,6 +255,7 @@ export class TasksPanel implements Component, PanelView {
 
   /** Reload rows, and the detail tail while it is being followed. */
   async refresh(): Promise<void> {
+    this.wakeSources = (await this.source.wakeSources?.().catch(() => [])) ?? [];
     try {
       this.allRows = [...(await this.source.list())].sort(mostRecentlyChangedFirst);
       // The other sessions are read only when `o` asked for them, and a failure to

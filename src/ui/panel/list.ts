@@ -29,6 +29,7 @@ import {
 import type { MatchField } from "./query.js";
 import { inTab } from "./row-filter.js";
 import type { PanelView } from "./view.js";
+import { renderWakeSources } from "./wake-sources.js";
 
 /**
  * An empty page says which of the three reasons emptied it: nothing of that kind,
@@ -51,7 +52,7 @@ function emptyPageMessage(panel: PanelView): string {
 export function renderList(panel: PanelView, width: number): string[] {
   const theme = panel.theme;
   const inner = Math.max(1, width - 2);
-  const body: string[] = [];
+  const body: string[] = [...renderWakeSources(panel)];
 
   if (panel.rows.length === 0) {
     const windowSpec = listWindowFor(panel);

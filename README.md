@@ -38,7 +38,7 @@ Requires pi ^1.9.0 and Node >= 22.19. A local checkout works too: `pi install ./
 | Stop listening again without deleting the loop | `pretty_task_loop_unlisten` |
 | Just look at everything | `/pretty-task-tasks` or `Shift+↓` — the same door the status line prints |
 
-Event loops — `pretty_task_loop_create_event` with `pretty_task_loop_listen` — are designed in [ADR-0036](docs/adr/0036-a-trigger-source-is-armed-per-session.md) and are not in a release yet; the table above names them so the design can be reviewed against the page a user will read.
+Event loops wake only when a discovered wake source reports something: `pretty_task_loop_create_event` names the source, and `pretty_task_loop_listen` arms it for this session. Discovery and trust are described in [ADR-0056](docs/adr/0056-wake-sources-are-zero-import-factories.md), per-session arming in [ADR-0036](docs/adr/0036-a-trigger-source-is-armed-per-session.md).
 
 ## One panel, three records
 
@@ -62,15 +62,19 @@ Event loops — `pretty_task_loop_create_event` with `pretty_task_loop_listen` �
 
   ![A loop fire opened: the twelve tool calls that one wake-up made](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-iteration.png)
 
-A fire that comes due while the previous one still runs is skipped and counted, never queued. An id says its kind on sight: `bg-` runs a command, `lp-` wakes the assistant, `lc-` runs a command on a schedule, `ch-` is a chain.
+  ![An event loop row next to its wake sources: source presence, listening, and each source's state, listeners, last event and last error](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-eventloop.png)
+
+A fire that comes due while the previous one still runs is skipped and counted, never queued. An id says its kind on sight: `bg-` runs a command, `lp-` wakes the assistant, `lc-` runs a command on a schedule, `le-` wakes on an event source, `ch-` is a chain.
 
 Deliberately not here: subagent/delegate/fusion tools, monitors-with-shell, workflow/orchestration families, provider-attested runs. See [docs/scope-v1.md](docs/scope-v1.md).
 
 ## The panel
 
-Opens with `/pretty-task-tasks` or `Shift+↓`, and has three tabs — processes, loops, chains — plus five filters (`all`, `running`, `failed`, `done`, `signal`). It opens on `all`, so a session whose work has all ended still shows its rows; `f` narrows. One summary card above the editor stays after it closes; the footer row is shared with every other extension, so the count lives where it can be read.
+Opens with `/pretty-task-tasks` or `Shift+↓`, and has three tabs — processes, loops, chains — plus six filters (`all`, `running`, `failed`, `done`, `signal`, `guard`). It opens on `all`, so a session whose work has all ended still shows its rows; `f` narrows. One summary card above the editor stays after it closes; the footer row is shared with every other extension, so the count lives where it can be read.
 
-List keys: `↑/↓` select, `Enter` open, `k` stop, `a` stop all, `f` cycle filter (`all`/`running`/`failed`/`done`/`signal`), `o` toggle other sessions' records, `R` rerun, `c` show the output path, `/` search, `s` open settings, `x` close from the list, `1/2/3` pick a tab, `alt+q` close from anywhere (the first press leaves search mode).
+The loops tab includes event loops. Each event-loop row shows its wake source and whether this session is listening; the list's **Wake sources** area above the rows lists every discovered source with `found`, `pending confirmation` (a project source waiting for trust), `skipped: reason` or `load failed: reason`, its listeners, last event time and last error. Presence records whose process is gone are cleaned up before they are shown; there is no lock or heartbeat field.
+
+List keys: `↑/↓` select, `Enter` open, `k` stop, `a` stop all, `f` cycle filter (`all`/`running`/`failed`/`done`/`signal`/`guard`), `o` toggle other sessions' records, `R` rerun, `c` show the output path, `/` search, `s` open settings, `x` close from the list, `1/2/3` pick a tab, `alt+q` close from anywhere (the first press leaves search mode).
 
 Detail keys: `↑/↓` scroll, `r` follow the log, `←` back to the list, `k` stop the one that is open, `R` rerun, `c` show the output path, `S` save the command as a template (named after the task id, without its `cwd`; a name the target file already has is refused), `1/2/3` pick a tab, `alt+q` close.
 
@@ -173,6 +177,7 @@ A prompt loop is a clock: every fire delivers a message into the session and sta
 - Fine-tune the wording without touching the schedule: every fire reads the loop's prompt file (the path `pretty_task_loop_list` prints, and the loop's page in `/pretty-task-tasks` shows along with its first three lines and when the file last changed), so an edit takes effect on the next fire and deleting the loop deletes the file. The same change goes through `pretty_task_loop_update id=<id> prompt="…"` when the agent is the one refining the wording: the loop keeps its id, fire count and iteration history, the text given at create time stays the seed the file falls back to, and a write that cannot land leaves the old text in place and says so in the reply.
 - Always pass `maxFires`. It is the only stop that does not depend on the model's own judgement.
 - Gate a loop that mostly finds nothing to do. `guard: { path: "…" }` lets a fire wake the session only while that file or directory exists — relative paths resolve against the session directory. `guard: { command: "…", notifyExitCodes: [1] }` asks the system instead: the command runs in the session's task directory before each fire, and the fire wakes the session only when the command exits with one of those codes (exit 0 is refused as a code — for a gate it means "nothing to do"). The run is capped at 10 seconds unless `timeoutSeconds` says otherwise, and a timeout refuses the fire. Whatever a passing run printed — the last 20 lines, up to 2000 characters, from `<loop-id>.guard.log` beside the loop's records — travels with the wake under `What the guard command printed before this fire:`, so the turn starts knowing what the command found. A refused fire is recorded instead of delivered (`refused: 12 in a row` in `pretty_task_loop_list`, `⏸ guard` on its row in `/pretty-task-tasks`, and a `guard` stop in the `f` filter), does not count as a fire, and never wakes the model; `maxFires` therefore still means wakes. Remove it with `pretty_task_loop_update id=<id> guard="off"`. Gates are checked when the fire is due — so expect up to one interval of lag after the condition appears — and every due gate of the session is checked at the same time, so one slow command does not delay the other loops. A command loop has no `guard`: its exit code is already the gate.
+- An event loop is armed per session instead of on a clock: `pretty_task_loop_create_event` names a wake source, and `pretty_task_loop_listen` starts watching for this session; `pretty_task_loop_unlisten` stops this session's watch without deleting the loop. The panel's Wake sources area lists each discovered source as `found`, `pending confirmation` for an untrusted project source, `skipped: reason`, or `load failed: reason`, together with live listeners (dead processes pruned first), its last event and its last error. `/pretty-task-reload-sources` re-reads sources without `/reload`; `/pretty-task-trust-source` records trust for a project source.
 
 The bundled `pretty-task-unattended` skill carries the whole recipe — the file shape, the exact contract text, and what to read the next morning. Ask for it in plain words ("run this unattended overnight") and it fills in the calls.
 
@@ -195,6 +200,15 @@ Two skills ship with the package and are offered by name: `pretty-task-unattende
 | `pretty_task_loop_update` | Pause, resume, complete, retune the schedule, replace the prompt, replace or drop the guard, rearm, or clear a raised signal |
 | `pretty_task_loop_fire` | Run one fire of a command loop right now, off the schedule |
 | `pretty_task_loop_delete` | Delete a loop, its prompt file and its guard log |
+| `pretty_task_loop_create_event` | An event loop: wakes when its wake source reports an event |
+| `pretty_task_loop_listen` | Start this session's watch for an event loop's source |
+| `pretty_task_loop_unlisten` | Stop this session's watch without deleting the loop |
+
+| Command | What it does |
+|---|---|
+| `/pretty-task-tasks` | Open the panel |
+| `/pretty-task-reload-sources` | Reload discovered wake sources without `/reload` |
+| `/pretty-task-trust-source` | Trust a project wake source waiting in `pending confirmation` |
 
 Every task's child process starts with `PYTHONUNBUFFERED=1`: Python block-buffers a piped stdout, so without it a running task's log would stay empty until the process ends and `pretty_task_bg_logs` would have nothing to show. The variable sits underneath a call's own `env`, so `env: {"PYTHONUNBUFFERED": "0"}` restores Python's buffering ([ADR-0034](docs/adr/0034-child-processes-get-pythonunbuffered.md)).
 

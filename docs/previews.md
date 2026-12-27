@@ -20,6 +20,7 @@ npm run preview:dump --only <label>          # 只打文字帧，不起浏览器
 | `docs/preview-iteration.png` | 打开一次 loop fire：那一轮唤醒调用的十二个 tool call | 一次唤醒做了什么，有一个可查的清单 |
 | `docs/preview-chain.png` | 打开一个 chain：三步的顺序、`›` 标着的当前步、每一步会落成的 id | 排队是可见的，失败之后后面的步骤是 `skipped` |
 | `docs/preview-cmdloop.png` | 打开一个命令 loop：每次 fire 的结局、exit code、耗时、大小，新的在上 | 失败有 exit code 可查，不做成一串同色的行 |
+| `docs/preview-eventloop.png` | 事件 loop 行与上方的唤醒源区：源的 found / pending confirmation / skipped / load failed、监听者、上次事件、上次错误 | 事件 loop 只由源唤醒，源的状态和谁在听都写在面板上 |
 | `docs/preview-failed.png` | 列表按 `f` 筛到 `failed`：两行都带 `exit 1`，表头仍数着被筛掉多少 | 筛选不会把失败的原因一起筛掉 |
 | `docs/preview-search.png` | 搜索框输入 `run`，命中名字、命令与 loop 的 prompt | 一次查询能同时搜三种记录 |
 | `docs/preview-settings.png` | 按 `s` 进入设置页：十一项设置各带来源徽标（env / project / agent / default）、目标文件里的值、`live` 还是 `requires /reload`；选中行下面列出四层的值和遮蔽它的环境变量 | 四层优先级是看得见的：改哪一层、改了生不生效，不用翻文档（两个快捷键没有环境变量，`APPLY` 一列写 `requires /reload`）。有模板时列表下方多一块 `TEMPLATES`：每个模板的名字与命令，`↓` 走过去、`d` 从目标文件删掉 |
@@ -38,7 +39,7 @@ README 引用的每一张都必须在上表里、也必须在磁盘上：`test/u
 - `frames.mjs` — 一次渲染产出全部文字帧：`previewParts()` 同时给静图与 `TOUR` 帧，`dump.mjs`、`check-frames.mjs`、`preview.mjs` 共用，门禁比的和图画的是同一份文本。
 - `frame-diff.mjs` — 切帧与逐帧文本 diff：`preview:check` 先一次报出全部 changed/added/removed 帧名；`preview.mjs` 用同一份 diff 决定重画哪张。
 - `preview-plan.mjs` — 纯函数：按 diff、`--only`/`--all` 和缺失文件算出本次要写的图；不起浏览器也能单测。
-- `render.mjs` — 用脚本按键驱动 `TasksPanel`，每按一次键 `await panel.settle()` 后 `render(106)` 抓一帧。面板从 `dist/` 导入，所以必须先 build。列表、进程页、loop 页、chain 页、命令 loop 页、筛到 `failed`、搜一次、按 `s` 进设置页、改道那一帧都从这里出。
+- `render.mjs` — 用脚本按键驱动 `TasksPanel`，每按一次键 `await panel.settle()` 后 `render(106)` 抓一帧。面板从 `dist/` 导入，所以必须先 build。列表、进程页、loop 页、chain 页、命令 loop 页、事件 loop 页、筛到 `failed`、搜一次、按 `s` 进设置页、改道那一帧都从这里出。
 - `fixtures.mjs` — 固定的场景：九个进程、三个 loop、一个 chain、若干输出尾巴。时间基准是常量 `CLOCK`（2026-11-21 09:12 UTC），面板按本机时区渲染，所以图上永远是同一批时间戳。
 - `card.mjs` — 改道卡不是面板页，按键驱动碰不到它：这里把 `{id, trigger, afterSeconds}` 直接交给 `dist/ui/notification.js` 的 `renderTaskDetached`，两个触发器各画一张，同样的宽度断言。
 - `transcript.mjs` — 另外两类不是面板：三张消息卡交给 `renderTaskFinished` / `renderLoopSignal` / `renderLoopWake`，外面套上 pi 给自定义消息加的那层 `Box(1, 1, theme.bg("customMessageBg"))`；摘要卡直接渲染出厂组件 `SummaryWidget`（内文由 `statusLineText` 给出），不复制一份文案；任何一行超宽就抛错，不会静默截断。
