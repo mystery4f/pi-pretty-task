@@ -89,6 +89,8 @@ export interface WakeSourcesLoadOptions {
   readonly importModule?: (url: string) => Promise<unknown>;
   /** Read-file seam (tests); defaults to `readFile(file, "utf8")`. */
   readonly readTextFile?: (file: string) => Promise<string>;
+  /** Timestamp token appended as `?t=` so a reload gets past the ESM module cache. */
+  readonly cacheBust?: string;
 }
 
 /** Resolve the user agent dir from `$PI_CODING_AGENT_DIR` or the home default. */
@@ -238,7 +240,9 @@ export async function loadWakeSources(
     }
     let imported: unknown;
     try {
-      imported = await importModule(`${pathToFileURL(file).href}?v=${hash.slice(0, 16)}`);
+      const query = new URLSearchParams({ v: hash.slice(0, 16) });
+      if (options.cacheBust !== undefined) query.set("t", options.cacheBust);
+      imported = await importModule(`${pathToFileURL(file).href}?${query.toString()}`);
     } catch (error) {
       return { layer, file, hash, code: "import-failed", reason: errorMessage(error) };
     }

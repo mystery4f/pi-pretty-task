@@ -55,6 +55,7 @@ import {
   TASK_DETACHED_ENTRY_TYPE,
   TASK_FINISHED_CUSTOM_TYPE,
 } from "./ui/notification.js";
+import { registerSourceCommands } from "./ui/source-commands.js";
 import type { SummaryWidgetState } from "./ui/summary-widget.js";
 import { publishStatus, registerTasksCommand } from "./ui/tasks-command.js";
 import { createTerminalNotifications } from "./ui/terminal-notification.js";
@@ -389,10 +390,11 @@ export function createExtension(
       await eventRuntime.releaseLoop(taskId);
     },
   });
+  const agentDir = options.agentDir ?? resolveAgentDir(options.env);
   const eventRuntime = new EventRuntime({
     loops,
     wakes,
-    agentDir: options.agentDir ?? resolveAgentDir(options.env),
+    agentDir,
     ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
     now,
   });
@@ -546,6 +548,11 @@ export function createExtension(
     summaryState,
     now,
   );
+  registerSourceCommands(pi, {
+    events: eventRuntime,
+    agentDir,
+    ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
+  });
 
   // The takeover is opt-in and covers only what this extension spawns: a tool it
   // does not own has its own process elsewhere, and nothing here can reach it.

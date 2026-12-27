@@ -17,6 +17,7 @@ import {
   removeWakePresence,
   WakeDedupeRing,
   type WakeEvent,
+  type WakeSourceEntry,
   type WakeSourcesSnapshot,
   writeWakePresence,
 } from "../../sources/index.js";
@@ -61,6 +62,33 @@ function loopKey(scope: TaskScope, id: string): string {
   return `${sessionKey(scope)}\u0000${id}`;
 }
 
+/** What one source reload pass changed, in source ids. */
+export interface SourceReloadReport {
+  readonly ok: boolean;
+  readonly error?: string;
+  readonly added: readonly string[];
+  readonly changed: readonly string[];
+  readonly removed: readonly string[];
+  readonly unchanged: readonly string[];
+  /** Old sources kept running because their replacement failed to load. */
+  readonly kept: readonly string[];
+  readonly conflicts: readonly string[];
+  readonly failures: readonly string[];
+  readonly pending: readonly string[];
+  readonly notices: readonly string[];
+  readonly listening: readonly string[];
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function describeSourceEntry(entry: WakeSourceEntry): string {
+  const where = entry.file ?? entry.id ?? "(unknown)";
+  const code = entry.code === undefined ? "" : ` [${entry.code}]`;
+  return `${where}:${code} ${entry.reason ?? "skipped"}`;
+}
+
 export class EventRuntime {
   private readonly loops: LoopTasks;
   private readonly wakes: WakeDesk;
@@ -80,6 +108,7 @@ export class EventRuntime {
     readonly event: WakeEvent;
   }> = [];
   private queued = false;
+  private reloadSequence = 0;
 
   constructor(options: EventRuntimeOptions) {
     this.loops = options.loops;
@@ -223,6 +252,178 @@ export class EventRuntime {
         await this.tryCatchUp(session, target.id, target.sourceId);
       }
     }
+  }
+
+  /**
+   * Rescan and load wake sources for one session without disrupting what is
+   * running until the new set is validated. A thrown load keeps every old
+   * handle; a changed source whose replacement failed keeps the old handle too.
+   * Unchanged handles are reused, changed listening sources are stopped after
+   * the new set loaded, their state is reloaded, and listening is restored.
+   */
+  async reload(scope: TaskScope): Promise<SourceReloadReport> {
+    const session = this.sessionFor(scope);
+    const previous = session.snapshot;
+    const oldLoadedList = previous?.loaded ?? [];
+    const oldLoadedById = new Map(oldLoadedList.map((source) => [source.id, source] as const));
+    const unchangedIds = [...oldLoadedById.keys()];
+    let snapshot: WakeSourcesSnapshot;
+    try {
+      snapshot = await this.loadSources({
+        projectDir: this.projectDir ?? session.scope.cwd,
+        agentDir: this.agentDir,
+        sessionId: session.scope.sessionId,
+        now: this.now,
+        log: this.log,
+        cacheBust: `${String(this.now())}-${String(++this.reloadSequence)}`,
+      });
+    } catch (error) {
+      const message = errorMessage(error);
+      this.log(`wake source reload failed: ${message}`);
+      return {
+        ok: false,
+        error: message,
+        added: [],
+        changed: [],
+        removed: [],
+        unchanged: unchangedIds,
+        kept: unchangedIds,
+        conflicts: [],
+        failures: [message],
+        pending: (previous?.pending ?? []).map(describeSourceEntry),
+        notices: [],
+        listening: [...session.watches.keys()],
+      };
+    }
+
+    const newLoadedById = new Map(snapshot.loaded.map((source) => [source.id, source] as const));
+    const conflicts = snapshot.skipped
+      .filter((entry) => entry.code === "duplicate-id")
+      .map(describeSourceEntry);
+    const failureEntries = snapshot.skipped.filter((entry) => entry.code !== "duplicate-id");
+    const failures = failureEntries.map(describeSourceEntry);
+    const pending = snapshot.pending.map(describeSourceEntry);
+    const added: string[] = [];
+    const changed: string[] = [];
+    const removed: string[] = [];
+    const unchanged: string[] = [];
+    const kept: string[] = [];
+    const handleForId = new Map<string, LoadedWakeSource>();
+
+    for (const fresh of snapshot.loaded) {
+      const old = oldLoadedById.get(fresh.id);
+      if (old === undefined) {
+        added.push(fresh.id);
+        handleForId.set(fresh.id, fresh);
+        continue;
+      }
+      const same = old.layer === fresh.layer && old.file === fresh.file && old.hash === fresh.hash;
+      if (same) {
+        unchanged.push(fresh.id);
+        handleForId.set(fresh.id, old);
+        await fresh.discard();
+        continue;
+      }
+      changed.push(fresh.id);
+      handleForId.set(fresh.id, fresh);
+      const watch = session.watches.get(fresh.id);
+      await old.stop().catch(() => undefined);
+      if (watch !== undefined) {
+        await fresh.reloadState().catch(() => undefined);
+        const loopIds = watch.loopIds;
+        fresh.start((event) => this.enqueue(session, fresh.id, event));
+        session.watches.set(fresh.id, { source: fresh, loopIds });
+      }
+    }
+
+    for (const old of oldLoadedList) {
+      if (newLoadedById.has(old.id)) continue;
+      const failedNew = failureEntries.some(
+        (entry) => (old.file !== undefined && entry.file === old.file) || entry.id === old.id,
+      );
+      if (failedNew) {
+        kept.push(old.id);
+        handleForId.set(old.id, old);
+        continue;
+      }
+      removed.push(old.id);
+      const watch = session.watches.get(old.id);
+      if (watch !== undefined) {
+        session.watches.delete(old.id);
+        await old.stop().catch(() => undefined);
+        await removeWakePresence(this.agentDir, old.id, session.scope.sessionId).catch(
+          () => undefined,
+        );
+      } else {
+        await old.stop().catch(() => undefined);
+      }
+    }
+
+    const entries = snapshot.entries.map((entry) => {
+      if (entry.status !== "loaded" || entry.id === undefined) return entry;
+      const handle = handleForId.get(entry.id);
+      if (handle === undefined || entry.handle === handle) return entry;
+      return { ...entry, handle };
+    });
+    const loaded: LoadedWakeSource[] = [];
+    for (const source of snapshot.loaded) {
+      const handle = handleForId.get(source.id);
+      if (handle !== undefined && !loaded.includes(handle)) loaded.push(handle);
+    }
+    for (const id of kept) {
+      const handle = handleForId.get(id);
+      const entry = previous?.entries.find(
+        (candidate) => candidate.status === "loaded" && candidate.id === id,
+      );
+      if (entry !== undefined) entries.push(entry);
+      if (handle !== undefined && !loaded.includes(handle)) loaded.push(handle);
+    }
+    session.snapshot = {
+      entries,
+      loaded,
+      pending: snapshot.pending,
+      skipped: snapshot.skipped,
+      notices: snapshot.notices,
+    };
+
+    try {
+      const views = await this.loops.list(scope);
+      for (const view of views) {
+        const task = view.task;
+        if (task.kind !== "event-loop" || !task.listening) continue;
+        const sourceId = task.trigger.source;
+        if (!session.snapshot.loaded.some((source) => source.id === sourceId)) continue;
+        const watch = session.watches.get(sourceId);
+        if (watch !== undefined) {
+          watch.loopIds.add(task.id);
+          continue;
+        }
+        await this.subscribe(session, task.id, sourceId);
+        await this.writePresence(session, sourceId);
+        if (task.lastFireAt !== undefined) {
+          this.lastFireAt.set(loopKey(scope, task.id), task.lastFireAt);
+        }
+        if ((task.pendingWakeCount ?? 0) > 0) {
+          this.scheduleCatchUp(session, task.id, sourceId);
+        }
+      }
+    } catch (error) {
+      this.log(`could not restore event loops after source reload: ${errorMessage(error)}`);
+    }
+
+    return {
+      ok: true,
+      added,
+      changed,
+      removed,
+      unchanged,
+      kept,
+      conflicts,
+      failures,
+      pending,
+      notices: [...snapshot.notices],
+      listening: [...session.watches.keys()],
+    };
   }
 
   /** Stop every watch, clear timers and delete this session's presence records. */

@@ -204,6 +204,11 @@ export class WakeSourceContextController {
     await this.stateStore?.flush();
   }
 
+  /** Re-read persisted state, e.g. after the previous handle flushed its cursor. */
+  async reloadState(): Promise<void> {
+    await this.stateStore?.load();
+  }
+
   private factoryRefusal(method: string): Error {
     return new Error(
       `ctx.${method}() is not allowed while the source factory runs; do side effects inside watch()`,

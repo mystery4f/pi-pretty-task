@@ -98,6 +98,18 @@ export class LoadedWakeSource {
     return this.context.flushState();
   }
 
+  /** Re-read persisted state after a previous handle flushed its cursor. */
+  reloadState(): Promise<void> {
+    return this.context.reloadState();
+  }
+
+  /** Dispose an unstarted duplicate handle without invoking the source's stop(). */
+  async discard(): Promise<void> {
+    this.stopped = true;
+    this.context.dispose();
+    await this.context.flushState().catch(() => undefined);
+  }
+
   private async stopOnce(): Promise<void> {
     this.context.disposeTimers();
     try {
