@@ -105,6 +105,7 @@ updated: 2026-12-27
 | 报告 | 讲什么 | 状态 |
 |---|---|---|
 | [architecture-review-2026-11-17.html](../../docs/reviews/architecture-review-2026-11-17.html) | 九张卡的架构评审：面板无接口、唤醒投递在组合根、记录渲染写两遍、format 是四个模块、并行索引、行投影抄三遍、启动台阶两遍、两个 store 各造 hub、id 解析七遍；含删除测试判决表 | 九张卡已全部落地（十一个提交）；评审后的收尾也在：`WakeDesk` 自带用例、`suspicious/noImportCycles` 管住环依赖，报告保留为决策依据 |
+| [architecture-experience-review-pending.md](../../docs/reviews/architecture-experience-review-pending.md) | Windows Shell 探测、前台接管 60s 冷却、等待窗口/输出预算、Loop 调度持久化、配置校验与热更新五项待审查项 | 待执行（用户提供的审查清单，不属于 v1 实现工作） |
 
 ## 未决问题
 
