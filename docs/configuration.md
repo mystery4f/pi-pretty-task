@@ -253,7 +253,7 @@ Unknown template "tset". Known templates: "lint", "test". The task was not start
 
 | 项 | `settings.shortcuts.tasks` | `settings.shortcuts.release` |
 |---|---|---|
-| 作用 | 打开 `/tasks` 面板（状态行广告的那个键） | 先写一段话，再放走唯一一条在等的命令：前台命令或 `wait: true` 的阻塞调用；Esc 取消，留空只放走 |
+| 作用 | 打开 `/pretty-task-tasks` 面板（状态行广告的那个键） | 先写一段话，再放走唯一一条在等的命令：前台命令或 `wait: true` 的阻塞调用；Esc 取消，留空只放走 |
 | 默认值 | `shift+down` | `ctrl+shift+b` |
 | 合法值 | pi 的 KeyId：`shift+down`、`alt+shift+b`、`f5`…… | 同左 |
 | 生效 | 需要 `/reload` | 需要 `/reload` |
@@ -274,7 +274,7 @@ settings.shortcuts.tasks (from project) and settings.shortcuts.release (from age
 
 换键只要写一处，所有表面一起跟着走：`/hotkeys` 里的注册、状态行与面板底部的提示、`pretty_task_bg_run` 两段参数描述、改道卡片与工具返回里的原因从句。
 
-在 `/tasks` 设置页里改键不需要手打：光标停在 `shortcuts.tasks` 或 `shortcuts.release` 上按 Enter 进入录制，接着按下的那一次键就是新值（`Shift+Alt+B` 直接显示成它规范后的样子），Enter 保存、Esc 放弃。`escape` 与 `alt+q` 本身就是取消键，不能在面板里录，要绑它们得手写进文件。终端没有协商 Kitty 键盘协议时字母带 Shift 会退化成 `alt+b`，这时页面会提示一句「`/reload` 后用 `/hotkeys` 复核」。
+在 `/pretty-task-tasks` 设置页里改键不需要手打：光标停在 `shortcuts.tasks` 或 `shortcuts.release` 上按 Enter 进入录制，接着按下的那一次键就是新值（`Shift+Alt+B` 直接显示成它规范后的样子），Enter 保存、Esc 放弃。`escape` 与 `alt+q` 本身就是取消键，不能在面板里录，要绑它们得手写进文件。终端没有协商 Kitty 键盘协议时字母带 Shift 会退化成 `alt+b`，这时页面会提示一句「`/reload` 后用 `/hotkeys` 复核」。
 
 ## 四层配置、面板编辑与为什么只从一个地方读
 
@@ -322,9 +322,9 @@ PI_PRETTY_TASK_NOTIFY_TIMEOUT is not a key this version reads; known keys: PI_PR
 
 只要环境变量或任一存在的 `pretty-task.json` 出现 JSON 语法错误、非法类型、越界值、非当前平台的 shell 键或未同层配对的 `*ShellPath`，`readSettings()` 直接抛错阻断扩展加载；`"templates"` 内有字段错误时由 `loadTemplates()` 报告 stderr 并按文件降级模板。
 
-**拼错的键不再是致命的**（ADR-0029，修订 2026-12-07）：顶层多写的段（如 `"plugins"`）、`"settings"` 里不认识的键（如 `"notifyy"`）、`"shortcuts"` 下不认识的叶子，都只跳过那一个键并记一条警告，扩展照常加载；警告只出现在 `/tasks` 设置页顶部的 `⚠` 行里，不在启动输出里。值仍然严格：类型不对、越界、`shortcuts` 里的值不是一个合法 KeyId，都在加载时抛错——值会进执行路径，坏值当场报错比跑到一半再炸好。旧的扁平名 `tasksShortcut` / `releaseShortcut` 同样只跳过并警告，警告里写明改成 `shortcuts.tasks` / `shortcuts.release`。
+**拼错的键不再是致命的**（ADR-0029，修订 2026-12-07）：顶层多写的段（如 `"plugins"`）、`"settings"` 里不认识的键（如 `"notifyy"`）、`"shortcuts"` 下不认识的叶子，都只跳过那一个键并记一条警告，扩展照常加载；警告只出现在 `/pretty-task-tasks` 设置页顶部的 `⚠` 行里，不在启动输出里。值仍然严格：类型不对、越界、`shortcuts` 里的值不是一个合法 KeyId，都在加载时抛错——值会进执行路径，坏值当场报错比跑到一半再炸好。旧的扁平名 `tasksShortcut` / `releaseShortcut` 同样只跳过并警告，警告里写明改成 `shortcuts.tasks` / `shortcuts.release`。
 
-在 `/tasks` 面板列表页按 `s` 可进入配置视图（`mode = "settings"`，`←` 返回列表）：
+在 `/pretty-task-tasks` 面板列表页按 `s` 可进入配置视图（`mode = "settings"`，`←` 返回列表）：
 - 标题栏显示当前写回的目标文件作用域，默认 `project`，按 `t`（或 `Tab`）切换为 `agent`；
 - 每行展示配置项名、当前生效值、来源标记（`env` / `project` / `agent` / `default`）及当前目标文件中的值；若某项正被 `env` 覆盖，界面显式提示文件修改被环境变量遮蔽；
 - 按 `Enter` 切换枚举/开关项或编辑数值/路径项，按 `d` 清除当前目标文件中该项的设定（清除 `shell` / `posixShell` 时同层的 `*ShellPath` 一并清除），所有写回均通过 `writeAtomic` 原子更新 `"settings"` 并完整保留同文件内的 `"templates"`；

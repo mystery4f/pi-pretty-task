@@ -171,7 +171,7 @@ async function drive(steps, label, before, startBadge = "", panelSource = source
   const panel = newPanel(panelSource);
   await panel.settle();
   if (before !== undefined) await before(panel);
-  // The opening frame answers to whatever got the reader here: `/tasks`, or nothing.
+  // The opening frame answers to whatever got the reader here: `/pretty-task-tasks`, or nothing.
   const frames = [capture(panel, `${label}:start`, startBadge)];
   for (const step of steps) {
     // `key` is the panel's own input; `effect` is what happens outside it, such as
@@ -236,8 +236,8 @@ export async function renderList() {
       growWeb();
       await panel.refresh();
     },
-    // The opening frame is what `/tasks` opens, so that is the key its badge names.
-    "/tasks",
+    // The opening frame is what `/pretty-task-tasks` opens, so that is the key its badge names.
+    "/pretty-task-tasks",
   );
   return frames;
 }

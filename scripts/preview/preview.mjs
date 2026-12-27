@@ -52,7 +52,7 @@ function readBaseline() {
     }
   }
 }
-const TITLE = "pi — /tasks — ~/work/storefront";
+const TITLE = "pi — /pretty-task-tasks — ~/work/storefront";
 const TRANSCRIPT_TITLE = "pi — transcript — ~/work/storefront";
 const EDITOR_TITLE = "pi — above the editor";
 /**
@@ -61,7 +61,7 @@ const EDITOR_TITLE = "pi — above the editor";
  * frame must not claim a directory the record never ran in.
  */
 const TOUR_HOME = "~/pi-pretty-task";
-const TOUR_TITLE = `pi — /tasks — ${TOUR_HOME}`;
+const TOUR_TITLE = `pi — /pretty-task-tasks — ${TOUR_HOME}`;
 const tourTitle = (frame) => (frame.title ?? TOUR_TITLE).replace("~/work/storefront", TOUR_HOME);
 
 const kb = (path) => Math.round(statSync(path).size / 102.4) / 10;

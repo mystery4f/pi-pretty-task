@@ -90,7 +90,7 @@ and recreate a loop to change its wording: that is how its history is lost.
 - `pretty_task_loop_list id=<loopId>` — the loop's iterations, newest first, each
   with the tool calls its turn made. A turn with no tool calls and no tick is a
   fire that did nothing.
-- `/tasks` opens the panel; the loop row carries the fire count, the next fire and
+- `/pretty-task-tasks` opens the panel; the loop row carries the fire count, the next fire and
   any failure streak. A failing loop's page adds its last error and when it last
   failed, and `loopDetails` carries the same two as `consecutiveFailures` and
   `lastError`.

@@ -1,5 +1,5 @@
 /**
- * Command seam: `/tasks` is the only door to the panel, and what it leaves
+ * Command seam: `/pretty-task-tasks` is the only door to the panel, and what it leaves
  * behind is the part ADR 0003 actually promises — one status line, no widget.
  * The stop test drives a real process so the panel is proven to act through the
  * store rather than by signalling a pid it happens to know.
@@ -56,7 +56,7 @@ interface LoopStarted {
   status: string;
   fires: number;
 }
-/** Open the panel the way `/tasks` does and hand back the live component. */
+/** Open the panel the way `/pretty-task-tasks` does and hand back the live component. */
 async function openPanel(
   harness: Harness,
   turn?: Turn,
@@ -133,7 +133,7 @@ describe("status line", () => {
 
     expect(running).toContain("2 running");
     expect(running).toContain("1 finished");
-    expect(running).toContain("/tasks");
+    expect(running).toContain("/pretty-task-tasks");
   });
 
   it("has nothing to say when the session has no tasks at all", async () => {
@@ -181,7 +181,7 @@ describe("status line", () => {
     expect(harness.widgetKeys).toContain(SUMMARY_KEY);
   });
 
-  it("is published at session start, before /tasks was ever opened", async () => {
+  it("is published at session start, before /pretty-task-tasks was ever opened", async () => {
     const dir = await makeTempDir();
     cleanup.push(dir.dispose);
     const harness = createHarness({ cwd: dir.path, sessionId: "session-line" });
@@ -267,7 +267,7 @@ describe("status line", () => {
       schedule: "10s",
       prompt: "check the queue",
     });
-    // `/tasks` republishes the summary on the way out, the same paint a status change gives.
+    // `/pretty-task-tasks` republishes the summary on the way out, the same paint a status change gives.
     const first = await openPanel(harness);
     first.panel.handleInput("\u001bq");
     await first.closed;
@@ -312,13 +312,14 @@ describe("status line", () => {
   });
 });
 
-describe("/tasks command", () => {
+describe("/pretty-task-tasks command", () => {
   it("is registered and opens an inline dialog, not a widget", async () => {
     const dir = await makeTempDir();
     cleanup.push(dir.dispose);
     const harness = createHarness({ cwd: dir.path, sessionId: "session-command" });
 
     expect(harness.commandNames).toContain(TASKS_COMMAND);
+    expect(harness.commandNames).not.toContain("tasks");
 
     const { panel, closed } = await openPanel(harness);
     expect(panel.render(100).join("\n")).toContain("No processes here");

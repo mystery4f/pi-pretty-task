@@ -6,7 +6,7 @@
  * Layout mirrors `pi-dual-mem`'s panel widget: a muted frame, one column of
  * margin on each side, text cut to the terminal instead of wrapping. Expanded
  * rows reuse the panel's own kind/exit/badge/number formatting so a record reads
- * the same here as it does in `/tasks`.
+ * the same here as it does in `/pretty-task-tasks`.
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
@@ -148,7 +148,7 @@ export function formatSummaryDetail(
     lines.push(
       theme.fg(
         "muted",
-        truncateToWidth(`… ${String(rest)} more · /tasks shows all`, width, "…", false),
+        truncateToWidth(`… ${String(rest)} more · /pretty-task-tasks shows all`, width, "…", false),
       ),
     );
   }

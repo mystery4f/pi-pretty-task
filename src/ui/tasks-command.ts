@@ -1,5 +1,5 @@
 /**
- * The `/tasks` command: it opens the panel and, once the panel is gone, leaves
+ * The `/pretty-task-tasks` command: it opens the panel and, once the panel is gone, leaves
  * exactly one status-line summary in its place (#10, ADR 0003).
  *
  * This module is the seam between pi's command API and the panel: it builds the
@@ -59,7 +59,7 @@ import { SummaryWidget, type SummaryWidgetState } from "./summary-widget.js";
  */
 
 /** Command name the user types, without the leading slash: the door's typing form. */
-export const TASKS_COMMAND = "tasks";
+export const TASKS_COMMAND = "pretty-task-tasks";
 
 /** The pair a load with no configuration binds: the platform's own defaults (ADR-0037). */
 const DEFAULT_SHORTCUTS = defaultShortcuts(process.platform);
@@ -83,7 +83,7 @@ export const TASKS_COMMAND_LABEL = `/${TASKS_COMMAND}`;
  */
 export const TASKS_HINT = tasksHint(DEFAULT_SHORTCUTS);
 
-/** The same hint for one load's door: `/tasks or Alt+Shift+B`. */
+/** The same hint for one load's door: `/pretty-task-tasks or Alt+Shift+B`. */
 export function tasksHint(shortcuts: Shortcuts): string {
   return `${TASKS_COMMAND_LABEL} or ${shortcuts.tasks.label}`;
 }
@@ -266,7 +266,7 @@ export function panelSourceFor(
 }
 
 /**
- * Register `/tasks`. The panel takes the editor slot as an inline dialog, and the only lasting
+ * Register `/pretty-task-tasks`. The panel takes the editor slot as an inline dialog, and the only lasting
  * trace of it is one status line — never a widget, never a footer.
  */
 export function registerTasksCommand(

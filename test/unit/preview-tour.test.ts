@@ -102,7 +102,7 @@ describe("the preview storyboard", () => {
     const text = LEGEND.join("\n");
     expect(text).toContain("ctrl+shift+b");
     expect(text).toContain("Esc");
-    expect(text).toContain("/tasks");
+    expect(text).toContain("/pretty-task-tasks");
     for (const drawn of ["r follow", "c path", "← back"]) {
       expect(
         text,
@@ -154,7 +154,7 @@ describe("the preview storyboard", () => {
   });
 
   it("badges only keys the panel or the host answers to", () => {
-    // A badge names something you PRESS. The command form `/tasks` is text you type,
+    // A badge names something you PRESS. The command form `/pretty-task-tasks` is text you type,
     // so it is not in the set: a frame that badged it would tell a reader to press a
     // key that does not exist. The door's key form is, spelled the way the hint is.
     const allowed = new Set<string>(["ctrl+shift+b", TASKS_SHORTCUT_LABEL]);

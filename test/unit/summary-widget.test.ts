@@ -62,7 +62,7 @@ interface DrawOptions {
 function widget(options: DrawOptions = {}): SummaryWidget {
   const state = { expanded: options.expanded ?? false };
   return new SummaryWidget({
-    folded: options.folded ?? "2 running · /tasks or Alt+Shift+B",
+    folded: options.folded ?? "2 running · /pretty-task-tasks or Alt+Shift+B",
     views: options.views ?? [],
     now: () => NOW,
     isExpanded: () => state.expanded,
@@ -86,7 +86,7 @@ describe("the summary widget frame", () => {
     expect(lines).toHaveLength(3);
     expect(lines[0]?.trimEnd()).toContain(`╭─ ${SUMMARY_TITLE} `);
     expect(lines[0]?.trimEnd().endsWith("╮")).toBe(true);
-    expect(lines[1]?.trim()).toMatch(/^│ 2 running · \/tasks or Alt\+Shift\+B +│$/);
+    expect(lines[1]?.trim()).toMatch(/^│ 2 running · \/pretty-task-tasks or Alt\+Shift\+B +│$/);
     expect(lines[2]?.trim()).toMatch(/^╰─+╯$/);
   });
 
@@ -155,7 +155,7 @@ describe("the summary widget details", () => {
     const lines = text(80, { views, expanded: true }).join("\n");
     expect(lines).toContain(`job-${String(SUMMARY_DETAIL_ROWS + 1)}`);
     expect(lines).not.toContain(`job-0 `);
-    expect(lines).toContain("… 2 more · /tasks shows all");
+    expect(lines).toContain("… 2 more · /pretty-task-tasks shows all");
   });
 
   it("carries the status word, kind, exit code and badges of a record", () => {

@@ -1,5 +1,5 @@
 /**
- * The `/tasks` panel: one inline dialog over every task in the session, list and detail.
+ * The `/pretty-task-tasks` panel: one inline dialog over every task in the session, list and detail.
  *
  * It is a plain pi-tui `Component` with no state of its own beyond keys and
  * pixels: records and processes belong to the store, and the panel reaches them

@@ -4,7 +4,7 @@
  * The story is one session: a command is typed in an ordinary pi session, it runs,
  * `ctrl+shift+b` moves it off the front, the card it leaves lands in the transcript,
  * and from then on the same task — same id, same command, same exit code — is read
- * through `/tasks`. Every row and every sentence comes from the captured store in
+ * through `/pretty-task-tasks`. Every row and every sentence comes from the captured store in
  * `record/session.json` (see `capture-record.mjs`) or from a shipped renderer; a
  * frame may not print an id the store does not hold.
  *
@@ -15,7 +15,7 @@
  * `label` is the frame a renderer produced (`drive()` labels them `<render>:<step>`),
  * `key` is what the frame answers to — the badge drawn in the window shows it, and it
  * must be something the panel or the host really answers to (a token from `keys.ts`,
- * `ctrl+shift+b`, `/tasks`); a typing step keeps the key that opened search, because
+ * `ctrl+shift+b`, `/pretty-task-tasks`); a typing step keeps the key that opened search, because
  * a typed letter is not a key the panel binds. `surface` names the user-visible
  * surface the frame proves, one of `SURFACES`.
  *
@@ -188,8 +188,8 @@ export const SURFACES = [
 export const LEGEND = [
   "ctrl+shift+b moves one waiting command to the background — a foreground command, or a wait: true call",
   "Esc on that blocked call ends the wait; the command keeps running",
-  // The door is a key here; `/tasks` is the typing form the status line also prints.
-  "Shift+↓ opens this panel at any time; /tasks does the same when typing is easier",
+  // The door is a key here; `/pretty-task-tasks` is the typing form the status line also prints.
+  "Shift+↓ opens this panel at any time; /pretty-task-tasks does the same when typing is easier",
 ];
 
 /**

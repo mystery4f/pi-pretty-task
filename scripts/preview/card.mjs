@@ -4,7 +4,7 @@
  *
  * A card is a session entry, not a panel page, so `render.mjs` cannot reach it
  * with keystrokes — this file hands the entry straight to the renderer, which is
- * also why the image is worth having: nobody sees the card in a `/tasks` shot.
+ * also why the image is worth having: nobody sees the card in a `/pretty-task-tasks` shot.
  */
 
 import { visibleWidth } from "@earendil-works/pi-tui";

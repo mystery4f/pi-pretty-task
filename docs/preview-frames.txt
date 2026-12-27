@@ -257,7 +257,7 @@
 ===== status (5 rows) =====
 
  ╭─ pretty-task ──────────────────────────────────────────────────────────────────────────────╮
- │ 8 running · 1 signal · 9 finished · /tasks or Shift+↓                                      │
+ │ 8 running · 1 signal · 9 finished · /pretty-task-tasks or Shift+↓                          │
  ╰────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -545,7 +545,7 @@ same way.
 ===== status:line (5 rows) =====
 
  ╭─ pretty-task ──────────────────────────────────────────────────────────────────────────────╮
- │ 9 running · 1 signal · 9 finished · /tasks or Shift+↓                                      │
+ │ 9 running · 1 signal · 9 finished · /pretty-task-tasks or Shift+↓                          │
  ╰────────────────────────────────────────────────────────────────────────────────────────────╯
 
 

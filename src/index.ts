@@ -485,7 +485,7 @@ export function createExtension(
   pi.registerMessageRenderer(LOOP_SIGNAL_CUSTOM_TYPE, renderLoopSignal);
   pi.registerMessageRenderer(LOOP_WAKE_CUSTOM_TYPE, renderLoopWake);
   pi.registerEntryRenderer(TASK_DETACHED_ENTRY_TYPE, detachedCardRenderer(shortcuts.release));
-  // A click on the summary card flips this; it survives every status publish and `/tasks` panel close.
+  // A click on the summary card flips this; it survives every status publish and `/pretty-task-tasks` panel close.
   const summaryState: SummaryWidgetState = { expanded: false };
   registerTasksCommand(
     pi,
@@ -604,7 +604,7 @@ export function createExtension(
   });
 
   // The status line is the panel's lasting trace (ADR-0003): it has to exist
-  // before anyone opens `/tasks`, and it has to follow the tasks it counts.
+  // before anyone opens `/pretty-task-tasks`, and it has to follow the tasks it counts.
   let statusUi: ExtensionUIContext | undefined;
   let statusScope: TaskScope | undefined;
   const publishStatusLine = (): void => {
@@ -710,7 +710,7 @@ export function createExtension(
     statusScope = scope;
     foreground.setScope(scope);
     uiAttached = hasUi;
-    // The line exists before the panel is ever opened; `/tasks` only refreshes it,
+    // The line exists before the panel is ever opened; `/pretty-task-tasks` only refreshes it,
     // so the first paint is awaited rather than left to race the session start.
     await publishStatus(ui, processTasks, loops, chainTasks, scope, shortcuts, summaryState, now);
     // Old sessions are reclaimed here, once per session start and never on a

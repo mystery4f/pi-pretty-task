@@ -1,5 +1,5 @@
 /**
- * Panel seam: the `/tasks` overlay is one screen of keyboard interaction, so it
+ * Panel seam: the `/pretty-task-tasks` overlay is one screen of keyboard interaction, so it
  * is driven here the way a terminal drives it — raw key bytes in, rendered lines
  * out. The panel reads through a narrow source, so these tests need no process.
  *

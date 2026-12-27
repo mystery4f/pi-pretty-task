@@ -1,5 +1,5 @@
 /**
- * The `/tasks` settings view (`mode = "settings"`).
+ * The `/pretty-task-tasks` settings view (`mode = "settings"`).
  *
  * One schema table drives the page (ADR-0047): each setting carries its label,
  * description, control kind, allowed values and group, so the tab bar, the rows,

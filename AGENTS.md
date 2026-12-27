@@ -9,7 +9,7 @@ Two jobs, one package: run long-lived shell commands in the background (`Task`),
 - **Loop** — a schedule. On fire it sends a stored prompt into the session via `pi.sendMessage(prompt, { deliverAs: "followUp", triggerTurn: true })`. A Loop never spawns a process and holds no `command` field.
 - **Iteration** — one agent turn produced by one Loop fire. It records every tool call made in that turn through `pi.on("tool_execution_start")` / `tool_execution_end`, keyed by tool call id.
 - **Task** — one background process record, either started by the user's `pretty_task_bg_run` or by a tool call inside an Iteration (carrying `iterationId`).
-- **Panel** — the `/tasks` overlay listing Iterations and Tasks; closing it leaves one status-line summary.
+- **Panel** — the `/pretty-task-tasks` overlay listing Iterations and Tasks; closing it leaves one status-line summary.
 
 Decisions with rationale live in `docs/adr/`. `GLOSSARY.md` holds the vocabulary; use its terms in code, docs and replies.
 
@@ -29,7 +29,7 @@ src/config/            settings.ts — pretty-task.json 的四层解析与 "sett
 src/tasks/base/         Task supertype: kind-tagged record, store, atomic writes, snapshots
 src/tasks/process/      spawn, process-tree kill, output files, exit codes
 src/tasks/loop/         interval scheduling, pump, fire → sendMessage, iteration recording
-src/ui/                 /tasks overlay (both kinds), detail view, message renderers
+src/ui/                 /pretty-task-tasks overlay (both kinds), detail view, message renderers
 docs/                   scope + ADRs + reviews (prose docs in Chinese)
 test/unit/              tests whose subject never leaves the process, and spawns nothing
 test/integration/       tests that spawn a real child and stop a real tree
