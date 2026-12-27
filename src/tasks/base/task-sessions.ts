@@ -59,7 +59,7 @@ const ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 const ID_SUFFIX_LENGTH = 5;
 /**
  * The first characters of an id say which kind of task it names, so a quoted id
- * (`bg-1a2cf`, `lp-1a2cf`, `lc-1a2cf`, `ch-1a2cf`) is readable without the panel
+ * (`bg-1a2cf`, `lp-1a2cf`, `lc-1a2cf`, `ch-1a2cf`, `ev-1a2cf`) is readable without the panel
  * in front of you.
  */
 const ID_PREFIX = {
@@ -67,6 +67,7 @@ const ID_PREFIX = {
   "prompt-loop": "lp-",
   "cmd-loop": "lc-",
   chain: "ch-",
+  "event-loop": "ev-",
 } satisfies Record<TaskKind, string>;
 
 export class TaskSessions {

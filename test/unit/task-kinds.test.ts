@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import type { TaskKind } from "../../src/tasks/base/task.js";
 import { kindFor, TASK_KINDS } from "../../src/tasks/kinds.js";
 
-const KINDS: readonly TaskKind[] = ["process", "prompt-loop", "cmd-loop", "chain"];
+const KINDS: readonly TaskKind[] = ["process", "prompt-loop", "cmd-loop", "chain", "event-loop"];
 
 describe("the kind table", () => {
   it("answers for every arm of the union", () => {
@@ -38,9 +38,9 @@ describe("the kind table", () => {
   });
 
   it("refuses a kind no module answers for", () => {
-    // `event-loop` is the next arm to be added (ADR-0036): until its module is
-    // registered, a file that names it is corruption rather than a guess.
-    expect(kindFor("event-loop")).toBeUndefined();
+    // A word from an unknown schema is corruption rather than a guess, now that
+    // every arm of the union has registered its module.
+    expect(kindFor("future-kind")).toBeUndefined();
     expect(kindFor(undefined)).toBeUndefined();
     expect(kindFor("Process")).toBeUndefined();
   });

@@ -27,11 +27,14 @@ import { isCount, isFiniteNumber, isObject, isStatus } from "./validate.js";
  * fire history and added the parent link a fire child carries. Version 5 adds
  * the `chain` arm and the three statuses its steps use (`waiting`, `skipped`,
  * `stopped`), and separates the parent link from the fire link, so a step can
- * name its chain without claiming to be a fire. Every older version still loads
- * — each one only added arms, fields and statuses, so nothing a reader knew
- * before is spelled differently now — and saving writes version 5.
+ * name its chain without claiming to be a fire. Version 6 adds the `event-loop`
+ * arm (ADR-0036, ADR-0056): a standing wake-source listener with a trigger source
+ * and a listening intent but no schedule, sharing the prompt-led fields with a
+ * prompt loop. Every older version still loads — each one only added arms, fields
+ * and statuses, so nothing a reader knew before is spelled differently now — and
+ * saving writes version 6.
  */
-export const TASK_FILE_VERSION = 5;
+export const TASK_FILE_VERSION = 6;
 
 /** One session's task records as they are stored. */
 export interface TaskFile {
@@ -41,8 +44,8 @@ export interface TaskFile {
 
 /**
  * One record, checked for everything shared plus the fields of its arm. Every
- * arm is strict here: a loop record without its schedule, or a cmd loop without
- * its command, is corruption, not an older generation to guess at. `legacyKind`
+ * arm is strict here: a scheduled loop record without its schedule, or a cmd loop
+ * without its command, is corruption, not an older generation to guess at. `legacyKind`
  * is true only for a version 1 or 2 document, where `loop` still names what is
  * now an prompt loop.
  */
@@ -80,8 +83,9 @@ export function parseTaskFile(text: string): Task[] | undefined {
   if (!isObject(document)) return undefined;
   // Every earlier version is readable, because each one only added arms, fields
   // and statuses: a version 1 or 2 record takes its own `createdAt` as recency and
-  // an old `loop` reads as an prompt loop, and versions 3 and 4 are the shapes before
-  // cmd loops and before chains. A newer, unknown version cannot be guessed at,
+  // an old `loop` reads as an prompt loop, versions 3 and 4 are the shapes before
+  // cmd loops and before chains, and version 5 is the shape before event loops. A
+  // newer, unknown version cannot be guessed at,
   // so the earlier generation is the safer answer.
   const version = document.version;
   if (!isCount(version) || version < 1 || version > TASK_FILE_VERSION) {

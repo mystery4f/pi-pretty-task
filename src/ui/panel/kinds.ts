@@ -11,7 +11,7 @@ import { formatAge, formatDuration } from "../../tasks/base/format.js";
 import type { Task, TaskKind } from "../../tasks/base/task.js";
 import type { KindWord, TaskKindPage } from "./kind.js";
 import { chainPage } from "./kinds/chain.js";
-import { cmdLoopPage, promptLoopPage } from "./kinds/loop.js";
+import { cmdLoopPage, eventLoopPage, promptLoopPage } from "./kinds/loop.js";
 import { processPage } from "./kinds/process.js";
 import type { PanelTaskView } from "./model.js";
 
@@ -20,6 +20,7 @@ export const PAGE_KINDS: Readonly<Record<TaskKind, TaskKindPage>> = {
   "prompt-loop": promptLoopPage,
   "cmd-loop": cmdLoopPage,
   chain: chainPage,
+  "event-loop": eventLoopPage,
 };
 
 /** The word a row prints for its kind, and a search can type. */

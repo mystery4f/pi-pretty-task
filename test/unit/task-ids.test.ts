@@ -32,24 +32,28 @@ describe("task ids", () => {
     const promptLoopId = sessions.createId(session, "prompt-loop");
     const cmdLoopId = sessions.createId(session, "cmd-loop");
     const chainId = sessions.createId(session, "chain");
+    const eventLoopId = sessions.createId(session, "event-loop");
 
     expect(processId).toMatch(/^bg-[a-z0-9]{5}$/);
     expect(promptLoopId).toMatch(/^lp-[a-z0-9]{5}$/);
     expect(cmdLoopId).toMatch(/^lc-[a-z0-9]{5}$/);
     expect(chainId).toMatch(/^ch-[a-z0-9]{5}$/);
+    expect(eventLoopId).toMatch(/^ev-[a-z0-9]{5}$/);
     // Three characters of prefix plus five of randomness: the example `bg-1a2cf`
     // is eight cells.
     expect(processId).toHaveLength(8);
     expect(promptLoopId).toHaveLength(8);
     expect(cmdLoopId).toHaveLength(8);
     expect(chainId).toHaveLength(8);
+    expect(eventLoopId).toHaveLength(8);
     // One namespace per session: the collision check spans the whole id, so the
-    // four prefixes never compete for it, and none of the ids is already taken.
-    expect(new Set([processId, promptLoopId, cmdLoopId, chainId]).size).toBe(4);
+    // five prefixes never compete for it, and none of the ids is already taken.
+    expect(new Set([processId, promptLoopId, cmdLoopId, chainId, eventLoopId]).size).toBe(5);
     expect(session.tasks.has(processId)).toBe(false);
     expect(session.tasks.has(promptLoopId)).toBe(false);
     expect(session.tasks.has(cmdLoopId)).toBe(false);
     expect(session.tasks.has(chainId)).toBe(false);
+    expect(session.tasks.has(eventLoopId)).toBe(false);
   });
 
   it("treats an id restored from disk as taken instead of reissuing it", async () => {

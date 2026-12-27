@@ -14,7 +14,7 @@ import type { TasksPanel } from "./tasks-panel.js";
 import type { PanelHost, PanelView } from "./view.js";
 
 /** The short word a row prints for its kind, and the word a search may type. */
-export type KindWord = "proc" | "llm" | "cmd" | "chn";
+export type KindWord = "proc" | "llm" | "cmd" | "chn" | "evt";
 
 /** A word the kind answers to in a search, beyond its name, id, status and kind. */
 export interface SearchWord {

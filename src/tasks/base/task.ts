@@ -4,8 +4,8 @@
  * A Task carries what the kinds share — id, name, status and timeline. The
  * `kind` discriminator selects the arm, so fields that only mean something for
  * one kind live on that arm instead of being optional on a single flat object.
- * The `process`, `prompt-loop`, `cmd-loop` and `chain` arms are the four implemented
- * kinds, and all of them live in this one union so the store and the panel can
+ * The `process`, `prompt-loop`, `cmd-loop`, `chain` and `event-loop` arms are the
+ * five kinds, and all of them live in this one union so the store and the panel can
  * carry them together (ADR-0005).
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
@@ -45,7 +45,7 @@ export type TaskStatus =
 export type KillReason = "user" | "timeout" | "output_cap" | "shutdown";
 
 /** Which kind of work a task represents. */
-export type TaskKind = "process" | "prompt-loop" | "cmd-loop" | "chain";
+export type TaskKind = "process" | "prompt-loop" | "cmd-loop" | "chain" | "event-loop";
 
 /** Fields every task carries, whatever its kind. */
 export interface TaskBase {
@@ -258,12 +258,12 @@ export interface LoopBase extends TaskBase {
   consecutiveFailures?: number;
 }
 /**
- * An prompt loop: a schedule that wakes the assistant with a stored prompt
- * (ADR-0001). It owns no command and no output file: a fire is a message, and
- * what the resulting turn does is recorded as an Iteration.
+ * What a loop that wakes the assistant keeps: the prompt it reads, the gate that
+ * must pass and the turns it woke. Prompt loops and event loops share this shape
+ * so prompt paths, gate checks and iteration history cannot drift apart between
+ * them (ADR-0036).
  */
-export interface PromptLoopTask extends LoopBase {
-  readonly kind: "prompt-loop";
+export interface PromptLedLoop {
   /**
    * The text the loop was created with: the seed a fire writes back when the
    * prompt file cannot be read, never the text a fire sends (ADR-0024) — the file
@@ -279,9 +279,9 @@ export interface PromptLoopTask extends LoopBase {
   promptWarning?: string;
 
   /**
-   * The gate a fire must pass before it wakes the model (ADR-0033). Absent means
-   * every due fire wakes it, which is what a prompt loop did before the field
-   * existed. Mutable on purpose — an update replaces the gate in place.
+   * The gate a fire must pass before it wakes the model (ADR-0033, ADR-0035).
+   * Absent means every due fire wakes it, which is what a prompt loop did before
+   * the field existed. Mutable on purpose — an update replaces the gate in place.
    */
   guard?: LoopGuard;
   /** Due fires the gate refused in a row, cleared by the next fire that passes. */
@@ -289,7 +289,7 @@ export interface PromptLoopTask extends LoopBase {
   /** The most recent refusal, cleared with the streak so the two never disagree. */
   lastGuardRefusal?: GuardRefusal;
   /**
-   * The turns this schedule woke, oldest first, each a child record and never a
+   * The turns this loop woke, oldest first, each a child record and never a
    * task of its own (ADR-0002). Capped by ITERATION_HISTORY_LIMIT.
    */
   iterations: Iteration[];
@@ -303,6 +303,29 @@ export interface PromptLoopTask extends LoopBase {
   lastError?: string;
   /** Epoch ms of that failed turn, cleared with it. */
   lastFailureAt?: number;
+}
+
+/**
+ * An prompt loop: a schedule that wakes the assistant with a stored prompt
+ * (ADR-0001). It owns no command and no output file: a fire is a message, and
+ * what the resulting turn does is recorded as an Iteration.
+ */
+export interface PromptLoopTask extends LoopBase, PromptLedLoop {
+  readonly kind: "prompt-loop";
+}
+
+/**
+ * An event loop: a standing listener on a wake source (ADR-0036, ADR-0056). It
+ * has no schedule and no command — a signal from its source wakes the assistant
+ * with the stored prompt. `listening` is the user's intent and survives restarts;
+ * whether a source is actually armed is runtime state, not part of the record.
+ */
+export interface EventLoopTask extends Omit<LoopBase, "schedule">, PromptLedLoop {
+  readonly kind: "event-loop";
+  /** The wake source this loop listens to, by catalogue name; no per-trigger key (ADR-0056). */
+  readonly trigger: { readonly source: string };
+  /** Whether the user asked the loop to listen; arming is separate runtime state (ADR-0036). */
+  listening: boolean;
 }
 
 /**
@@ -384,4 +407,4 @@ export interface ChainTask extends TaskBase {
 export const FIRE_HISTORY_LIMIT = 50;
 
 /** One tracked unit of work: a process task, a loop or a chain, never a second list. */
-export type Task = ProcessTask | PromptLoopTask | CmdLoopTask | ChainTask;
+export type Task = ProcessTask | PromptLoopTask | CmdLoopTask | ChainTask | EventLoopTask;

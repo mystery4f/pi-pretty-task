@@ -112,6 +112,23 @@ export const cmdLoopPage: TaskKindPage = {
   render: renderCommandLoopDetail,
 };
 
+export const eventLoopPage: TaskKindPage = {
+  kind: "event-loop",
+  tab: "loops",
+  word: "evt",
+  isRoot: () => true,
+  exit: () => "",
+  badges: (task) =>
+    task.kind === "event-loop" && (task.consecutiveRefusals ?? 0) > 0 ? ["⏸ guard"] : [],
+  numbers: () => "",
+  namePrinted: () => true,
+  searchWords: (task) =>
+    task.kind === "event-loop" ? [{ field: "prompt", text: task.prompt }] : [],
+  newestFire: (task) => (task.kind === "event-loop" ? task.iterations.at(-1)?.fire : undefined),
+  input: () => {},
+  render: () => [],
+};
+
 function handleLoopDetailInput(panel: TasksPanel, data: string, task: PromptLoopTask): void {
   if (matchesKey(data, "left")) {
     panel.clearFireCursor();

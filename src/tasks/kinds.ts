@@ -16,7 +16,7 @@
 import type { TaskKindRecord } from "./base/kind.js";
 import type { TaskKind } from "./base/task.js";
 import { chainKind } from "./chain/kind.js";
-import { cmdLoopKind, promptLoopKind } from "./loop/kind.js";
+import { cmdLoopKind, eventLoopKind, promptLoopKind } from "./loop/kind.js";
 import { processKind } from "./process/kind.js";
 
 export const TASK_KINDS: Readonly<Record<TaskKind, TaskKindRecord>> = {
@@ -24,6 +24,7 @@ export const TASK_KINDS: Readonly<Record<TaskKind, TaskKindRecord>> = {
   "prompt-loop": promptLoopKind,
   "cmd-loop": cmdLoopKind,
   chain: chainKind,
+  "event-loop": eventLoopKind,
 };
 
 /** The module that answers for a `kind` read from a file, or nothing for a word no arm uses. */

@@ -14,6 +14,7 @@ import { previousTaskRecordPath, taskRecordPath } from "../../src/tasks/base/run
 import type {
   ChainTask,
   CmdLoopTask,
+  EventLoopTask,
   ProcessTask,
   PromptLoopTask,
 } from "../../src/tasks/base/task.js";
@@ -69,6 +70,24 @@ function loopRecord(overrides: Partial<PromptLoopTask> = {}): PromptLoopTask {
     iterations: [],
     ...overrides,
   } as PromptLoopTask;
+}
+
+/** An event loop: a standing wake-source listener with no schedule and the prompt-led fields. */
+function eventLoopRecord(overrides: Partial<EventLoopTask> = {}): EventLoopTask {
+  return {
+    id: "ev34ef",
+    kind: "event-loop",
+    name: "watch inbox",
+    status: "running",
+    createdAt: 1_700_000_000_000,
+    updatedAt: 1_700_000_000_000,
+    trigger: { source: "inbox" },
+    listening: true,
+    prompt: "handle the new mail",
+    fires: 0,
+    iterations: [],
+    ...overrides,
+  };
 }
 
 /** A command loop: a schedule with a command, its last three fires kept for the row. */
@@ -190,7 +209,7 @@ describe("the task record file", () => {
     const saved = JSON.parse(await readFile(taskRecordPath(directory), "utf8")) as {
       version: number;
     };
-    expect(saved.version).toBe(5);
+    expect(saved.version).toBe(6);
   });
 
   it("reads a version 2 loop as an prompt loop and keeps its schedule across the upgrade", async () => {
@@ -232,7 +251,7 @@ describe("the task record file", () => {
     const saved = JSON.parse(await readFile(taskRecordPath(directory), "utf8")) as {
       version: number;
     };
-    expect(saved.version).toBe(5);
+    expect(saved.version).toBe(6);
 
     const reloaded = await new TaskStore(directory).load();
     expect(reloaded).toEqual(loaded);
@@ -685,7 +704,7 @@ describe("the task record file", () => {
     expect(stored.cursor).toBe(2);
   });
 
-  it("reads a version 4 document, the shape before chains, and writes the chain-aware version", async () => {
+  it("reads a version 4 document, the shape before chains, and writes the current version", async () => {
     const directory = await stateDirectory();
     const records = [processTask(), loopRecord(), cmdLoopRecord()];
     await writeFile(
@@ -701,7 +720,133 @@ describe("the task record file", () => {
     const saved = JSON.parse(await readFile(taskRecordPath(directory), "utf8")) as {
       version: number;
     };
-    expect(saved.version).toBe(5);
+    expect(saved.version).toBe(6);
+  });
+
+  it("reads a version 5 document, the shape before event loops, and writes version 6", async () => {
+    const directory = await stateDirectory();
+    const records = [processTask(), loopRecord(), cmdLoopRecord()];
+    await writeFile(
+      taskRecordPath(directory),
+      JSON.stringify({ version: 5, tasks: records }),
+      "utf8",
+    );
+
+    const loaded = await new TaskStore(directory).load();
+    expect(loaded).toEqual(records);
+
+    await new TaskStore(directory).save(loaded);
+    const saved = JSON.parse(await readFile(taskRecordPath(directory), "utf8")) as {
+      version: number;
+    };
+    expect(saved.version).toBe(6);
+  });
+
+  it("round-trips an event loop with its trigger source and listening intent at version 6", async () => {
+    const directory = await stateDirectory();
+    const record = eventLoopRecord({
+      iterations: [
+        {
+          fire: 1,
+          startedAt: 1_700_000_000_100,
+          endedAt: 1_700_000_001_000,
+          status: "completed",
+          droppedCalls: 0,
+          calls: [],
+        },
+      ],
+    });
+
+    await new TaskStore(directory).save([record]);
+    const saved = JSON.parse(await readFile(taskRecordPath(directory), "utf8")) as {
+      version: number;
+      tasks: Array<Record<string, unknown>>;
+    };
+    expect(saved.version).toBe(6);
+    expect(saved.tasks[0]).toMatchObject({
+      kind: "event-loop",
+      trigger: { source: "inbox" },
+      listening: true,
+    });
+    expect(saved.tasks[0]?.schedule).toBeUndefined();
+
+    const loaded = await new TaskStore(directory).load();
+    expect(loaded).toEqual([record]);
+    const stored = loaded[0];
+    if (stored?.kind !== "event-loop") throw new Error("the event loop did not load");
+    expect(stored.trigger).toEqual({ source: "inbox" });
+    expect(stored.listening).toBe(true);
+  });
+
+  it("interrupts an event loop's running iteration on restart and keeps listening", async () => {
+    const directory = await stateDirectory();
+    const loop = eventLoopRecord({
+      listening: true,
+      iterations: [
+        {
+          fire: 1,
+          startedAt: 1_700_000_000_100,
+          status: "running",
+          droppedCalls: 0,
+          calls: [
+            {
+              id: "call-a",
+              tool: "bash",
+              subject: "check mail",
+              startedAt: 1_700_000_000_200,
+              status: "running",
+            },
+          ],
+        },
+      ],
+    });
+    await new TaskStore(directory).save([loop]);
+
+    const [record] = await new TaskStore(directory, { now: () => 1_700_000_009_000 }).load();
+    if (record?.kind !== "event-loop") throw new Error("the event loop did not load");
+    expect(record.status).toBe("running");
+    expect(record.updatedAt).toBe(1_700_000_009_000);
+    expect(record.listening).toBe(true);
+    expect(record.trigger).toEqual({ source: "inbox" });
+    expect(record.iterations[0]).toMatchObject({
+      status: "interrupted",
+      endedAt: 1_700_000_009_000,
+    });
+    expect(record.iterations[0]?.calls[0]).toMatchObject({
+      status: "interrupted",
+      endedAt: 1_700_000_009_000,
+      durationMs: 8_800,
+    });
+  });
+
+  it("defaults a missing listening flag to false and rejects malformed event-loop fields", async () => {
+    const directory = await stateDirectory();
+    const older: Record<string, unknown> = { ...eventLoopRecord() };
+    delete older.listening;
+    await writeFile(
+      taskRecordPath(directory),
+      JSON.stringify({ version: 6, tasks: [older] }),
+      "utf8",
+    );
+    const [loaded] = await new TaskStore(directory).load();
+    if (loaded?.kind !== "event-loop") throw new Error("the event loop did not load");
+    expect(loaded.listening).toBe(false);
+
+    const base: Record<string, unknown> = { ...eventLoopRecord() };
+    const invalid = [
+      { ...base, schedule: "5m" },
+      { ...base, trigger: { source: "inbox", key: "event-1" } },
+      { ...base, trigger: {} },
+      { ...base, listening: "yes" },
+    ];
+    for (const record of invalid) {
+      await writeFile(
+        taskRecordPath(directory),
+        JSON.stringify({ version: 6, tasks: [record] }),
+        "utf8",
+      );
+      expect(await new TaskStore(directory).load()).toEqual([]);
+    }
   });
 
   it("ends a chain a restart left running as interrupted, and stops the steps still waiting", async () => {
