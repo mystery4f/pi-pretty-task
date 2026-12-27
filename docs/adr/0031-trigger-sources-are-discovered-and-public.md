@@ -4,6 +4,8 @@
 
 已接受（2026-12-01）
 
+部分被 [ADR-0056](0056-wake-sources-are-zero-import-factories.md) 取代（2026-12-27）：公开子路径 `pi-pretty-task/sources`、`TriggerSource` / `TriggerSignal` / `pollSource` 与 `loopId` 取消，源改为零 import 的 `ctx` 工厂；`lastSignalKey` 去重改为 200 key 窗口；项目级源要显式信任，同 id 优先级改为内置 > 用户级 > 项目级。目录两层、失败隔离与可见清单仍有效。
+
 ## 背景
 
 #60 要让一个外部事件（GitHub issue、邮件、别人投放进目录的文件）触发一个**已经存在**的 loop，而不是再造一套调度。设计过程中又追加了三条要求，彼此拉扯：

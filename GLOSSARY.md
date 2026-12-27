@@ -1,11 +1,11 @@
 # pi-pretty-task
 
-一个 pi 扩展包：用一个面板管理同一套 Task，按 kind 分四类——跑命令的后台进程（`process`）、定时唤醒 LLM 的循环（`prompt-loop`）、定时跑命令的循环（`cmd-loop`），以及把多个进程排成队列的链（`chain`）。
+一个 pi 扩展包：用一个面板管理同一套 Task，按 kind 分五类——跑命令的后台进程（`process`）、定时唤醒 LLM 的循环（`prompt-loop`）、定时跑命令的循环（`cmd-loop`）、由外部事件唤醒 LLM 的循环（`event-loop`），以及把多个进程排成队列的链（`chain`）。
 
 ## Language
 
 **Task**:
-会话里一条可追踪的工作单位，有一个 id（带 kind 前缀）、名字、状态与时间线。四种 kind 共用这些字段，在面板里按页分开列，计数合在一起统计。
+会话里一条可追踪的工作单位，有一个 id（带 kind 前缀）、名字、状态与时间线。五种 kind 共用这些字段，在面板里按页分开列，计数合在一起统计。
 _Avoid_: job, bg item, background job, task list entry
 
 **Process task**:
@@ -17,15 +17,31 @@ _Avoid_: bg task, background job, subprocess, shell task
 _Avoid_: cron, timer, scheduler, job, watcher, loop（单独用时含义太宽）
 
 **Prompt file**:
-Llm loop task 的提示词落盘成的那一个文件：每一发从它读出正文送进会话，所以改它不必重建 loop 就生效，改文件对下一发生效、对正在跑的 turn 不生效。地址由 loop id 派生，用户与模型都不提供路径（ADR-0024）。记录上的 `prompt` 是创建时的原文兼重建源，不是真源——只有文件缺失或不可读时才用它重建。
+Llm loop task 与 Event loop task 的提示词落盘成的那一个文件：每一发从它读出正文送进会话，所以改它不必重建 loop 就生效，改文件对下一发生效、对正在跑的 turn 不生效。地址由 loop id 派生，用户与模型都不提供路径（ADR-0024）。记录上的 `prompt` 是创建时的原文兼重建源，不是真源——只有文件缺失或不可读时才用它重建。
 _Avoid_: prompt path, prompt template, template file
 
 **Cmd loop task**:
 `kind: "cmd-loop"` 的 Task。到点跑一条命令，每次触发产生一个普通的 Process task 作为子记录。和 Llm loop task 共用一个调度器，区别只在触发后做什么。
 _Avoid_: shell loop, cron job, monitor
 
+**Event loop task**:
+`kind: "event-loop"` 的 Task。不排档期：收到 Wake event 才唤醒 LLM 跑一轮，把 loop 的 prompt 送进会话，末尾附一行纯数据 `wake event: <source> · key <id>`（合并多条时 `keys k1, k2, k3 (+N more)`）。新建后要显式 `listen`；上一发没结束时到达的事件挂起合并（最多 5 个 key 加总数），当前发结束后补一次唤醒，仍守 30 秒最小间隔。guard、Prompt file、Iteration 与 Llm loop task 共用同一套。
+_Avoid_: trigger loop, signal loop, watcher, event listener
+
+**Wake source**:
+使用者写的一个零 import 的 `.mjs` 文件，放在 `pretty-task/sources/` 约定目录里（用户级或项目级），把外部世界发生的事报给插件；插件只提供基座与 `ctx` 入口，不内置具体源。导出 `(ctx) => ({ id, describe?, watch(emit), stop() })`，工厂阶段不碰 I/O，副作用全在 `watch()` 里。项目级源要显式信任后才加载；同一 `id` 按内置 > 用户级 > 项目级取一个，其余跳过并通知。
+_Avoid_: trigger, watcher, connector, plugin, integration
+
+**Wake event**:
+Wake source 报出的一件事，`{ key, at }`。`key` 是同一件事永远相同的标识，由插件用每个 loop 记录里最近 200 个 key 的窗口去重；不带外部正文载荷。
+_Avoid_: signal, notification, payload
+
+**Listening**:
+Event loop task 的会话级开关：`listen` 是「这个 loop 要收这个源的事件」（幂等），`unlisten` 引用计数，某个源的第一个监听者才让它 `watch()`、最后一个 `unlisten` 才 `stop()`。记录里的 `listening` 只存意图，重启据此恢复；多会话各听各的，没有机器级锁，只留 presence 供面板显示谁在听。
+_Avoid_: armed, subscribed, watching
+
 **Fire**:
-任一种 loop task 的一次触发：Llm loop task 落成一条 Iteration，Cmd loop task 落成一个子 Process task。落点不同，触发本身是同一个概念，所以代码（`LoopFire`）与面板（`fire 3`）对两种 loop 都用这个词。
+任一种 loop task 的一次触发：Llm loop task 与 Event loop task 落成一条 Iteration，Cmd loop task 落成一个子 Process task。落点不同，触发本身是同一个概念，所以代码（`LoopFire`）与面板（`fire 3`）对三种 loop 都用这个词。
 _Avoid_: run, tick, execution, invocation
 
 **Foreground run**:
@@ -61,7 +77,7 @@ Cmd loop task 的 `signalRaised`：信号已经报过、还没被清除。落闩
 _Avoid_: flag, state, dedupe, suppress
 
 **Guard**:
-Prompt loop task 的可选闸 `guard: { path }`：只有这个路径存在时，到点的那一发才唤醒会话（ADR-0033）。被拒的一发落进 `consecutiveRefusals` 与 `lastGuardRefusal`，不推进 `fires`、不产生 Fire 与 Iteration、从不唤醒模型；闸打开后的第一发通过即清空两者。它只在到点那一刻评估，所以标记文件出现后最多再等一格档期。命令 loop 没有 guard——它的退出码就是闸。
+唤醒模型的 loop（Llm loop task 与 Event loop task）的可选闸 `guard: { path }`：只有这个路径存在时，到点的那一发才唤醒会话（ADR-0033）。被拒的一发落进 `consecutiveRefusals` 与 `lastGuardRefusal`，不推进 `fires`、不产生 Fire 与 Iteration、从不唤醒模型；闸打开后的第一发通过即清空两者。它只在到点那一刻评估，所以标记文件出现后最多再等一格档期。命令 loop 没有 guard——它的退出码就是闸。
 _Avoid_: condition, precondition, trigger filter, predicate
 
 **Chain task**:
@@ -73,7 +89,7 @@ Chain task 队列里的一格，本身就是一个普通 Process task，`parentI
 _Avoid_: stage, phase, node, stage task
 
 **Iteration**:
-Llm loop task 的子记录。一次触发对应一条，记录那一轮里实际调用了哪些工具、跑了哪些命令。它不是 Task，不在列表里单独占一行，只在该 Llm loop task 的详情里展开。turn 关闭时把它的结局（`end`：`healthy`、`failed`、`aborted`、`unobserved`）一起写进记录，行、Iteration 页和工具文本都读这一个字段，不从「有没有调工具」反推——所以 provider 放弃的那一轮不会一边是 `completed` 一边是 `failed`。
+Llm loop task 与 Event loop task 的子记录。一次触发对应一条，记录那一轮里实际调用了哪些工具、跑了哪些命令。它不是 Task，不在列表里单独占一行，只在该 loop 的详情里展开。turn 关闭时把它的结局（`end`：`healthy`、`failed`、`aborted`、`unobserved`）一起写进记录，行、Iteration 页和工具文本都读这一个字段，不从「有没有调工具」反推——所以 provider 放弃的那一轮不会一边是 `completed` 一边是 `failed`。
 _Avoid_: run, round, execution
 
 **Retry**:
@@ -93,7 +109,7 @@ _Avoid_: trigger, timer, recurrence
 _Avoid_: label, title, description, 任务名
 
 **Panel**:
-打开在一屏之上的 `/tasks` 视图，三个标签页：`Processes`、`Loops`、`Chains`。每页只列根（链的步骤与命名循环的触发布单独成行），展开根才看到它的步骤、触发或 Iteration；在列表页按 `s` 可切入配置视图查看与编辑运行期配置。
+打开在一屏之上的 `/pretty-task-tasks` 视图，三个标签页：`Processes`、`Loops`、`Chains`。每页只列根（链的步骤与命名循环的触发布单独成行），展开根才看到它的步骤、触发或 Iteration；在列表页按 `s` 可切入配置视图查看与编辑运行期配置。
 _Avoid_: dock, dashboard, overlay, task manager
 
 **Summary line**:
@@ -113,7 +129,7 @@ _Avoid_: config, preferences, options, flags
 _Avoid_: per-kind switch, kind handler, strategy, kind adapter
 
 **Ending**:
-一条 Task 的结局：状态落成六个结束词之一（`completed`、`failed`、`killed`、`interrupted`、`stopped`、`skipped`），`endedAt` 与 `updatedAt` 写同一个时刻（ADR-0010），loop 的记录同时不再有下次触发。结局只成立一次，先写下的那次为准：晚到的退出、第二次终止、重启后跑了两遍的修复，都改不动一条已结束的记录。落哪个词、为什么，由各自的 kind 判——退出码、谁终止的、哪一格失败——结局只负责写下这个结论，原因由 kind 附上，所以四种 kind 的结局是同一种写法。撤回只有一种情形：已 `completed` 的链又被追加了一格，链回到 `running`，结局与原因一并清掉；`failed`、`killed`、`interrupted` 的链不撤回。Fire 与 Iteration 各有自己的结局用词，不属于 Ending。
+一条 Task 的结局：状态落成六个结束词之一（`completed`、`failed`、`killed`、`interrupted`、`stopped`、`skipped`），`endedAt` 与 `updatedAt` 写同一个时刻（ADR-0010），loop 的记录同时不再有下次触发。结局只成立一次，先写下的那次为准：晚到的退出、第二次终止、重启后跑了两遍的修复，都改不动一条已结束的记录。落哪个词、为什么，由各自的 kind 判——退出码、谁终止的、哪一格失败——结局只负责写下这个结论，原因由 kind 附上，所以五种 kind 的结局是同一种写法。撤回只有一种情形：已 `completed` 的链又被追加了一格，链回到 `running`，结局与原因一并清掉；`failed`、`killed`、`interrupted` 的链不撤回。Fire 与 Iteration 各有自己的结局用词，不属于 Ending。
 _Avoid_: final state, terminal status, completion, closure
 **Handover**:
 `/reload` 换掉一份代码时，旧的那份把运行时（已打开的会话、记录、仍在监管的进程）留在跨模块重新求值仍存在的地方（`globalThis`），新的一份在读取磁盘之前认领它。只有「同一份代码」才认领：`src/` 的指纹在加载时算一次，指纹不同就放手——旧 store 不再写记录，进程自己跑完，新的一份把它按重启处理。交接只交进程侧，Loop 的时间表随实例重建，Iteration 不跨重载；窗口期里发不出去的通知先攒着，由认领的那份代发。
