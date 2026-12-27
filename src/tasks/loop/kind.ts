@@ -349,6 +349,17 @@ export const eventLoopKind: TaskKindRecord = {
     const source = value.trigger.source;
     if (typeof source !== "string" || source.trim().length === 0) return undefined;
     if (value.listening !== undefined && typeof value.listening !== "boolean") return undefined;
+    if (value.dedupeWindow !== undefined) {
+      if (!Array.isArray(value.dedupeWindow)) return undefined;
+      if (!value.dedupeWindow.every((key) => typeof key === "string")) return undefined;
+    }
+    if (value.pendingWakeKeys !== undefined) {
+      if (!Array.isArray(value.pendingWakeKeys)) return undefined;
+      if (!value.pendingWakeKeys.every((key) => typeof key === "string")) return undefined;
+    }
+    if (value.pendingWakeCount !== undefined && !isCount(value.pendingWakeCount)) return undefined;
+    if (value.lastEventAt !== undefined && !isFiniteNumber(value.lastEventAt)) return undefined;
+    if (value.manualFires !== undefined && !isCount(value.manualFires)) return undefined;
     // SAFETY: the shared loop and prompt-led fields, trigger source and listening
     // flag were checked above.
     return {

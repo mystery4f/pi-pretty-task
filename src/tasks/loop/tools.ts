@@ -18,7 +18,14 @@ import { Type } from "typebox";
 import { renderToolCall, renderToolResult } from "../../ui/tool-rows.js";
 import { fireLabel, formatBytes, formatDuration } from "../base/format.js";
 import type { TaskScope } from "../base/runtime-state.js";
-import { type CmdLoopTask, type FireRecord, guardText, type PromptLoopTask } from "../base/task.js";
+import {
+  type CmdLoopTask,
+  type EventLoopTask,
+  type FireRecord,
+  guardText,
+  type PromptLoopTask,
+} from "../base/task.js";
+import type { EventRuntime } from "./event-runtime.js";
 import { iterationVerdict } from "./iteration.js";
 import {
   LoopInputError,
@@ -162,7 +169,44 @@ const DeleteParameters = Type.Object({
 });
 
 const FireParameters = Type.Object({
-  id: Type.String({ description: "Command loop id to fire now." }),
+  id: Type.String({ description: "Loop id to fire now (command or event loop)." }),
+});
+
+const EventCreateParameters = Type.Object({
+  source: Type.String({
+    description:
+      "Wake source id this loop subscribes to; the loop stays silent until pretty_task_loop_listen is called for it.",
+  }),
+  prompt: Type.String({
+    description:
+      "Text sent into the session when the source reports an event; stored as the loop's prompt file.",
+  }),
+  guard: Type.Optional(GuardParameters),
+  name: Type.Optional(
+    Type.String({
+      description:
+        "Short purpose of the loop, not its prompt, in a few words the panel can show; the prompt's first line is the fallback.",
+    }),
+  ),
+  maxFires: Type.Optional(
+    Type.Integer({
+      minimum: 1,
+      description: "Stop after this many fires; omit for no limit.",
+    }),
+  ),
+  expiresIn: Type.Optional(
+    Type.String({
+      description: "Stop this long after creation, in the same shorthand.",
+    }),
+  ),
+});
+
+const ListenParameters = Type.Object({
+  id: Type.String({ description: "Event loop id to listen for." }),
+});
+
+const UnlistenParameters = Type.Object({
+  id: Type.String({ description: "Event loop id to stop listening for." }),
 });
 
 function scopeOf(ctx: ExtensionToolContext): TaskScope {
@@ -199,14 +243,14 @@ export function describeLoop(view: LoopTaskView): string {
     `id: ${task.id}`,
     `kind: ${task.kind}`,
     `status: ${task.status}`,
-    `schedule: ${task.schedule}`,
+    ...(task.kind === "event-loop" ? [] : [`schedule: ${task.schedule}`]),
     `fires: ${String(task.fires)}${task.maxFires === undefined ? "" : ` / ${String(task.maxFires)}`}`,
     `next fire: ${nextFireText(view)}`,
   ];
   if (task.lastFireAt !== undefined) {
     lines.push(`last fire: ${new Date(task.lastFireAt).toISOString()}`);
   }
-  lines.push(task.kind === "prompt-loop" ? iterationSummary(task) : fireSummary(task));
+  lines.push(task.kind === "cmd-loop" ? fireSummary(task) : iterationSummary(task));
   if (task.expiresAt !== undefined) {
     lines.push(`expires: ${new Date(task.expiresAt).toISOString()}`);
   }
@@ -214,7 +258,7 @@ export function describeLoop(view: LoopTaskView): string {
     lines.push(`ended: ${new Date(task.endedAt).toISOString()}`);
   }
   if (task.error !== undefined) lines.push(`error: ${task.error}`);
-  if (task.kind === "prompt-loop") {
+  if (task.kind !== "cmd-loop") {
     // The file, not the record: the record keeps the text the loop was created
     // with, while the file is what every fire reads (ADR-0024).
     if (view.promptFile !== undefined) lines.push(`prompt file: ${view.promptFile}`);
@@ -255,6 +299,15 @@ export function describeLoop(view: LoopTaskView): string {
     }
     lines.push(`command: ${task.command}`);
   }
+  if (task.kind === "event-loop") {
+    lines.push(`source: ${task.trigger.source}`, `listening: ${String(task.listening)}`);
+    if (task.lastEventAt !== undefined)
+      lines.push(`last event: ${new Date(task.lastEventAt).toISOString()}`);
+    if ((task.pendingWakeCount ?? 0) > 0) {
+      const keys = (task.pendingWakeKeys ?? []).join(", ");
+      lines.push(`pending wake: ${String(task.pendingWakeCount)} (${keys})`);
+    }
+  }
   return lines.join("\n");
 }
 
@@ -263,7 +316,7 @@ export function describeLoop(view: LoopTaskView): string {
  * did. A loop with no iteration yet says so, because `iterations: none` is a fact
  * a caller can act on, unlike a missing line.
  */
-function iterationSummary(task: PromptLoopTask): string {
+function iterationSummary(task: PromptLoopTask | EventLoopTask): string {
   const dropped = task.droppedIterations ?? 0;
   const droppedText = dropped > 0 ? ` (${String(dropped)} older dropped)` : "";
   const newest = task.iterations.at(-1);
@@ -330,7 +383,7 @@ export function describeFires(task: CmdLoopTask): string {
  * an iteration is reachable from the loop, never as a row of its own (ADR-0002).
  * A truncated record says how much it dropped rather than hiding it.
  */
-export function describeIterations(task: PromptLoopTask): string {
+export function describeIterations(task: PromptLoopTask | EventLoopTask): string {
   if (task.iterations.length === 0) {
     return task.droppedIterations === undefined || task.droppedIterations === 0
       ? "No iteration yet: this loop has not fired."
@@ -386,7 +439,7 @@ function loopDetails(
     name: task.name,
     kind: task.kind,
     status: task.status,
-    schedule: task.schedule,
+    ...(task.kind === "event-loop" ? {} : { schedule: task.schedule }),
     fires: task.fires,
     maxFires: task.maxFires,
     nextFireAt: task.nextFireAt,
@@ -398,7 +451,7 @@ function loopDetails(
     untilNextFireMs: view.untilNextFireMs,
     error: task.error,
   };
-  if (task.kind === "prompt-loop") {
+  if (task.kind !== "cmd-loop") {
     return {
       ...shared,
       // The record keeps the seed; promptFile is what every fire actually reads
@@ -413,6 +466,16 @@ function loopDetails(
       droppedIterations: task.droppedIterations,
       lastError: task.lastError,
       lastFailureAt: task.lastFailureAt,
+      ...(task.kind === "event-loop"
+        ? {
+            source: task.trigger.source,
+            listening: task.listening,
+            dedupeWindow: task.dedupeWindow,
+            pendingWakeKeys: task.pendingWakeKeys,
+            pendingWakeCount: task.pendingWakeCount,
+            lastEventAt: task.lastEventAt,
+          }
+        : {}),
       ...(options.iterations === true ? { iterations: task.iterations } : {}),
     };
   }
@@ -444,7 +507,7 @@ function updateHeadline(id: string, result: Awaited<ReturnType<LoopTasks["update
     case "resumed":
       return `Resumed loop ${id} (${name}); its next fire is ${nextFireText(result.view)}.`;
     case "rescheduled": {
-      const retuned = `Retuned loop ${id} (${name}) to ${result.view.task.schedule}`;
+      const retuned = `Retuned loop ${id} (${name}) to ${result.view.task.kind === "event-loop" ? "event-driven" : result.view.task.schedule}`;
       return result.view.task.status === "paused"
         ? `${retuned}; it stays paused until resumed.`
         : `${retuned}; its next fire is ${nextFireText(result.view)}.`;
@@ -482,7 +545,7 @@ function updateHeadline(id: string, result: Awaited<ReturnType<LoopTasks["update
     case "prompt-write-failed":
       return `Could not replace the prompt of loop ${id} (${name}); its prompt file still holds the previous text.`;
     case "guarded": {
-      const gate = result.view.task.kind === "prompt-loop" ? result.view.task.guard : undefined;
+      const gate = result.view.task.kind !== "cmd-loop" ? result.view.task.guard : undefined;
       const where = gate === undefined ? "" : ` on ${guardText(gate)}`;
       return `Gated loop ${id} (${name})${where}: a fire wakes the session only while the gate is open, and a refused fire is recorded instead.`;
     }
@@ -510,7 +573,7 @@ function describePromptWrite(result: LoopUpdateResult): string | undefined {
 }
 
 /** The loop-task tools, bound to one store. */
-export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
+export function loopTaskTools(loops: LoopTasks, events?: EventRuntime): ToolDefinition[] {
   const create: ToolDefinition<typeof CreateParameters> = {
     name: "pretty_task_loop_create",
     label: "Create a loop",
@@ -521,6 +584,17 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
     renderResult: renderToolResult("pretty_task_loop_create"),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       try {
+        const raw = params as Record<string, unknown>;
+        if (
+          raw.trigger !== undefined ||
+          raw.source !== undefined ||
+          raw.listening !== undefined ||
+          raw.kind === "event-loop"
+        ) {
+          throw new LoopInputError(
+            "A loop that waits for an event is pretty_task_loop_create_event, not a schedule: this tool always takes one.",
+          );
+        }
         const view = await loops.create({
           ...scopeOf(ctx),
           schedule: params.schedule,
@@ -583,7 +657,7 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
               text: [
                 describeLoop(view),
                 "",
-                view.task.kind === "prompt-loop"
+                view.task.kind !== "cmd-loop"
                   ? describeIterations(view.task)
                   : describeFires(view.task),
               ].join("\n"),
@@ -640,6 +714,9 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
           return text(`No loop with id ${id} in this session.`);
         }
         const promptLine = describePromptWrite(result);
+        if (events !== undefined && result.view.task.kind === "event-loop") {
+          await events.releaseEndedLoop(scopeOf(ctx), id);
+        }
         return {
           content: [
             {
@@ -669,7 +746,7 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
     name: "pretty_task_loop_fire",
     label: "Fire a command loop now",
     description:
-      "Run one fire of a command loop right now instead of waiting for its slot, the way to test a command without paying a schedule slot and a backoff. The fire takes no fire number, does not move the next fire time, and leaves the failure streak and any outstanding signal as they were. Command loops only, and only while running or paused.",
+      "Run one fire of a loop right now instead of waiting for its slot: a command loop starts its command, an event loop wakes once with its current prompt. The fire takes no fire number, does not move the next fire time, leaves the failure streak and signal latch, and leaves an event loop's dedupe window unchanged. Only while running or paused.",
     parameters: FireParameters,
     renderCall: renderToolCall("pretty_task_loop_fire"),
     renderResult: renderToolResult("pretty_task_loop_fire"),
@@ -737,5 +814,133 @@ export function loopTaskTools(loops: LoopTasks): ToolDefinition[] {
     },
   };
 
-  return [create, list, update, fire, remove];
+  const createEvent: ToolDefinition<typeof EventCreateParameters> = {
+    name: "pretty_task_loop_create_event",
+    label: "Create an event loop",
+    description:
+      "Create a prompt loop that fires when a source reports an event instead of on a schedule. It waits until pretty_task_loop_listen is called for it, and a duplicate event of one in its recent window is dropped.",
+    parameters: EventCreateParameters,
+    renderCall: renderToolCall("pretty_task_loop_create_event"),
+    renderResult: renderToolResult("pretty_task_loop_create_event"),
+    async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+      try {
+        const raw = params as Record<string, unknown>;
+        if (raw.schedule !== undefined) {
+          throw new LoopInputError(
+            "pretty_task_loop_create_event always makes a loop that waits for an event; a scheduled prompt loop is pretty_task_loop_create.",
+          );
+        }
+        if (raw.command !== undefined) {
+          throw new LoopInputError(
+            "An event loop wakes the model with a prompt; there is no command form.",
+          );
+        }
+        const view = await loops.createEvent({
+          ...scopeOf(ctx),
+          source: params.source,
+          prompt: params.prompt,
+          ...(params.name === undefined ? {} : { name: params.name }),
+          ...(params.guard === undefined ? {} : { guard: params.guard }),
+          ...(params.maxFires === undefined ? {} : { maxFires: params.maxFires }),
+          ...(params.expiresIn === undefined ? {} : { expiresIn: params.expiresIn }),
+        });
+        return {
+          content: [
+            {
+              type: "text",
+              text: [
+                `Created event loop ${view.task.id} (${view.task.name}).`,
+                "",
+                describeLoop(view),
+                "",
+                `It is not listening yet: call pretty_task_loop_listen id=${view.task.id} to start watching the source.`,
+              ].join("\n"),
+            },
+          ],
+          details: loopDetails(view),
+        };
+      } catch (error) {
+        if (error instanceof LoopInputError) return inputError(error);
+        throw error;
+      }
+    },
+  };
+
+  const listen: ToolDefinition<typeof ListenParameters> = {
+    name: "pretty_task_loop_listen",
+    label: "Listen for an event loop",
+    description:
+      "Start listening: wakes this session when the loop's source reports an event. Before this call the loop never fires, and calling it twice changes nothing.",
+    parameters: ListenParameters,
+    renderCall: renderToolCall("pretty_task_loop_listen"),
+    renderResult: renderToolResult("pretty_task_loop_listen"),
+    async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+      const id = params.id.trim();
+      try {
+        const existing = await loops.get(scopeOf(ctx), id);
+        if (existing === undefined) return text(`No loop with id ${id} in this session.`);
+        if (existing.task.kind !== "event-loop") {
+          throw new LoopInputError(
+            "Only an event loop listens; a scheduled loop fires on its own schedule.",
+          );
+        }
+        if (events === undefined)
+          throw new LoopInputError("The event-loop runtime is not available.");
+        const view = await events.listen({ ...scopeOf(ctx), id });
+        if (view === undefined) return text(`No loop with id ${id} in this session.`);
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Listening for event loop ${id} (${view.task.name}).\n\n${describeLoop(view)}`,
+            },
+          ],
+          details: loopDetails(view),
+        };
+      } catch (error) {
+        if (error instanceof LoopInputError) return inputError(error);
+        throw error;
+      }
+    },
+  };
+
+  const unlisten: ToolDefinition<typeof UnlistenParameters> = {
+    name: "pretty_task_loop_unlisten",
+    label: "Stop listening for an event loop",
+    description:
+      "Stop listening for a loop's source; the loop and its record stay. The watcher itself stops once no loop in this session listens to that source.",
+    parameters: UnlistenParameters,
+    renderCall: renderToolCall("pretty_task_loop_unlisten"),
+    renderResult: renderToolResult("pretty_task_loop_unlisten"),
+    async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+      const id = params.id.trim();
+      try {
+        const existing = await loops.get(scopeOf(ctx), id);
+        if (existing === undefined) return text(`No loop with id ${id} in this session.`);
+        if (existing.task.kind !== "event-loop") {
+          throw new LoopInputError(
+            "Only an event loop listens; a scheduled loop fires on its own schedule.",
+          );
+        }
+        if (events === undefined)
+          throw new LoopInputError("The event-loop runtime is not available.");
+        const view = await events.unlisten({ ...scopeOf(ctx), id });
+        if (view === undefined) return text(`No loop with id ${id} in this session.`);
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Stopped listening for event loop ${id} (${view.task.name}).\n\n${describeLoop(view)}`,
+            },
+          ],
+          details: loopDetails(view),
+        };
+      } catch (error) {
+        if (error instanceof LoopInputError) return inputError(error);
+        throw error;
+      }
+    },
+  };
+
+  return [create, createEvent, list, update, fire, listen, unlisten, remove];
 }

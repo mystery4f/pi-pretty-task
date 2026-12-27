@@ -50,6 +50,11 @@ export class WakeDesk {
     return this.queues.cancel(taskId);
   }
 
+  /** True while a turn is in flight or a wake is still waiting, so events suspend. */
+  isBusy(): boolean {
+    return !this.idle || this.size > 0;
+  }
+
   /** A turn started, so nothing more goes out until it settles. */
   busy(): void {
     this.idle = false;
@@ -85,7 +90,7 @@ export class WakeDesk {
    */
   private deliverable(fire: LoopFire): boolean {
     const task = fire.session.tasks.get(fire.task.id);
-    if (task?.kind !== "prompt-loop") return false;
+    if (task?.kind !== "prompt-loop" && task?.kind !== "event-loop") return false;
     return task.status === "running" || fire.final;
   }
 

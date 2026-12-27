@@ -78,7 +78,7 @@ What the model reads about these tools is written in three places, and a sentenc
 
 The shipped copy is `USAGE_SPEC` in `src/prompt/usage-spec.ts`; the block below is the same text, kept here so the whole spec can be read and reviewed as one thing, and `test/unit/usage-spec.test.ts` fails when the two disagree. `npm run sync-usage-spec` (after `npm run build`) rewrites the block here from the constant, so a wording change is one edit plus one command rather than two hand-copied blocks.
 
-What this text costs is measured, never estimated: `node scripts/tool-text.mjs` (after `npm run build`) reads the registered tool definitions and prints one row per tool — description, parameter text, schema, total — then the injected spec and the sum. A regex over `src/` cannot answer that question: it counts interpolation holes as text and cannot see a sentence that moved from a description into a parameter. `test/unit/tool-text.test.ts` holds two lines: a sentence of a tool description may not reappear in one of that tool's parameter descriptions, and the schema plus the spec stays under 15,700 characters — adding a sentence means removing one.
+What this text costs is measured, never estimated: `node scripts/tool-text.mjs` (after `npm run build`) reads the registered tool definitions and prints one row per tool — description, parameter text, schema, total — then the injected spec and the sum. A regex over `src/` cannot answer that question: it counts interpolation holes as text and cannot see a sentence that moved from a description into a parameter. `test/unit/tool-text.test.ts` holds two lines: a sentence of a tool description may not reappear in one of that tool's parameter descriptions, and the schema plus the spec stays under 18,000 characters — adding a sentence means removing one.
 
 <!-- usage-spec:start -->
 ```text
@@ -87,26 +87,26 @@ PRETTY-TASK USAGE
 These tools run a command in the background and wake this session on a schedule.
 
 pretty_task_bg_run — start
-- A command that ends in seconds is a bash call; do not give it a task record.
+- A command that ends in seconds is a bash call; give it no task record.
 - Result is the next step: wait: true answers with the ending or how far it got.
-- More work to start in this turn: omit wait; the task's ending wakes the session.
-- A long command must print progress as it runs: bg_logs sees only what it prints; a tail/head pipe or redirect hides it until the end.
-- Start in parallel: commands that share no output directory, port or lock go out in the same turn; serialise only what contends.
+- More work this turn: omit wait; the task's ending wakes the session.
+- A long command prints progress as it runs: a tail/head pipe or redirect hides it until the end.
+- Start in parallel unless commands share an output directory, port or lock.
 - A command that needs an earlier result queues with after, not between turns.
 
 pretty_task_bg_logs — read the tail
-- How far a running task got: read its output tail.
+- How far a running task got: read its tail.
 
 pretty_task_bg_grep — find one line
-- Large output and you need only one line or error: search it instead of reading it.
+- Large output and you need one line or error: search it instead of reading.
 
 pretty_task_bg_wait — wait for an earlier task
-- Only for a task from an earlier turn; one started this turn is waited for with wait: true.
-- The answer carries the output tail and, once ended, its exit code.
+- Only for an earlier turn's task; one started this turn uses wait: true.
+- The answer carries the output tail and final exit code.
 - A finished task wakes the session itself: wait only when the result is the next step. After an interrupt you replied to, stop; its wake arrives. If the user moved on, ask which to handle or pick the MVP; unattended, never stop.
 
 pretty_task_bg_kill — stop
-- Stop a task no longer needed, holding a file or port the next step wants, or blocking the next step.
+- Stop a task no longer needed, holding a file or port the next step wants.
 - killed is an ordinary outcome: say in one line why it was stopped, then continue.
 
 pretty_task_bg_status — the inventory
@@ -126,7 +126,16 @@ pretty_task_loop_delete — remove
 - Delete the record with its history, not just its schedule.
 
 pretty_task_loop_fire — run one fire now
-- Run a command loop ahead of its slot. Only a command loop can be fired by hand.
+- Run a command loop ahead of its slot, or an event loop now.
+
+pretty_task_loop_create_event — wait for an event
+- One source supplies keys; the loop stays silent until listened to.
+
+pretty_task_loop_listen — start the source watch
+- Listening is per session and idempotent.
+
+pretty_task_loop_unlisten — stop the source watch
+- Stops one loop; the source stops once nothing watches it.
 
 Across the two families: one task carries one wake channel. A task a turn started is read by a turn; a task a loop started is read by that loop.
 ```

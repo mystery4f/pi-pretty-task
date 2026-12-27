@@ -188,12 +188,14 @@ describe("LoopTasks", () => {
     });
     const drifted = await task.loops.get(task.scope, id);
     expect(drifted?.task.nextFireAt).toBe(task.now + 14 * 60_000);
-    expect(drifted?.task.schedule).toBe("7m");
+    expect(drifted?.task.kind === "event-loop" ? undefined : drifted?.task.schedule).toBe("7m");
 
     const realigned = await task.loops.update({ ...task.scope, id, action: "rearm" });
     expect(realigned?.outcome).toBe("rearmed");
     expect(realigned?.view.task.nextFireAt).toBe(task.now + 7 * 60_000);
-    expect(realigned?.view.task.schedule).toBe("7m");
+    expect(
+      realigned?.view.task.kind === "event-loop" ? undefined : realigned?.view.task.schedule,
+    ).toBe("7m");
     expect(realigned?.view.task.fires).toBe(1);
   });
 
@@ -841,7 +843,7 @@ describe("LoopTasks", () => {
     await task.loops.update({ ...task.scope, id: created.task.id, schedule: "1h" });
 
     const view = await task.loops.get(task.scope, created.task.id);
-    expect(view?.task.schedule).toBe("1h");
+    expect(view?.task.kind === "event-loop" ? undefined : view?.task.schedule).toBe("1h");
     expect(view?.task.nextFireAt).toBe(task.now + 3_600_000);
 
     // The 30s slot the first update armed is gone: only the last schedule counts.

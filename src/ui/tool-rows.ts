@@ -27,6 +27,9 @@ export type PrettyToolName =
   | "pretty_task_loop_list"
   | "pretty_task_loop_update"
   | "pretty_task_loop_fire"
+  | "pretty_task_loop_create_event"
+  | "pretty_task_loop_listen"
+  | "pretty_task_loop_unlisten"
   | "pretty_task_loop_delete";
 
 /** What one call row says before it is painted. */
@@ -162,6 +165,26 @@ function partsFor(tool: PrettyToolName, args: Record<string, unknown>): CallPart
       if (prompt !== undefined) return withBody(parts, prompt, "✎");
       return withBody(parts, valueText(args.command), "$");
     }
+    case "pretty_task_loop_create_event": {
+      const source = valueText(args.source) ?? "?";
+      const chips: string[] = [];
+      const maxFires = valueNumber(args.maxFires);
+      if (maxFires !== undefined) chips.push(`max ${String(maxFires)}`);
+      const expiresIn = valueText(args.expiresIn);
+      if (expiresIn !== undefined) chips.push(`expires ${expiresIn}`);
+      const name = valueText(args.name);
+      const parts: Omit<CallParts, "body" | "bodyGlyph"> = {
+        verb: "loop create event",
+        name: source,
+        chips: name === undefined ? chips : [name, ...chips],
+      };
+      const prompt = valueText(args.prompt);
+      return prompt === undefined ? parts : withBody(parts, prompt, "✎");
+    }
+    case "pretty_task_loop_listen":
+      return { verb: "loop listen", name: valueText(args.id) ?? "?", chips: [] };
+    case "pretty_task_loop_unlisten":
+      return { verb: "loop unlisten", name: valueText(args.id) ?? "?", chips: [] };
     case "pretty_task_loop_list":
       return { verb: "loop list", name: valueText(args.id) ?? "all", chips: [] };
     case "pretty_task_loop_update": {
@@ -393,6 +416,12 @@ function resultParts(
     }
     case "pretty_task_loop_fire":
       return loopParts(details, "fired", "success");
+    case "pretty_task_loop_create_event":
+      return loopParts(details, "created", "success");
+    case "pretty_task_loop_listen":
+      return loopParts(details, "listening", "success");
+    case "pretty_task_loop_unlisten":
+      return loopParts(details, "stopped", "muted");
     case "pretty_task_loop_delete":
       return loopParts(details, "deleted", "success");
   }

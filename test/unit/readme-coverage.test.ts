@@ -37,11 +37,7 @@ const IMAGE = /^preview[\w.-]*\.(?:png|gif)$/u;
  * leg below keeps this list from ageing: a name that starts shipping fails, so
  * an entry cannot sit here after its tool landed.
  */
-const PLANNED = [
-  "pretty_task_loop_create_event",
-  "pretty_task_loop_listen",
-  "pretty_task_loop_unlisten",
-];
+const PLANNED: string[] = [];
 
 const cleanup: Array<() => Promise<void>> = [];
 

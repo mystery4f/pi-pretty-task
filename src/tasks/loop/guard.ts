@@ -16,7 +16,7 @@ import { dirname } from "node:path";
 
 import { readOutputTail } from "../base/output.js";
 import { loopGuardOutputPath } from "../base/runtime-state.js";
-import type { GuardCommand, PromptLoopTask } from "../base/task.js";
+import type { EventLoopTask, GuardCommand, PromptLoopTask } from "../base/task.js";
 import type { ProcessExit, RunningProcess, StartProcessOptions } from "../process/supervisor.js";
 
 /** How long a guard command may run when the loop names no `timeoutSeconds`. */
@@ -54,7 +54,7 @@ export interface GuardRunOptions {
  * wake the model, because the loops that need one are the loops nobody is watching.
  */
 export async function evaluateGuard(
-  task: PromptLoopTask,
+  task: PromptLoopTask | EventLoopTask,
   options: GuardRunOptions,
 ): Promise<GuardVerdict> {
   const guard = task.guard;
@@ -82,7 +82,7 @@ async function checkPath(path: string): Promise<GuardVerdict> {
  */
 async function runCommandGuard(
   guard: GuardCommand,
-  task: PromptLoopTask,
+  task: PromptLoopTask | EventLoopTask,
   options: GuardRunOptions,
 ): Promise<GuardVerdict> {
   const outputPath = loopGuardOutputPath(options.directory, task.id);

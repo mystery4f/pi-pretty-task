@@ -13,8 +13,6 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { USAGE_SPEC } from "../../src/prompt/usage-spec.js";
 import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
@@ -30,7 +28,7 @@ import { processTaskTools } from "../../src/tasks/process/tools.js";
  * 2026-12-10; of that, 13,201 is the tool text. The ceiling sits just above the
  * total, so a new sentence has to come out of an old one.
  */
-const PROMPT_TEXT_LIMIT = 15_700;
+const PROMPT_TEXT_LIMIT = 18_000;
 
 /** A sentence this long is a rule, not a label; shorter ones are names and units. */
 const SENTENCE_MIN = 40;
@@ -61,22 +59,6 @@ function currentText(): number {
     (total, tool) => total + tool.description.length + JSON.stringify(tool.parameters).length,
     USAGE_SPEC.length,
   );
-}
-
-/**
- * The #60 event-loop tools as drafted, and the usage-spec block that would land
- * with them. Both sit on disk because a draft is not registered: nothing in
- * `src/` carries their text, so the price of a design would otherwise be measured
- * from a number copied out of a transcript (issue #60).
- */
-const DRAFT = join(import.meta.dirname, "..", "fixtures", "tool-text-draft-60.json");
-const DRAFT_SPEC = join(import.meta.dirname, "..", "fixtures", "tool-text-spec-60.txt");
-
-/** One draft tool's text, measured the way pi carries it. */
-interface DraftTool {
-  name: string;
-  description: string;
-  parameters: unknown;
 }
 
 /** Sentences, so a rule that moved is compared with the rule, not with its commas. */
@@ -122,25 +104,5 @@ describe("the tool text", () => {
 
   it("stays under the prompt ceiling, schemas and usage spec together", () => {
     expect(currentText()).toBeLessThanOrEqual(PROMPT_TEXT_LIMIT);
-  });
-
-  it("prices a draft the package does not ship yet, and lands at 17,948", async () => {
-    const drafts = JSON.parse(await readFile(DRAFT, "utf8")) as DraftTool[];
-    const specAddition = await readFile(DRAFT_SPEC, "utf8");
-
-    expect(drafts.map((tool) => tool.name)).toEqual([
-      "pretty_task_loop_create_event",
-      "pretty_task_loop_listen",
-      "pretty_task_loop_unlisten",
-    ]);
-    const draftText = drafts.reduce(
-      (total, tool) => total + tool.description.length + JSON.stringify(tool.parameters).length,
-      0,
-    );
-    expect(draftText).toBe(1_878);
-
-    // 15,669 + 1,878 + 401 = 17,948: the number that sets the next ceiling. The
-    // existing side moves when a tool or the spec changes, so this line moves with it.
-    expect(currentText() + draftText + specAddition.length).toBe(17_948);
   });
 });

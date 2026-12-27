@@ -22,6 +22,7 @@ import { endRecord } from "../base/lifecycle.js";
 import { loopPromptPath, sessionTaskDirectory, type TaskScope } from "../base/runtime-state.js";
 import type {
   CmdLoopTask,
+  EventLoopTask,
   FireEnding,
   FireOutcome,
   FireRecord,
@@ -51,6 +52,7 @@ import {
   resolveSchedule,
   type ScheduleProblem,
 } from "./schedule.js";
+import { appendWakeEventLine, formatWakeEventLine } from "./wake-event.js";
 
 /**
  * A guard argument as it arrives, both shapes' keys optional: validation is what
@@ -65,11 +67,11 @@ interface LooseGuard {
 }
 
 /** Either kind of loop record; everything the panel and the tool share is on {@link LoopBase}. */
-export type LoopTask = PromptLoopTask | CmdLoopTask;
+export type LoopTask = PromptLoopTask | CmdLoopTask | EventLoopTask;
 
 /** One due wake-up; the caller sends its prompt into the session. */
 export interface LoopFire {
-  readonly task: PromptLoopTask;
+  readonly task: PromptLoopTask | EventLoopTask;
   /** Epoch ms the pump handled the fire at. */
   readonly at: number;
   /** One-based fire number, already recorded on the task. */
@@ -87,6 +89,12 @@ export interface LoopFire {
    * The wake still belongs to the model even though the loop stopped.
    */
   readonly final: boolean;
+  /** Present when a wake source caused this fire; absent on a manual probe. */
+  readonly wakeEvent?: {
+    readonly source: string;
+    readonly keys: readonly string[];
+    readonly total: number;
+  };
 }
 
 /** One due cmd-loop fire; the caller starts a process task for it. */
@@ -193,6 +201,15 @@ export interface CreateLoopInput extends TaskScope {
  * prompt, or any of them together. The retune is applied first, so resuming onto a
  * new schedule is one call.
  */
+export interface CreateEventLoopInput extends TaskScope {
+  readonly source: string;
+  readonly prompt?: string;
+  readonly name?: string;
+  readonly guard?: LooseGuard;
+  readonly maxFires?: number;
+  readonly expiresIn?: string;
+}
+
 export interface UpdateLoopInput extends TaskScope {
   readonly id: string;
   /** Transition to apply; omit it to change only the schedule or the prompt. */
@@ -307,7 +324,7 @@ function invalidScheduleError(expression: string, problem: ScheduleProblem): Loo
  * think the wording took while the old text kept being sent.
  */
 function replaceablePrompt(task: LoopTask, prompt: string): string {
-  if (task.kind !== "prompt-loop") {
+  if (task.kind === "cmd-loop") {
     throw new LoopInputError(
       `Loop "${task.id}" runs a command, so it has no prompt file to rewrite: only a prompt loop keeps the text it sends on disk.`,
     );
@@ -453,6 +470,8 @@ export interface LoopTasksOptions {
    * real supervisor.
    */
   readonly supervise?: GuardSupervise;
+  /** Called after a loop record is deleted, so an event runtime can release its watch. */
+  readonly onLoopDeleted?: (taskId: string) => Promise<void> | void;
 }
 
 /** First line of the prompt or command, collapsed and capped, so a loop has a readable name. */
@@ -477,6 +496,7 @@ export class LoopTasks {
     | undefined;
   private readonly onCancel: ((taskId: string) => Promise<void> | void) | undefined;
   private readonly supervise: GuardSupervise;
+  private readonly onLoopDeleted: ((taskId: string) => Promise<void> | void) | undefined;
   /**
    * The scopes this extension owns, keyed by state directory: the session it runs
    * in, plus any scope it wrote to. Only these are pumped. A {@link TaskScope}
@@ -498,6 +518,7 @@ export class LoopTasks {
     this.onCommandFire = options.onCommandFire;
     this.onCancel = options.onCancel;
     this.supervise = options.supervise ?? startProcess;
+    this.onLoopDeleted = options.onLoopDeleted;
   }
 
   /**
@@ -507,6 +528,220 @@ export class LoopTasks {
   async attach(scope: TaskScope): Promise<void> {
     this.ownScope(scope);
     await this.sessions.session(scope);
+  }
+
+  /**
+   * Create an event loop: a prompt the model gets when the named source reports
+   * an event. It starts with `listening: false`, so the user must call listen
+   * before any event can wake this session (ADR-0056).
+   */
+  async createEvent(input: CreateEventLoopInput): Promise<LoopTaskView> {
+    const source = input.source.trim();
+    if (source.length === 0) {
+      throw new LoopInputError(
+        "Invalid source: name the wake source this loop listens to, for example the id a source file declares.",
+      );
+    }
+    const prompt = input.prompt?.trim() ?? "";
+    if (prompt.length === 0) {
+      throw new LoopInputError(
+        "An event loop needs a prompt: the text sent into the session when the source reports an event.",
+      );
+    }
+    if (input.maxFires !== undefined && (!Number.isInteger(input.maxFires) || input.maxFires < 1)) {
+      throw new LoopInputError(
+        `Invalid maxFires ${String(input.maxFires)}: use a whole number of at least 1.`,
+      );
+    }
+    let expiresAt: number | undefined;
+    if (input.expiresIn !== undefined) {
+      const duration = parseDurationMs(input.expiresIn);
+      if (duration === undefined) {
+        throw new LoopInputError(
+          `Invalid expiresIn "${input.expiresIn}": use a whole number followed by s, m or h, for example 30s, 10m or 2h.`,
+        );
+      }
+      expiresAt = this.now() + duration;
+    }
+    const guard =
+      input.guard === undefined
+        ? undefined
+        : resolveGuard(input.guard, input.cwd, " Omit the option for a loop that always wakes.");
+
+    this.ownScope(input);
+    const session = await this.sessions.session(input);
+    const active = [...session.tasks.values()].filter(
+      (task) =>
+        (task.kind === "prompt-loop" || task.kind === "cmd-loop" || task.kind === "event-loop") &&
+        (task.status === "running" || task.status === "paused"),
+    );
+    if (active.length >= MAX_LOOPS) {
+      throw new LoopInputError(
+        `This session already has ${String(MAX_LOOPS)} active loop tasks; complete or delete one with pretty_task_loop_delete before creating another.`,
+      );
+    }
+
+    const createdAt = this.now();
+    const name = input.name?.trim();
+    const task: EventLoopTask = {
+      id: this.sessions.createId(session, "event-loop"),
+      kind: "event-loop",
+      name: name !== undefined && name.length > 0 ? name : deriveLoopName(prompt),
+      status: "running",
+      createdAt,
+      updatedAt: createdAt,
+      fires: 0,
+      trigger: { source },
+      listening: false,
+      prompt,
+      ...(guard === undefined ? {} : { guard }),
+      ...(input.maxFires !== undefined ? { maxFires: input.maxFires } : {}),
+      ...(expiresAt !== undefined ? { expiresAt } : {}),
+      iterations: [],
+    };
+    session.tasks.set(task.id, task);
+    await this.sessions.persist(session);
+    try {
+      await writePromptText(session.directory, task.id, task.prompt);
+    } catch {
+      await removePromptText(session.directory, task.id);
+    }
+    return this.view(task, session.directory);
+  }
+
+  /** Store whether the user asked an event loop to listen (intent only, ADR-0056). */
+  async setListening(
+    scope: TaskScope & { readonly id: string },
+    listening: boolean,
+  ): Promise<LoopTaskView | undefined> {
+    this.ownScope(scope);
+    const session = await this.sessions.session(scope);
+    const task = this.findLoop(session, scope.id);
+    if (task === undefined) return undefined;
+    if (task.kind !== "event-loop") {
+      throw new LoopInputError(
+        "Only an event loop listens; a scheduled loop fires on its own schedule.",
+      );
+    }
+    if (task.listening !== listening) {
+      task.listening = listening;
+      task.updatedAt = this.now();
+      await this.sessions.persist(session);
+    }
+    return this.view(task, session.directory);
+  }
+
+  /** Persist the window after events arrive while the loop is suspended (ADR-0056). */
+  async recordEventSuspend(
+    input: TaskScope & {
+      readonly id: string;
+      readonly window: readonly string[];
+      readonly lastEventAt: number;
+      readonly pendingKeys?: readonly string[];
+      readonly pendingCount?: number;
+    },
+  ): Promise<LoopTaskView | undefined> {
+    this.ownScope(input);
+    const session = await this.sessions.session(input);
+    const task = this.findLoop(session, input.id);
+    if (task?.kind !== "event-loop") return undefined;
+    task.dedupeWindow = [...input.window];
+    task.lastEventAt = input.lastEventAt;
+    if (input.pendingKeys !== undefined) task.pendingWakeKeys = [...input.pendingKeys];
+    if (input.pendingCount !== undefined) task.pendingWakeCount = input.pendingCount;
+    task.updatedAt = input.lastEventAt;
+    await this.sessions.persist(session);
+    return this.view(task, session.directory);
+  }
+
+  /**
+   * Deliver one event wake. The prompt is read fresh, every arriving key goes
+   * into the dedupe window, pending keys are cleared, and `wakeEvent` describes
+   * the one data line appended to the prompt (ADR-0056).
+   */
+  async wakeEvent(
+    input: TaskScope & {
+      readonly id: string;
+      readonly source: string;
+      readonly keys: readonly string[];
+      readonly total: number;
+      readonly window: readonly string[];
+      readonly lastEventAt: number;
+    },
+  ): Promise<LoopTaskView | undefined> {
+    this.ownScope(input);
+    const session = await this.sessions.session(input);
+    const task = this.findLoop(session, input.id);
+    if (task?.kind !== "event-loop") return undefined;
+    if (task.status !== "running") return this.view(task, session.directory);
+    const at = this.now();
+    if (task.expiresAt !== undefined && at >= task.expiresAt) {
+      endRecord(task, at, "completed");
+      await this.sessions.persist(session);
+      return this.view(task, session.directory);
+    }
+    const read = await readPromptText(session.directory, task);
+    task.dedupeWindow = [...input.window];
+    task.lastEventAt = input.lastEventAt;
+    task.pendingWakeKeys = undefined;
+    task.pendingWakeCount = undefined;
+    task.fires += 1;
+    task.lastFireAt = at;
+    task.updatedAt = at;
+    const final = task.maxFires !== undefined && task.fires >= task.maxFires;
+    if (final) endRecord(task, at, "completed");
+    const prompt = appendWakeEventLine(
+      read.text,
+      formatWakeEventLine(input.source, input.keys, input.total),
+    );
+    await this.sessions.persist(session);
+    await this.onFire?.({
+      task,
+      at,
+      fire: task.fires,
+      session,
+      prompt,
+      final,
+      wakeEvent: { source: input.source, keys: [...input.keys], total: input.total },
+    });
+    return this.view(task, session.directory);
+  }
+
+  /**
+   * The manual `loop_fire` probe for an event loop: one wake with the current
+   * prompt and no event data line. It touches neither the dedupe window nor the
+   * suspended wake state (ADR-0056).
+   */
+  async fireEventNow(
+    input: TaskScope & { readonly id: string },
+  ): Promise<LoopTaskView | undefined> {
+    this.ownScope(input);
+    const session = await this.sessions.session(input);
+    const task = this.findLoop(session, input.id);
+    if (task === undefined) return undefined;
+    if (task.kind !== "event-loop") {
+      throw new LoopInputError("Only a command loop can be fired by hand.");
+    }
+    if (task.status !== "running" && task.status !== "paused") {
+      throw new LoopInputError(
+        `Loop "${task.id}" has ended (${task.status}), so there is no fire to start. Create a new loop instead.`,
+      );
+    }
+    const at = this.now();
+    const fire = -((task.manualFires ?? 0) + 1);
+    task.manualFires = -fire;
+    const read = await readPromptText(session.directory, task);
+    task.updatedAt = at;
+    await this.sessions.persist(session);
+    await this.onFire?.({
+      task,
+      at,
+      fire,
+      session,
+      prompt: read.text,
+      final: false,
+    });
+    return this.view(task, session.directory);
   }
 
   async create(input: CreateLoopInput): Promise<LoopTaskView> {
@@ -592,7 +827,7 @@ export class LoopTasks {
     const session = await this.sessions.session(input);
     const active = [...session.tasks.values()].filter(
       (task) =>
-        (task.kind === "prompt-loop" || task.kind === "cmd-loop") &&
+        (task.kind === "prompt-loop" || task.kind === "cmd-loop" || task.kind === "event-loop") &&
         (task.status === "running" || task.status === "paused"),
     );
     if (active.length >= MAX_LOOPS) {
@@ -679,7 +914,10 @@ export class LoopTasks {
   async list(scope: TaskScope): Promise<LoopTaskView[]> {
     const session = await this.readSession(scope);
     return [...session.tasks.values()]
-      .filter((task) => task.kind === "prompt-loop" || task.kind === "cmd-loop")
+      .filter(
+        (task) =>
+          task.kind === "prompt-loop" || task.kind === "cmd-loop" || task.kind === "event-loop",
+      )
       .map((task) => this.view(task, session.directory));
   }
 
@@ -720,6 +958,11 @@ export class LoopTasks {
     let changed = false;
 
     if (input.schedule !== undefined) {
+      if (task.kind === "event-loop") {
+        throw new LoopInputError(
+          "An event loop has no schedule to retune: its source decides when it fires.",
+        );
+      }
       const resolution = resolveSchedule(input.schedule);
       if (resolution.kind === "rejected") {
         throw invalidScheduleError(input.schedule, resolution.problem);
@@ -759,7 +1002,7 @@ export class LoopTasks {
     // not the call also carried an action, and it goes first so an explicit pause still
     // names itself in the outcome (ADR-0033).
     if (input.guard !== undefined) {
-      if (task.kind !== "prompt-loop") {
+      if (task.kind === "cmd-loop") {
         throw new LoopInputError(
           `Loop "${task.id}" runs a command, so it has no guard to change: its exit code is already its gate. Use notifyExitCodes to make it a subscriber.`,
         );
@@ -812,6 +1055,10 @@ export class LoopTasks {
           endRecord(task, now, "completed");
           outcome = "completed-expired";
           changed = true;
+        } else if (task.kind === "event-loop") {
+          task.status = "running";
+          outcome = "resumed";
+          changed = true;
         } else {
           const recurrence = parseSchedule(task.schedule);
           if (recurrence === undefined) {
@@ -854,6 +1101,11 @@ export class LoopTasks {
         }
         if (task.status !== "running") {
           outcome = "already-completed";
+          break;
+        }
+        if (task.kind === "event-loop") {
+          outcome = "rearmed";
+          changed = true;
           break;
         }
         const recurrence = parseSchedule(task.schedule);
@@ -905,7 +1157,7 @@ export class LoopTasks {
       );
     }
 
-    if (promptWrite?.outcome === "written" && task.kind === "prompt-loop") {
+    if (promptWrite?.outcome === "written" && task.kind !== "cmd-loop") {
       // The file holds readable text now, so a warning left by a fire that had to
       // fall back to the creation prompt is no longer true (ADR-0024).
       task.promptWarning = undefined;
@@ -944,10 +1196,11 @@ export class LoopTasks {
     const session = await this.sessions.session(input);
     const found = this.findLoop(session, input.id);
     if (found === undefined) return undefined;
+    if (found.kind === "event-loop") {
+      return this.fireEventNow(input);
+    }
     if (found.kind !== "cmd-loop") {
-      throw new LoopInputError(
-        "Only a command loop can be fired on demand: a prompt loop's fire is a model turn, so say what you want now or wait for its slot.",
-      );
+      throw new LoopInputError("Only a command loop can be fired by hand.");
     }
     if (found.status !== "running" && found.status !== "paused") {
       throw new LoopInputError(
@@ -977,10 +1230,12 @@ export class LoopTasks {
     await this.sessions.persist(session);
     // The prompt file belongs to the loop: without the record it is a file nobody
     // can address, so deleting the loop deletes it too (ADR-0024).
-    if (task.kind === "prompt-loop") await removePromptText(session.directory, task.id);
+    if (task.kind === "prompt-loop" || task.kind === "event-loop")
+      await removePromptText(session.directory, task.id);
     // A guard log is the same kind of leftover, for a loop that had a command gate.
     await removeGuardOutput(session.directory, task.id);
     await this.onCancel?.(task.id);
+    await this.onLoopDeleted?.(task.id);
     return view;
   }
 
@@ -1103,7 +1358,7 @@ export class LoopTasks {
     const at = this.now();
     for (const turn of turns) {
       const loop = this.findLoop(session, turn.id);
-      if (loop?.kind !== "prompt-loop") continue;
+      if (loop === undefined || loop.kind === "cmd-loop") continue;
       if (turn.end === "aborted" || turn.end === "unobserved") continue;
 
       if (turn.end === "failed") {
@@ -1361,7 +1616,7 @@ export class LoopTasks {
    * The next natural fire time is never pulled earlier: a long schedule keeps
    * its spacing and a short one gets the room the failure asked for.
    */
-  private noteFailure(loop: LoopBase, at: number): void {
+  private noteFailure(loop: LoopBase | EventLoopTask, at: number): void {
     loop.consecutiveFailures = (loop.consecutiveFailures ?? 0) + 1;
     if (loop.status !== "running" || loop.nextFireAt === undefined) return;
     const base = Math.max(1, loop.nextFireAt - (loop.lastFireAt ?? loop.nextFireAt));
@@ -1403,7 +1658,9 @@ export class LoopTasks {
 
   private findLoop(session: AnyTaskSession, id: string): LoopTask | undefined {
     const task = session.tasks.get(id);
-    return task?.kind === "prompt-loop" || task?.kind === "cmd-loop" ? task : undefined;
+    return task?.kind === "prompt-loop" || task?.kind === "cmd-loop" || task?.kind === "event-loop"
+      ? task
+      : undefined;
   }
 
   private findCmdLoop(session: AnyTaskSession, id: string): CmdLoopTask | undefined {
@@ -1438,7 +1695,7 @@ export class LoopTasks {
     if (task.status === "running" && task.nextFireAt !== undefined) {
       view.untilNextFireMs = Math.max(0, task.nextFireAt - this.now());
     }
-    if (task.kind === "prompt-loop") view.promptFile = loopPromptPath(directory, task.id);
+    if (task.kind !== "cmd-loop") view.promptFile = loopPromptPath(directory, task.id);
     return view;
   }
 }

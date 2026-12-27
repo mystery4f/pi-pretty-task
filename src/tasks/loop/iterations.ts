@@ -24,7 +24,7 @@
  */
 
 import type { TaskScope } from "../base/runtime-state.js";
-import type { PromptLoopTask } from "../base/task.js";
+import type { EventLoopTask, PromptLoopTask } from "../base/task.js";
 import type { TaskSession, TaskSessions } from "../base/task-sessions.js";
 import {
   callErrorText,
@@ -210,7 +210,7 @@ export class Iterations {
    */
   async drop(fire: LoopFire): Promise<void> {
     const task = fire.session.tasks.get(fire.task.id);
-    if (task?.kind !== "prompt-loop") return;
+    if (task?.kind !== "prompt-loop" && task?.kind !== "event-loop") return;
     const index = task.iterations.findIndex((iteration) => iteration.fire === fire.fire);
     const found = task.iterations[index];
     if (found === undefined || found.bound === true) return;
@@ -248,7 +248,7 @@ export class Iterations {
     const session = await this.sessions.session(scope);
     const at = this.now();
     for (const task of session.tasks.values()) {
-      if (task.kind !== "prompt-loop") continue;
+      if (task.kind !== "prompt-loop" && task.kind !== "event-loop") continue;
       for (let index = task.iterations.length - 1; index >= 0; index -= 1) {
         const iteration = task.iterations[index];
         const call = iteration?.calls.find(
@@ -324,9 +324,12 @@ export class Iterations {
     // says nothing either way: it is neither a failure nor the healthy round that
     // clears one.
     const end: TurnOutcome = aborted ? "aborted" : (verdict?.end ?? "unobserved");
-    const newest = new Map<string, { task: PromptLoopTask; iteration: Iteration }>();
+    const newest = new Map<
+      string,
+      { task: PromptLoopTask | EventLoopTask; iteration: Iteration }
+    >();
     for (const task of session.tasks.values()) {
-      if (task.kind !== "prompt-loop") continue;
+      if (task.kind !== "prompt-loop" && task.kind !== "event-loop") continue;
       let closed = false;
       for (const iteration of task.iterations) {
         if (iteration.bound !== true || iteration.status !== "running") continue;
@@ -352,7 +355,7 @@ export class Iterations {
   }
 
   /** Drop the oldest iterations until the history cap holds. */
-  private dropOverflow(task: PromptLoopTask): void {
+  private dropOverflow(task: PromptLoopTask | EventLoopTask): void {
     while (task.iterations.length > this.historyLimit) {
       const oldest = task.iterations.shift();
       if (oldest === undefined) break;
@@ -370,7 +373,7 @@ export class Iterations {
   private newestOpenIteration(session: TaskSession): Iteration | undefined {
     let newest: Iteration | undefined;
     for (const task of session.tasks.values()) {
-      if (task.kind !== "prompt-loop") continue;
+      if (task.kind !== "prompt-loop" && task.kind !== "event-loop") continue;
       for (const iteration of task.iterations) {
         if (iteration.bound !== true || iteration.status !== "running") continue;
         if (newest === undefined || iteration.startedAt >= newest.startedAt) newest = iteration;
@@ -392,7 +395,7 @@ export class Iterations {
 
   private resolve(session: TaskSession, taskId: string, fire: number): Iteration | undefined {
     const task = session.tasks.get(taskId);
-    if (task?.kind !== "prompt-loop") return undefined;
+    if (task?.kind !== "prompt-loop" && task?.kind !== "event-loop") return undefined;
     return task.iterations.find((iteration) => iteration.fire === fire);
   }
 }

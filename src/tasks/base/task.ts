@@ -326,6 +326,19 @@ export interface EventLoopTask extends Omit<LoopBase, "schedule">, PromptLedLoop
   readonly trigger: { readonly source: string };
   /** Whether the user asked the loop to listen; arming is separate runtime state (ADR-0036). */
   listening: boolean;
+  /** Most recent accepted event keys, oldest first (ADR-0056); bounded by WAKE_DEDUPE_LIMIT. */
+  dedupeWindow?: string[];
+  /**
+   * Keys that arrived while the loop could not fire, newest last and capped at
+   * WAKE_PENDING_KEY_LIMIT. `pendingWakeCount` is every accepted event in that
+   * suspend window, including the ones whose keys no longer fit (ADR-0056).
+   */
+  pendingWakeKeys?: string[];
+  pendingWakeCount?: number;
+  /** Epoch ms of the newest accepted event, whether it fired or was suspended. */
+  lastEventAt?: number;
+  /** Count of manual `loop_fire` probes, kept apart from real event wakes. */
+  manualFires?: number;
 }
 
 /**

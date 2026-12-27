@@ -15,7 +15,7 @@ import { dirname } from "node:path";
 
 import { writeAtomic } from "../base/atomic.js";
 import { loopPromptPath } from "../base/runtime-state.js";
-import type { PromptLoopTask } from "../base/task.js";
+import type { EventLoopTask, PromptLoopTask } from "../base/task.js";
 
 /** What one fire sends, and what the record should say about how it was obtained. */
 export interface PromptRead {
@@ -92,7 +92,10 @@ async function removeQuietly(path: string): Promise<void> {
  * Anything else rebuilds the file from the record and still fires: a loop that
  * silently stopped is the failure this whole design is against (ADR-0024).
  */
-export async function readPromptText(directory: string, task: PromptLoopTask): Promise<PromptRead> {
+export async function readPromptText(
+  directory: string,
+  task: PromptLoopTask | EventLoopTask,
+): Promise<PromptRead> {
   const path = loopPromptPath(directory, task.id);
   const read = await readText(path);
   // A file of nothing but whitespace counts as unreadable: it would deliver an

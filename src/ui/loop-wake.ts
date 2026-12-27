@@ -32,7 +32,8 @@ export function sendLoopWake(pi: ExtensionAPI, fire: LoopFire): void {
   const details: LoopWakeDetails = {
     id: fire.task.id,
     name: fire.task.name,
-    schedule: fire.task.schedule,
+    schedule:
+      fire.task.kind === "event-loop" ? `event:${fire.task.trigger.source}` : fire.task.schedule,
     fire: fire.fire,
   };
   pi.sendMessage(

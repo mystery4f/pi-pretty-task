@@ -25,12 +25,14 @@ import { Handover, type HandoverSlot, type ParkedRuntime } from "./entry/handove
 import { letOneGo, RELEASE_MESSAGE_TITLE, releaseAnswer, sendSteer } from "./entry/release.js";
 import { sourceFingerprint } from "./entry/source-fingerprint.js";
 import { appendUsageSectionToPrompt, attachUsageSection } from "./prompt/usage-spec.js";
+import { resolveAgentDir } from "./sources/loader.js";
 import { publishLoopFired } from "./tasks/base/events.js";
 import { fireLabel } from "./tasks/base/format.js";
 import { pruneSessions } from "./tasks/base/retention.js";
 import { sessionTaskDirectory, type TaskScope } from "./tasks/base/runtime-state.js";
 import { TaskSessions } from "./tasks/base/task-sessions.js";
 import { ChainTasks } from "./tasks/chain/chain-tasks.js";
+import { EventRuntime } from "./tasks/loop/event-runtime.js";
 import { Iterations, retryBudget } from "./tasks/loop/iterations.js";
 import { type LoopFire, LoopTasks } from "./tasks/loop/loop-tasks.js";
 import { loopTaskTools } from "./tasks/loop/tools.js";
@@ -146,6 +148,8 @@ export interface ExtensionController {
   readonly chainTasks: ChainTasks;
   /** The wakes a fire produced that pi has not been given yet (ADR-0009). */
   readonly wakes: WakeDesk;
+  /** Event-loop source watches, listen state and suspended event wakes. */
+  readonly events: EventRuntime;
   /** Handle every loop due at `at` in this extension's loaded sessions. */
   pump(at: number): Promise<LoopFire[]>;
   /**
@@ -381,6 +385,16 @@ export function createExtension(
       await processTasks.stopChildren(taskId, { reason: "user" });
       publishStatusLine();
     },
+    onLoopDeleted: async (taskId) => {
+      await eventRuntime.releaseLoop(taskId);
+    },
+  });
+  const eventRuntime = new EventRuntime({
+    loops,
+    wakes,
+    agentDir: options.agentDir ?? resolveAgentDir(options.env),
+    ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
+    now,
   });
   // Where a task's ending reaches the terminal (issue #15). The gate is a UI this
   // session actually has: a headless run writes nothing, and a session that has
@@ -480,7 +494,7 @@ export function createExtension(
     shortcuts,
   }))
     pi.registerTool(tool);
-  for (const tool of loopTaskTools(loops)) pi.registerTool(tool);
+  for (const tool of loopTaskTools(loops, eventRuntime)) pi.registerTool(tool);
   pi.registerMessageRenderer(TASK_FINISHED_CUSTOM_TYPE, renderTaskFinished);
   pi.registerMessageRenderer(LOOP_SIGNAL_CUSTOM_TYPE, renderLoopSignal);
   pi.registerMessageRenderer(LOOP_WAKE_CUSTOM_TYPE, renderLoopWake);
@@ -706,6 +720,7 @@ export function createExtension(
       for (const notice of parked.notices) sendNotice(notice);
     }
     await loops.attach(scope);
+    await eventRuntime.attach(scope);
     statusUi = ui;
     statusScope = scope;
     foreground.setScope(scope);
@@ -774,6 +789,8 @@ export function createExtension(
     await pumpSafely();
     if (!live) return;
     await wakes.settled();
+    if (!live) return;
+    await eventRuntime.settled();
   });
   pi.on("session_shutdown", async (event, ctx) => {
     const cwd = ctx.cwd;
@@ -786,6 +803,7 @@ export function createExtension(
     // Nothing below may reach pi again: this is cleanup of what this instance
     // still owns, not a session call.
     live = false;
+    await eventRuntime.shutdown();
     // Bounded (ADR-0046 residual, ticket #76): a shutdown that can wait forever is
     // worse than a handover that is skipped. When the wait runs out, the runtime is
     // let go of here instead of parked, and the load that arrives repairs the
@@ -824,6 +842,7 @@ export function createExtension(
     foreground,
     chainTasks,
     wakes,
+    events: eventRuntime,
     // A pump that lands while the agent is idle delivers in the same call, so a
     // test or an idle timer sees the wake; while busy it only queues.
     pump: async (at) => {
