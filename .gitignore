@@ -17,8 +17,8 @@ Thumbs.db
 # vitest's own scratch directory (json/ inside), recreated by every run
 .vitest/
 
-# regenerable wiki search index (rebuild with wiki_reindex)
-.llm-wiki/meta/qmd/
+# plugin-generated wiki metadata (fetched/regenerated per machine)
+.llm-wiki/meta/
 
 # docs/ is tracked here; some machines carry a global ignore for `docs/` (notes folders)
 !docs/
