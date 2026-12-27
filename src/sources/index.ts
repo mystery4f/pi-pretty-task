@@ -1,0 +1,13 @@
+/**
+ * Public surface of the wake-source subsystem (ADR-0056).
+ *
+ * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
+ */
+
+export * from "./context.js";
+export * from "./contract.js";
+export * from "./dedupe.js";
+export * from "./handle.js";
+export * from "./loader.js";
+export * from "./state.js";
+export * from "./trust.js";

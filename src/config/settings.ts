@@ -1111,6 +1111,10 @@ function parseAgentDir(env: NodeJS.ProcessEnv): string {
   return expandHome(raw);
 }
 
+/** The agent settings directory for one environment map (callers may pass a test env). */
+export function resolveAgentDirectory(env: NodeJS.ProcessEnv = process.env): string {
+  return parseAgentDir(env);
+}
 /** `~` and `~/` (or `~\`) start at the home directory, as they do in pi itself. */
 function expandHome(path: string): string {
   if (path === "~") return homedir();
