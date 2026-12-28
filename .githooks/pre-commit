@@ -25,6 +25,19 @@ if ! npm run lint --silent; then
   exit 1
 fi
 
+# ADR metadata: every ADR needs a status line and a current index row.
+if [ ! -x "node_modules/.bin/vitest" ]; then
+  echo "pre-commit: vitest is missing; run npm ci first. Skipping the ADR index gate." >&2
+  exit 0
+fi
+
+if ! node_modules/.bin/vitest run --project unit test/unit/adr-index.test.ts --reporter=dot; then
+  echo "" >&2
+  echo "pre-commit: ADR index metadata check failed, so the commit was not created." >&2
+  echo "Fix the ADR status line, its index row, or the index updated date." >&2
+  exit 1
+fi
+
 # A new file that was never added is invisible to every gate: the tree in this
 # directory compiles and the suite passes, and the commit alone is broken. It
 # happened twice in one session (src/ui/panel/actions.ts, test/unit/task-kinds.test.ts),

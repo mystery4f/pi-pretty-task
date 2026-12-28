@@ -15,6 +15,7 @@ Decisions with rationale live in `docs/adr/`. `GLOSSARY.md` holds the vocabulary
 
 The index page for these docs is the wiki synthesis page `pi-pretty-task 文档索引` under `.llm-wiki/wiki/syntheses/` — not a README. Add a row there when you add an ADR or a design doc; keep the repository markdown as the source of truth and the wiki page as the map.
 Work-in-flight notes live in one place: the wiki's `pi-pretty-task 交接…` synthesis page. `.tmp/` is scratch for one session only — nothing there survives as a handoff, and a second copy of "what is next" is a stale copy.
+The project wiki (`.llm-wiki/`) holds only this repository's own knowledge; cross-project or machine-level insights belong to the global wiki at `/home/shui4/.llm-wiki`.
 
 ## Non-goals
 
@@ -166,6 +167,8 @@ Across the two families: one task carries one wake channel. A task a turn starte
 - A claim about what the model or the user actually saw is checked against the session record, not the source that was supposed to produce it: `node scripts/session-grep.mjs <pattern>` prints the matching records (line number, tool or customType, text) from the newest session of this project; `--session <id-prefix>` picks an older one.
 - When `pretty_task_*` tools are missing after `/reload`, run `npm run load-check` before anything else: it loads `src/index.ts` through pi's own extension loader and prints the errors the TUI shows once at startup and the session record never keeps. A `pretty-task.json` with an unknown key fails the whole extension on purpose (ADR-0029), so one stale project-local file removes every tool.
 - Verifying the reload handover (ADR-0046) needs the code to stay still: the fingerprint is the hash of `src/`, so editing even one comment between the two loads makes the arriving load let the runtime go and mark the task `interrupted` — the test then proves nothing. Load a logging build, do not touch `src/` until the run is over, and read the result from the records and the session (`custom_message` with `customType: "task-finished"`) a few seconds after the task ends. A chain step sends no notice of its own; only a root task does.
+
+- When the user asks for an actual smoke test (实际冒烟), run it in the current session and show the real tool output; a separate `pi -p` run or a subagent verification does not count.
 
 ## Git
 
