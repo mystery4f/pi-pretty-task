@@ -324,6 +324,11 @@ export interface EventLoopTask extends Omit<LoopBase, "schedule">, PromptLedLoop
   readonly kind: "event-loop";
   /** The wake source this loop listens to, by catalogue name; no per-trigger key (ADR-0056). */
   readonly trigger: { readonly source: string };
+  /**
+   * Canonical non-secret JSON selector of one source instance (ADR-0059).
+   * Absent means the source's no-params instance; explicit `{}` is distinct.
+   */
+  readonly params?: Record<string, unknown>;
   /** Whether the user asked the loop to listen; arming is separate runtime state (ADR-0036). */
   listening: boolean;
   /** Most recent accepted event keys, oldest first (ADR-0056); bounded by WAKE_DEDUPE_LIMIT. */

@@ -222,6 +222,8 @@ export interface PanelWakeSource {
   readonly layer: "builtin" | "user" | "project";
   readonly state: PanelWakeSourceState;
   readonly describe?: string;
+  /** Canonical params of the source instance this row describes; absent for the no-params instance. */
+  readonly params?: Record<string, unknown>;
   readonly reason?: string;
   /** Session ids with a live presence record for this source, after pruning. */
   readonly listeners: readonly string[];

@@ -5,6 +5,9 @@
  * directory. The factory holds no side effects; all I/O happens inside
  * `watch()`, so a reload can load and validate the new source before stopping
  * the old one.
+ * The loader calls a file's factory once at discovery (`ctx.params === undefined`)
+ * and again for each distinct canonical `params` set a loop listens with
+ * (ADR-0059); every instance gets its own `ctx`, watch and state.
  *
  * Everything here is pure: shape checks and the key cleaning that
  * keeps an external key from carrying control characters into the wake text.
@@ -60,7 +63,7 @@ export type WakeEmit = (event: WakeEventInput) => void;
 /** Consumer of cleaned events, bound by the runtime when a loop starts listening. */
 export type WakeEventSink = (event: WakeEvent) => void;
 
-/** The source's own persisted cursor, isolated per `(sessionId, sourceId)`. */
+/** The source's own persisted cursor, isolated per `(sessionId, sourceId)` and, with params, canonical params (ADR-0059). */
 export interface WakeSourceState {
   get(): unknown;
   set(value: unknown): void;
@@ -78,6 +81,12 @@ export interface WakeSourceContext {
   poll(intervalMs: number, tick: () => void | Promise<void>): void;
   readonly dir: string;
   readonly state: WakeSourceState;
+  /**
+   * Canonical, deeply frozen selector passed by a loop with params (ADR-0059);
+   * `undefined` for the no-params instance. Never put credentials here: params
+   * travel through the loop record, presence files and the panel.
+   */
+  readonly params?: Readonly<Record<string, unknown>>;
 }
 
 /** What the factory returns; validated before the source is ever started. */

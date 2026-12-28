@@ -4,12 +4,14 @@
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
+import { canonicalWakeParams } from "../../sources/params.js";
 import { formatAge } from "../../tasks/base/format.js";
 import { wakeSourceListenerText, wakeSourceStateText } from "../wake-source-view.js";
 import type { PanelView } from "./view.js";
 
 function sourceLine(panel: PanelView, source: PanelView["wakeSources"][number]): string {
-  const name = source.id.length > 0 ? source.id : "(unnamed)";
+  const paramsText = source.params === undefined ? "" : ` ${canonicalWakeParams(source.params)}`;
+  const name = source.id.length > 0 ? `${source.id}${paramsText}` : "(unnamed)";
   const status = source.listeners.length > 0 ? "listening" : "idle";
   const listeners = wakeSourceListenerText(source.listeners, panel.source.sessionId);
   const lastEvent =

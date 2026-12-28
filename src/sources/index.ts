@@ -11,6 +11,7 @@ export * from "./dedupe.js";
 export * from "./dependencies.js";
 export * from "./handle.js";
 export * from "./loader.js";
+export * from "./params.js";
 export * from "./presence.js";
 export * from "./state.js";
 export * from "./trial.js";

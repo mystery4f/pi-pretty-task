@@ -778,6 +778,39 @@ describe("the task record file", () => {
     expect(stored.listening).toBe(true);
   });
 
+  it("normalizes event-loop params on load, keeps them optional and rejects malformed shapes", async () => {
+    const directory = await stateDirectory();
+    const withParams = eventLoopRecord({ params: { b: 2, a: { y: 2, x: 1 } } });
+    await writeFile(
+      taskRecordPath(directory),
+      JSON.stringify({ version: 6, tasks: [withParams] }),
+      "utf8",
+    );
+    const [loaded] = await new TaskStore(directory).load();
+    if (loaded?.kind !== "event-loop") throw new Error("the event loop did not load");
+    expect(loaded.params).toEqual({ a: { x: 1, y: 2 }, b: 2 });
+
+    const noParams = eventLoopRecord();
+    await writeFile(
+      taskRecordPath(directory),
+      JSON.stringify({ version: 6, tasks: [noParams] }),
+      "utf8",
+    );
+    const [old] = await new TaskStore(directory).load();
+    if (old?.kind !== "event-loop") throw new Error("the parameterless event loop did not load");
+    expect(old.params).toBeUndefined();
+
+    const base: Record<string, unknown> = { ...eventLoopRecord() };
+    for (const params of [[], null, "repo", 1]) {
+      await writeFile(
+        taskRecordPath(directory),
+        JSON.stringify({ version: 6, tasks: [{ ...base, params }] }),
+        "utf8",
+      );
+      expect(await new TaskStore(directory).load()).toEqual([]);
+    }
+  });
+
   it("interrupts an event loop's running iteration on restart and keeps listening", async () => {
     const directory = await stateDirectory();
     const loop = eventLoopRecord({

@@ -32,6 +32,8 @@ export interface WakeSourceFileCheckResult {
   readonly source?: WakeSource;
   readonly context?: WakeSourceContextController;
   readonly describe?: string;
+  readonly factory?: (ctx: unknown) => unknown;
+  readonly dir?: string;
   readonly code?: string;
   readonly reason?: string;
 }
@@ -113,6 +115,8 @@ export async function checkWakeSourceFile(
     hash,
     source: shape.source,
     context,
+    factory: factory as (ctx: unknown) => unknown,
+    dir: dirname(file),
     ...(shape.source.describe === undefined ? {} : { describe: shape.source.describe }),
   };
 }

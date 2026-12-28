@@ -3801,6 +3801,35 @@ describe("wake sources and event loops", () => {
     opened.panel.dispose();
   });
 
+  it("shows canonical params on source rows and event loop rows", async () => {
+    const source = new FakeSource();
+    source.wakeSourceRows = [
+      {
+        id: "presence",
+        params: { b: 2, a: 1 },
+        layer: "user",
+        state: "found",
+        describe: "tab presence",
+        listeners: [source.sessionId],
+      },
+      {
+        id: "presence",
+        layer: "user",
+        state: "found",
+        describe: "tab presence",
+        listeners: [],
+      },
+    ];
+    source.rows = [eventLoopView("evt1", { params: { b: 2, a: 1 } })];
+    const opened = await openOn("loops", source, () => CLOCK);
+
+    const frame = opened.render(200).join("\n");
+    expect(frame).toContain('presence {"a":1,"b":2} [user] found · listening');
+    expect(frame).toContain("presence [user] found · idle");
+    expect(frame).toContain('source presence {"a":1,"b":2}');
+    opened.panel.dispose();
+  });
+
   it("keeps event loops under the guard filter when they had refused fires", async () => {
     const source = new FakeSource();
     source.rows = [

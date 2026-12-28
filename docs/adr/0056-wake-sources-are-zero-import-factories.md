@@ -11,6 +11,8 @@
 > 延后的 `watch(emit, signal)` 的 AbortSignal 已由 [ADR-0060](0060-wake-source-watch-takes-an-abort-signal.md) 落地（2026-12-28）：可选第二参数，停止时 abort 并仍调用幂等 `stop()`；其余决策不变。
 > 延后项 `/pretty-task-test-source` 已由 [ADR-0061](0061-test-source-is-read-only-and-trials-in-isolation.md) 落地（2026-12-28）。
 
+> 部分被 [ADR-0059](0059-per-loop-params-select-a-source-instance.md) 补全（2026-12-28）：延后项「按 loop 透传 `params`」定稿为按 `(sourceId, canonical params)` 的独立源实例；`ctx` 增加可选 `params`，`ctx.state` 隔离键含实例身份（无参数仍是 `(sessionId, sourceId)`）。
+
 ## 背景
 
 ADR-0031 把源接口冻结成 `pi-pretty-task/sources` 子路径导出的类型，并要求使用者写 `.mjs` 时 import 插件包。这带来三个问题：编辑器（VSCode / WebStorm / Zed）对零配置的 `.mjs` 找不到模块会报错；接口一发布就锁死，形状变一点就是破坏性变更；源需要知道 `loopId`，可「一条事件唤醒哪些 loop」应当是监听侧的决定，不该由源点名。

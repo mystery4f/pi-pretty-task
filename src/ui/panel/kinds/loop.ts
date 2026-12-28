@@ -5,16 +5,29 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 import { matchesKey, visibleWidth } from "@earendil-works/pi-tui";
-import { formatAge, formatDuration } from "../../../tasks/base/format.js";
+import { canonicalWakeParams } from "../../../sources/params.js";
+import { formatAge, formatClockTime, formatDuration } from "../../../tasks/base/format.js";
 import type { CmdLoopTask, PromptLoopTask } from "../../../tasks/base/task.js";
+import { guardText } from "../../../tasks/base/task.js";
+import { STATUS_COLOUR } from "../../status-colour.js";
 import { detailWindowRows, stopSelected } from "../actions.js";
 import { failureStreak, firesText, openRetry, retryText } from "../format.js";
 import type { TaskKindPage } from "../kind.js";
-import type { PanelTaskView } from "../model.js";
+import { LIST_VISIBLE_ROWS, type PanelTaskView } from "../model.js";
 import { readPrompt } from "../reader.js";
 import { renderCommandLoopDetail } from "../render-command-loop.js";
 import { renderLoopDetail } from "../render-loop.js";
+import {
+  block,
+  detailRows,
+  field,
+  fitFields,
+  promptBlock,
+  sessionField,
+  updatedText,
+} from "../render-parts.js";
 import type { TasksPanel } from "../tasks-panel.js";
+import type { PanelView } from "../view.js";
 
 /**
  * A loop has no exit code and no bytes: it reports the fires it made and how long
@@ -65,7 +78,8 @@ function loopNumbers(row: PanelTaskView, now: number, room: number): string {
 function eventLoopNumbers(row: PanelTaskView, now: number, room: number): string {
   const task = row.task;
   if (task.kind !== "event-loop") return "";
-  const source = `source ${task.trigger.source}`;
+  const paramsText = task.params === undefined ? "" : ` ${canonicalWakeParams(task.params)}`;
+  const source = `source ${task.trigger.source}${paramsText}`;
   const listening = task.listening ? "listening" : "not listening";
   const elapsed = formatDuration(row.elapsedMs);
   const age = ` · ${formatAge(Math.max(0, now - task.updatedAt))} ago`;
@@ -155,9 +169,63 @@ export const eventLoopPage: TaskKindPage = {
   searchWords: (task) =>
     task.kind === "event-loop" ? [{ field: "prompt", text: task.prompt }] : [],
   newestFire: (task) => (task.kind === "event-loop" ? task.iterations.at(-1)?.fire : undefined),
-  input: () => {},
-  render: () => [],
+  input: (panel, data) => {
+    const task = panel.detailRow()?.task;
+    if (task?.kind !== "event-loop") return;
+    if (matchesKey(data, "left")) {
+      panel.backToList();
+      return;
+    }
+    if (data === "k") stopSelected(panel);
+  },
+  render: renderEventLoopDetail,
 };
+
+function renderEventLoopDetail(panel: PanelView, row: PanelTaskView, width: number): string[] {
+  const theme = panel.theme;
+  const task = row.task;
+  if (task.kind !== "event-loop") return [];
+  const colour = STATUS_COLOUR[task.status];
+  const groups: string[][] = [
+    field(panel, "Status", theme.fg(colour, task.status)),
+    field(panel, "Kind", task.kind),
+    sessionField(panel, row),
+    field(panel, "Runtime", formatDuration(row.elapsedMs)),
+    field(panel, "Updated", updatedText(panel, task.updatedAt)),
+    field(panel, "Source", task.trigger.source),
+    task.params === undefined ? [] : field(panel, "Params", canonicalWakeParams(task.params)),
+    field(panel, "Listening", task.listening ? "yes" : "no"),
+    field(
+      panel,
+      "Fires",
+      task.maxFires === undefined
+        ? String(task.fires)
+        : `${String(task.fires)} / ${String(task.maxFires)}`,
+    ),
+    field(
+      panel,
+      "Last event",
+      task.lastEventAt === undefined ? "—" : formatClockTime(task.lastEventAt),
+    ),
+    task.guard === undefined ? [] : field(panel, "Guard", guardText(task.guard)),
+    task.expiresAt === undefined ? [] : field(panel, "Expires", formatClockTime(task.expiresAt)),
+    task.endedAt === undefined ? [] : field(panel, "Ended", formatClockTime(task.endedAt)),
+    task.error === undefined ? [] : block(panel, "Error", theme.fg(colour, task.error)),
+    promptBlock(panel, task.promptWarning),
+    block(panel, "Prompt", task.prompt),
+  ];
+  const notice = panel.notice === undefined ? 0 : 1;
+  const budget = detailRows(panel.renderHeight, 2 + notice, LIST_VISIBLE_ROWS, 2);
+  const body = fitFields(panel, groups, budget.fields);
+  if (panel.notice !== undefined) body.push(theme.fg("warning", `  ${panel.notice}`));
+  return panel.frame(
+    `loop: ${task.name}`,
+    `${task.id} · ${task.status} · event`,
+    body,
+    "← list · k stop · alt+q close",
+    width,
+  );
+}
 
 function handleLoopDetailInput(panel: TasksPanel, data: string, task: PromptLoopTask): void {
   if (matchesKey(data, "left")) {

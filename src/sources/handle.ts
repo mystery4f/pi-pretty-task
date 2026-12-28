@@ -19,6 +19,12 @@ import {
   type WakeSource,
   type WakeSourceLayer,
 } from "./contract.js";
+import {
+  canonicalWakeParams,
+  freezeWakeParams,
+  normalizeWakeParams,
+  type WakeParams,
+} from "./params.js";
 
 export interface LoadedWakeSourceOptions {
   readonly source: WakeSource;
@@ -28,6 +34,17 @@ export interface LoadedWakeSourceOptions {
   readonly context: WakeSourceContextController;
   readonly now: () => number;
   readonly log: (message: string) => void;
+  /** Canonical params for a params instance (ADR-0059); absent for the no-params instance. */
+  readonly params?: Record<string, unknown>;
+  readonly canonicalParams?: string;
+  /** Creates a fresh instance from the same source factory; built-ins have none. */
+  readonly spawnInstance?: (options: WakeSourceInstanceOptions) => Promise<LoadedWakeSource>;
+}
+
+/** Input for creating one params instance from a loaded source handle. */
+export interface WakeSourceInstanceOptions {
+  readonly params: Record<string, unknown>;
+  readonly canonicalParams: string;
 }
 
 function describeError(error: unknown): string {
@@ -40,10 +57,15 @@ export class LoadedWakeSource {
   readonly layer: WakeSourceLayer;
   readonly file?: string;
   readonly hash?: string;
+  /** Frozen canonical params for a params instance; absent for the no-params instance. */
+  readonly params?: WakeParams;
+  /** Canonical JSON of `params`, the identity reload and presence derive. */
+  readonly canonicalParams?: string;
   private readonly source: WakeSource;
   private readonly context: WakeSourceContextController;
   private readonly now: () => number;
   private readonly log: (message: string) => void;
+  private readonly spawner?: (options: WakeSourceInstanceOptions) => Promise<LoadedWakeSource>;
   private started = false;
   private controller: AbortController | undefined;
   private stopped = false;
@@ -59,6 +81,13 @@ export class LoadedWakeSource {
     this.context = options.context;
     this.now = options.now;
     this.log = options.log;
+    this.spawner = options.spawnInstance;
+    if (options.params !== undefined) {
+      this.params = freezeWakeParams(options.params);
+      this.canonicalParams = options.canonicalParams ?? canonicalWakeParams(options.params);
+    } else if (options.canonicalParams !== undefined) {
+      this.canonicalParams = options.canonicalParams;
+    }
   }
 
   /** Bind an emit sink and call the source's `watch`; a second call is a no-op. */
@@ -128,6 +157,24 @@ export class LoadedWakeSource {
     this.stopped = true;
     this.context.dispose();
     await this.context.flushState().catch(() => undefined);
+  }
+  /**
+   * Build a separate instance from the same source factory with these params
+   * (ADR-0059). For a source loaded from a file the factory runs again with a
+   * fresh ctx; a built-in has no factory and refuses params.
+   */
+  async spawnInstance(params: Readonly<Record<string, unknown>>): Promise<LoadedWakeSource> {
+    if (this.spawner === undefined) {
+      throw new Error(
+        `wake source "${this.id}" cannot create a params instance: ${
+          this.layer === "builtin" ? "a built-in source" : "the source has no factory"
+        } does not support params`,
+      );
+    }
+    const normalized = normalizeWakeParams(params);
+    if (!normalized.ok) throw new Error(`Invalid params: ${normalized.reason}`);
+    const canonicalParams = canonicalWakeParams(normalized.params);
+    return await this.spawner({ params: normalized.params, canonicalParams });
   }
 
   private async stopOnce(): Promise<void> {
