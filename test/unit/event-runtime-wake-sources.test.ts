@@ -6,7 +6,8 @@
  */
 
 import { existsSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   LoadedWakeSource,
@@ -391,6 +392,151 @@ describe("EventRuntime watch abort signal", () => {
       await runtime.shutdown();
       expect(probe.signals[0]?.aborted).toBe(true);
       expect(probe.stopCount()).toBe(1);
+    } finally {
+      await temp.dispose();
+    }
+  });
+});
+
+describe("EventRuntime exclusive source hint", () => {
+  it("lists exclusive only when the loaded source declared it", async () => {
+    const temp = await makeTempDir();
+    try {
+      const exclusive = loadedSource({ id: "port", exclusive: true, watch() {}, stop() {} });
+      const shared = loadedSource({ id: "shared", watch() {}, stop() {} });
+      const snapshot = {
+        entries: [
+          { id: "port", layer: "user", status: "loaded", exclusive: true, handle: exclusive },
+          { id: "shared", layer: "user", status: "loaded", handle: shared },
+        ],
+        loaded: [exclusive, shared],
+        pending: [],
+        skipped: [],
+        notices: [],
+        dependencies: [],
+      } as unknown as WakeSourcesSnapshot;
+      const runtime = new EventRuntime({
+        loops: { list: async () => [] } as unknown as LoopTasks,
+        wakes: {} as WakeDesk,
+        agentDir: temp.path,
+        loadSources: async () => snapshot,
+      });
+      const state = await runtime.wakeSources({ cwd: "/work", sessionId: "mine0000" });
+      expect(state.sources).toEqual([
+        { id: "port", layer: "user", status: "loaded", exclusive: true },
+        { id: "shared", layer: "user", status: "loaded" },
+      ]);
+      expect("exclusive" in (state.sources[1] ?? {})).toBe(false);
+    } finally {
+      await temp.dispose();
+    }
+  });
+
+  it("returns the shared wording for one or several other sessions and ignores this session", async () => {
+    const temp = await makeTempDir();
+    try {
+      const runtime = new EventRuntime({
+        loops: { list: async () => [] } as unknown as LoopTasks,
+        wakes: {} as WakeDesk,
+        agentDir: temp.path,
+        loadSources: async () =>
+          snapshotWith([
+            runtimeHandle({ id: "port", exclusive: true, watch() {}, stop() {} }, "v1"),
+          ]),
+      });
+      const scope = { cwd: "/work", sessionId: "mine0000" };
+      await writeWakePresence(temp.path, {
+        sessionId: "other1234-x",
+        pid: process.pid,
+        sourceId: "port",
+      });
+      expect(await runtime.wakeExclusiveNotice(scope, "port")).toBe(
+        'exclusive wake source "port": another session is already listening (@other1); listening is still allowed (not blocked)',
+      );
+      await writeWakePresence(temp.path, {
+        sessionId: "other2222-y",
+        pid: process.pid,
+        sourceId: "port",
+      });
+      expect(await runtime.wakeExclusiveNotice(scope, "port")).toBe(
+        'exclusive wake source "port": other sessions are already listening (@other1, @other2); listening is still allowed (not blocked)',
+      );
+      await writeWakePresence(temp.path, {
+        sessionId: "mine0000",
+        pid: process.pid,
+        sourceId: "own",
+      });
+      const ownRuntime = new EventRuntime({
+        loops: { list: async () => [] } as unknown as LoopTasks,
+        wakes: {} as WakeDesk,
+        agentDir: temp.path,
+        loadSources: async () =>
+          snapshotWith([
+            runtimeHandle({ id: "own", exclusive: true, watch() {}, stop() {} }, "v1"),
+          ]),
+      });
+      expect(await ownRuntime.wakeExclusiveNotice(scope, "own")).toBeUndefined();
+      expect(await runtime.wakeExclusiveNotice(scope, "missing")).toBeUndefined();
+      const sharedRuntime = new EventRuntime({
+        loops: { list: async () => [] } as unknown as LoopTasks,
+        wakes: {} as WakeDesk,
+        agentDir: temp.path,
+        loadSources: async () =>
+          snapshotWith([runtimeHandle({ id: "port", watch() {}, stop() {} }, "v1")]),
+      });
+      expect(await sharedRuntime.wakeExclusiveNotice(scope, "port")).toBeUndefined();
+    } finally {
+      await temp.dispose();
+    }
+  });
+
+  it("prunes dead listeners, swallows presence read errors and still listens on conflict", async () => {
+    const temp = await makeTempDir();
+    try {
+      const scope = { cwd: "/work", sessionId: "mine0000" };
+      await writeWakePresence(temp.path, {
+        sessionId: "dead1234",
+        pid: 2_147_483_647,
+        sourceId: "port",
+      });
+      const makeRuntime = (agentDir: string, loops: LoopTasks) =>
+        new EventRuntime({
+          loops,
+          wakes: {} as WakeDesk,
+          agentDir,
+          loadSources: async () =>
+            snapshotWith([
+              runtimeHandle({ id: "port", exclusive: true, watch() {}, stop() {} }, "v1"),
+            ]),
+        });
+      const runtime = makeRuntime(temp.path, { list: async () => [] } as unknown as LoopTasks);
+      expect(await runtime.wakeExclusiveNotice(scope, "port")).toBeUndefined();
+      expect(existsSync(wakePresencePath(temp.path, "port", "dead1234"))).toBe(false);
+
+      const blocker = join(temp.path, "not-a-dir");
+      await writeFile(blocker, "x");
+      const unreadable = makeRuntime(blocker, { list: async () => [] } as unknown as LoopTasks);
+      expect(await unreadable.wakeExclusiveNotice(scope, "port")).toBeUndefined();
+
+      await writeWakePresence(temp.path, {
+        sessionId: "other1234",
+        pid: process.pid,
+        sourceId: "port",
+      });
+      const loops = loopStore([{ id: "loop-a", source: "port" }]);
+      const listening = makeRuntime(temp.path, loops);
+      const view = await listening.listen({ ...scope, id: "loop-a" });
+      expect(view?.task.kind).toBe("event-loop");
+      if (view?.task.kind === "event-loop") expect(view.task.listening).toBe(true);
+      expect(await listening.wakeExclusiveNotice(scope, "port")).toContain(
+        "another session is already listening (@other1)",
+      );
+      expect(
+        (await readWakePresence(temp.path)).some(
+          (record) => record.sessionId === "mine0000" && record.sourceId === "port",
+        ),
+      ).toBe(true);
+      await listening.shutdown();
     } finally {
       await temp.dispose();
     }

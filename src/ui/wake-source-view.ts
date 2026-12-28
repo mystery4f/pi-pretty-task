@@ -10,6 +10,7 @@
 import { basename } from "node:path";
 import type { WorkspaceDependenciesResult } from "../sources/dependencies.js";
 import { canonicalWakeParams, wakeInstanceKey } from "../sources/params.js";
+import { wakeExclusiveNotice } from "../sources/presence.js";
 import type { TaskScope } from "../tasks/base/runtime-state.js";
 import type { EventRuntime } from "../tasks/loop/event-runtime.js";
 import type { LoopTasks } from "../tasks/loop/loop-tasks.js";
@@ -84,6 +85,11 @@ export async function readWakeSourceView(
   }
   const sources = state.sources.flatMap((entry) => {
     const id = entry.id ?? (entry.file === undefined ? entry.layer : basename(entry.file));
+    const exclusive = entry.exclusive === true;
+    const notice =
+      entry.id === undefined
+        ? undefined
+        : wakeExclusiveNotice({ id: entry.id, exclusive }, state.listeners, scope.sessionId);
     const base = {
       id,
       ...(entry.id === undefined ? {} : { sourceId: entry.id }),
@@ -92,6 +98,8 @@ export async function readWakeSourceView(
       layer: entry.layer,
       state: sourceState(entry),
       ...(entry.describe === undefined ? {} : { describe: entry.describe }),
+      exclusive,
+      ...(notice === undefined ? {} : { exclusiveNotice: notice }),
       ...(entry.reason === undefined ? {} : { reason: entry.reason }),
     };
     if (entry.id === undefined) {

@@ -10,8 +10,9 @@
 > 部分被 [ADR-0058](0058-wake-event-payload-and-detail-fetch.md) 取代（2026-12-28）：事件可带限长、截断标记清楚的不可信 payload 与边界块，并新增按 key 取详情的 `pretty_task_wake_detail` 工具（源可选 `fetchDetail`）；去重仍只看 key，其余决策不变。
 > 延后的 `watch(emit, signal)` 的 AbortSignal 已由 [ADR-0060](0060-wake-source-watch-takes-an-abort-signal.md) 落地（2026-12-28）：可选第二参数，停止时 abort 并仍调用幂等 `stop()`；其余决策不变。
 > 延后项 `/pretty-task-test-source` 已由 [ADR-0061](0061-test-source-is-read-only-and-trials-in-isolation.md) 落地（2026-12-28）。
-
+>
 > 部分被 [ADR-0059](0059-per-loop-params-select-a-source-instance.md) 补全（2026-12-28）：延后项「按 loop 透传 `params`」定稿为按 `(sourceId, canonical params)` 的独立源实例；`ctx` 增加可选 `params`，`ctx.state` 隔离键含实例身份（无参数仍是 `(sessionId, sourceId)`）。
+> 部分被 [ADR-0062](0062-exclusive-wake-source-is-a-hint-not-a-lock.md) 取代（2026-12-28）：源可声明自己独占（可选 `exclusive` 布尔字段），面板、listen 与测试路径只做冲突提示，不设锁、不拒绝监听；presence 形状与无锁行为不变。
 
 ## 背景
 

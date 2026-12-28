@@ -691,3 +691,38 @@ describe("wake source abort signal", () => {
     expect(signals[1]?.aborted).toBe(true);
   });
 });
+
+describe("wake source loader exclusive declaration", () => {
+  it("carries exclusive true on handles and entries and leaves shared sources unmarked", async () => {
+    const scope = await makeScope();
+    try {
+      const source = (id: string, exclusive?: boolean) =>
+        `export default () => ({ id: ${JSON.stringify(id)}, ${
+          exclusive === undefined ? "" : `exclusive: ${String(exclusive)},`
+        } watch() {}, stop() {} });\n`;
+      await writeFile(userFile(scope.agentDir, "ex.ts"), source("ex", true));
+      await writeFile(userFile(scope.agentDir, "shared.ts"), source("shared", false));
+      await writeFile(userFile(scope.agentDir, "plain.ts"), source("plain"));
+      const snapshot = await loadWakeSources({
+        agentDir: scope.agentDir,
+        projectDir: scope.projectDir,
+        sessionId: "s1",
+      });
+      expect(snapshot.loaded.map((handle) => [handle.id, handle.exclusive])).toEqual([
+        ["ex", true],
+        ["plain", false],
+        ["shared", false],
+      ]);
+      const ex = snapshot.entries.find((entry) => entry.id === "ex");
+      const shared = snapshot.entries.find((entry) => entry.id === "shared");
+      const plain = snapshot.entries.find((entry) => entry.id === "plain");
+      expect(ex?.exclusive).toBe(true);
+      expect(shared?.exclusive).toBeUndefined();
+      expect(plain?.exclusive).toBeUndefined();
+      expect(shared !== undefined && "exclusive" in shared).toBe(false);
+      await Promise.all(snapshot.loaded.map((handle) => handle.stop()));
+    } finally {
+      await scope.root.dispose();
+    }
+  });
+});

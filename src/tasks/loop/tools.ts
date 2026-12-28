@@ -898,7 +898,8 @@ export function loopTaskTools(loops: LoopTasks, events?: EventRuntime): ToolDefi
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const id = params.id.trim();
       try {
-        const existing = await loops.get(scopeOf(ctx), id);
+        const scope = scopeOf(ctx);
+        const existing = await loops.get(scope, id);
         if (existing === undefined) return text(`No loop with id ${id} in this session.`);
         if (existing.task.kind !== "event-loop") {
           throw new LoopInputError(
@@ -907,13 +908,14 @@ export function loopTaskTools(loops: LoopTasks, events?: EventRuntime): ToolDefi
         }
         if (events === undefined)
           throw new LoopInputError("The event-loop runtime is not available.");
-        const view = await events.listen({ ...scopeOf(ctx), id });
+        const notice = await events.wakeExclusiveNotice(scope, existing.task.trigger.source);
+        const view = await events.listen({ ...scope, id });
         if (view === undefined) return text(`No loop with id ${id} in this session.`);
         return {
           content: [
             {
               type: "text",
-              text: `Listening for event loop ${id} (${view.task.name}).\n\n${describeLoop(view)}`,
+              text: `Listening for event loop ${id} (${view.task.name}).\n\n${describeLoop(view)}${notice === undefined ? "" : `\n\nNotice: ${notice}`}`,
             },
           ],
           details: loopDetails(view),

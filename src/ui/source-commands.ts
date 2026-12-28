@@ -392,6 +392,7 @@ function formatWakeSourceDetail(source: PanelWakeSource, sessionId: string, now:
       : `${new Date(source.lastEventAt).toISOString()} (${formatAge(now - source.lastEventAt)} ago)`;
   lines.push(`last event: ${lastEvent}`);
   lines.push(`last error: ${source.lastError ?? "none"}`);
+  if (source.exclusiveNotice !== undefined) lines.push(`Notice: ${source.exclusiveNotice}`);
   return lines;
 }
 
@@ -493,6 +494,7 @@ async function handleTestSource(
     const lines = [blocks.join("\n\n")];
     appendDependencyFailures(lines, view.dependencies);
     const warned =
+      matches.some((source) => source.exclusiveNotice !== undefined) ||
       matches.some((source) => source.state !== "found") ||
       view.dependencies.some((result) => !result.ok);
     ctx.ui.notify(lines.join("\n"), warned ? "warning" : "info");
@@ -541,7 +543,11 @@ async function handleTestSource(
       return;
     }
   }
-  ctx.ui.notify(TRIAL_WARNING, "info");
+  const notice = chosen.exclusiveNotice;
+  ctx.ui.notify(
+    notice === undefined ? TRIAL_WARNING : `${TRIAL_WARNING}\nNotice: ${notice}`,
+    notice === undefined ? "info" : "warning",
+  );
   const result = await runWakeSourceTrial({
     layer: chosen.layer,
     id: chosen.sourceId,
@@ -552,7 +558,9 @@ async function handleTestSource(
   });
   const lines = [formatTrialReport(result)];
   appendDependencyFailures(lines, view.dependencies);
+  if (notice !== undefined) lines.push(`Notice: ${notice}`);
   const warned =
+    notice !== undefined ||
     !result.ok ||
     result.end === "watch-failed" ||
     result.stopError !== undefined ||

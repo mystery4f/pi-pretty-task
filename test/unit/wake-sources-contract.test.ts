@@ -240,3 +240,23 @@ describe("WakeSource shape with the optional signal", () => {
     expect(checkSourceShape(twoArg).ok).toBe(true);
   });
 });
+
+describe("WakeSource shape with optional exclusive", () => {
+  it("accepts absent, true and false and rejects non-boolean values", () => {
+    const make = (exclusive?: unknown): unknown => ({
+      id: "x",
+      ...(exclusive === undefined ? {} : { exclusive }),
+      watch() {},
+      stop() {},
+    });
+    expect(checkSourceShape(make()).ok).toBe(true);
+    expect(checkSourceShape(make(true)).ok).toBe(true);
+    expect(checkSourceShape(make(false)).ok).toBe(true);
+    for (const value of ["yes", 1, null, {}, []]) {
+      expect(checkSourceShape(make(value))).toEqual({
+        ok: false,
+        reason: "source exclusive must be a boolean when present",
+      });
+    }
+  });
+});

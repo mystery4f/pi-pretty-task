@@ -54,6 +54,8 @@ function describeError(error: unknown): string {
 export class LoadedWakeSource {
   readonly id: string;
   readonly describe?: string;
+  /** Source-declared exclusivity hint (ADR-0062); false when absent or false. */
+  readonly exclusive: boolean;
   readonly layer: WakeSourceLayer;
   readonly file?: string;
   readonly hash?: string;
@@ -74,6 +76,7 @@ export class LoadedWakeSource {
   constructor(options: LoadedWakeSourceOptions) {
     this.id = options.source.id;
     if (options.source.describe !== undefined) this.describe = options.source.describe;
+    this.exclusive = options.source.exclusive === true;
     this.layer = options.layer;
     if (options.file !== undefined) this.file = options.file;
     if (options.hash !== undefined) this.hash = options.hash;
