@@ -13,6 +13,7 @@ import {
   WAKE_DETAIL_MAX_CHARS,
   WAKE_TRUNCATED_MARKER,
   type WakeSource,
+  type WakeSourceContextController,
   type WakeSourcesSnapshot,
 } from "../../src/sources/index.js";
 import {
@@ -197,5 +198,201 @@ describe("EventRuntime.fetchWakeDetail", () => {
     await expect(runtime.fetchWakeDetail(scope, "sync", "bigint")).rejects.toThrow(
       /could not be serialized/,
     );
+  });
+});
+
+function probeSource(id: string) {
+  const signals: AbortSignal[] = [];
+  let stops = 0;
+  const source: WakeSource = {
+    id,
+    watch(_emit, signal) {
+      if (signal !== undefined) signals.push(signal);
+    },
+    stop() {
+      stops += 1;
+    },
+  };
+  return { source, signals, stopCount: () => stops };
+}
+
+function runtimeHandle(source: WakeSource, hash: string): LoadedWakeSource {
+  const context = {
+    disposeTimers: () => undefined,
+    dispose: () => undefined,
+    flushState: async () => undefined,
+    reloadState: async () => undefined,
+  } as unknown as WakeSourceContextController;
+  return new LoadedWakeSource({
+    source,
+    layer: "user",
+    file: `/sources/${source.id}.ts`,
+    hash,
+    context,
+    now: () => 0,
+    log: () => undefined,
+  });
+}
+
+function snapshotWith(loaded: readonly LoadedWakeSource[]): WakeSourcesSnapshot {
+  return {
+    entries: [],
+    loaded,
+    pending: [],
+    skipped: [],
+    notices: [],
+    dependencies: [],
+  } as unknown as WakeSourcesSnapshot;
+}
+
+interface LoopFixture {
+  readonly id: string;
+  readonly source: string;
+  readonly listening?: boolean;
+}
+
+function loopStore(entries: readonly LoopFixture[]): LoopTasks {
+  const fixtures = entries.map((entry) => ({
+    id: entry.id,
+    source: entry.source,
+    listening: entry.listening ?? false,
+  }));
+  const viewOf = (fixture: (typeof fixtures)[number]) => ({
+    task: {
+      id: fixture.id,
+      kind: "event-loop" as const,
+      name: fixture.id,
+      status: "running" as const,
+      listening: fixture.listening,
+      trigger: { source: fixture.source },
+      fires: 0,
+      prompt: "watch",
+      iterations: [],
+    },
+  });
+  const find = (id: string) => fixtures.find((fixture) => fixture.id === id);
+  return {
+    list: async () => fixtures.map(viewOf),
+    get: async (_scope: unknown, id: string) => {
+      const fixture = find(id);
+      return fixture === undefined ? undefined : viewOf(fixture);
+    },
+    setListening: async (scope: { readonly id: string }, listening: boolean) => {
+      const fixture = find(scope.id);
+      if (fixture === undefined) return undefined;
+      fixture.listening = listening;
+      return viewOf(fixture);
+    },
+  } as unknown as LoopTasks;
+}
+
+function abortRuntime(
+  loops: LoopTasks,
+  agentDir: string,
+  snapshots: readonly WakeSourcesSnapshot[],
+): EventRuntime {
+  let index = 0;
+  return new EventRuntime({
+    loops,
+    wakes: {} as WakeDesk,
+    agentDir,
+    loadSources: async () => {
+      const snapshot = snapshots[index] ?? snapshotWith([]);
+      index += 1;
+      return snapshot;
+    },
+  });
+}
+
+describe("EventRuntime watch abort signal", () => {
+  it("aborts only when the last listener unlistens", async () => {
+    const temp = await makeTempDir();
+    try {
+      const probe = probeSource("mail");
+      const handle = runtimeHandle(probe.source, "v1");
+      const loops = loopStore([
+        { id: "loop-a", source: "mail" },
+        { id: "loop-b", source: "mail" },
+      ]);
+      const runtime = abortRuntime(loops, temp.path, [snapshotWith([handle])]);
+      const scope = { cwd: temp.path, sessionId: "abort-listen" };
+      try {
+        await runtime.listen({ ...scope, id: "loop-a" });
+        expect(probe.signals).toHaveLength(1);
+        expect(probe.signals[0]?.aborted).toBe(false);
+
+        await runtime.listen({ ...scope, id: "loop-b" });
+        expect(probe.signals).toHaveLength(1);
+
+        await runtime.unlisten({ ...scope, id: "loop-a" });
+        expect(probe.signals[0]?.aborted).toBe(false);
+        expect(probe.stopCount()).toBe(0);
+
+        await runtime.unlisten({ ...scope, id: "loop-b" });
+        expect(probe.signals[0]?.aborted).toBe(true);
+        expect(probe.stopCount()).toBe(1);
+      } finally {
+        await runtime.shutdown();
+      }
+    } finally {
+      await temp.dispose();
+    }
+  });
+
+  it("aborts the old signal on reload changes and removals and starts a fresh signal", async () => {
+    const temp = await makeTempDir();
+    try {
+      const oldProbe = probeSource("mail");
+      const newProbe = probeSource("mail");
+      const oldHandle = runtimeHandle(oldProbe.source, "v1");
+      const newHandle = runtimeHandle(newProbe.source, "v2");
+      const loops = loopStore([{ id: "loop-a", source: "mail", listening: true }]);
+      const runtime = abortRuntime(loops, temp.path, [
+        snapshotWith([oldHandle]),
+        snapshotWith([newHandle]),
+        snapshotWith([]),
+      ]);
+      const scope = { cwd: temp.path, sessionId: "abort-reload" };
+      try {
+        await runtime.attach(scope);
+        expect(oldProbe.signals).toHaveLength(1);
+        expect(oldProbe.signals[0]?.aborted).toBe(false);
+
+        const changed = await runtime.reload(scope);
+        expect(changed.changed).toEqual(["mail"]);
+        expect(oldProbe.signals[0]?.aborted).toBe(true);
+        expect(oldProbe.stopCount()).toBe(1);
+        expect(newProbe.signals).toHaveLength(1);
+        expect(newProbe.signals[0]?.aborted).toBe(false);
+
+        const removed = await runtime.reload(scope);
+        expect(removed.removed).toEqual(["mail"]);
+        expect(newProbe.signals[0]?.aborted).toBe(true);
+        expect(newProbe.stopCount()).toBe(1);
+      } finally {
+        await runtime.shutdown();
+      }
+    } finally {
+      await temp.dispose();
+    }
+  });
+
+  it("aborts every watch signal on shutdown", async () => {
+    const temp = await makeTempDir();
+    try {
+      const probe = probeSource("mail");
+      const handle = runtimeHandle(probe.source, "v1");
+      const loops = loopStore([{ id: "loop-a", source: "mail", listening: true }]);
+      const runtime = abortRuntime(loops, temp.path, [snapshotWith([handle])]);
+      await runtime.attach({ cwd: temp.path, sessionId: "abort-shutdown" });
+      expect(probe.signals).toHaveLength(1);
+      expect(probe.signals[0]?.aborted).toBe(false);
+
+      await runtime.shutdown();
+      expect(probe.signals[0]?.aborted).toBe(true);
+      expect(probe.stopCount()).toBe(1);
+    } finally {
+      await temp.dispose();
+    }
   });
 });

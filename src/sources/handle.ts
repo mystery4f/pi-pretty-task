@@ -1,7 +1,8 @@
 /**
  * A loaded wake source as the runtime sees it: metadata, a guarded `start` that
- * invokes the source's `watch(emit)`, and an idempotent `stop` that drops late
- * emits, clears poll timers, calls the source's own `stop()` and flushes state.
+ * invokes the source's `watch(emit, signal)`, and an idempotent `stop` that drops late
+ * emits, aborts the watch signal, clears poll timers, calls the source's own `stop()` and
+ * flushes state.
  *
  * `start` never lets a source exception escape into the caller; emits with an
  * invalid key or a non-finite timestamp are dropped silently.
@@ -44,6 +45,7 @@ export class LoadedWakeSource {
   private readonly now: () => number;
   private readonly log: (message: string) => void;
   private started = false;
+  private controller: AbortController | undefined;
   private stopped = false;
   private stopPromise: Promise<void> | undefined;
 
@@ -63,6 +65,8 @@ export class LoadedWakeSource {
   start(sink: WakeEventSink): void {
     if (this.stopped || this.started) return;
     this.started = true;
+    const controller = new AbortController();
+    this.controller = controller;
     const emit: WakeEmit = (input) => {
       if (this.stopped) return;
       const event = normalizeWakeEvent(input, this.now());
@@ -75,13 +79,15 @@ export class LoadedWakeSource {
     };
     let result: unknown;
     try {
-      result = this.source.watch(emit);
+      result = this.source.watch(emit, controller.signal);
     } catch (error) {
       this.report("watch failed", error);
       return;
     }
     if (isPromiseLike(result)) {
-      void Promise.resolve(result).catch((error: unknown) => this.report("watch failed", error));
+      void Promise.resolve(result).catch((error: unknown) => {
+        if (!this.stopped) this.report("watch failed", error);
+      });
     }
   }
 
@@ -99,7 +105,7 @@ export class LoadedWakeSource {
     return await fetch.call(this.source, key);
   }
 
-  /** Stop the source once: late emits drop, poll timers clear, state flushes. */
+  /** Stop the source once: late emits drop, signal aborts, poll timers clear, state flushes. */
   stop(): Promise<void> {
     if (this.stopPromise !== undefined) return this.stopPromise;
     this.stopped = true;
@@ -125,6 +131,7 @@ export class LoadedWakeSource {
   }
 
   private async stopOnce(): Promise<void> {
+    this.controller?.abort();
     this.context.disposeTimers();
     try {
       const result = this.source.stop();

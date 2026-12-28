@@ -8,6 +8,7 @@
 
 > 部分被 [ADR-0057](0057-wake-sources-are-typescript-workspaces.md) 取代（2026-12-28）：源改为可装第三方依赖的 `.ts` 工作区，删除零 import 校验与 `.mjs` 限制，reload 自动补配置并安装依赖；其余决策不变。
 > 部分被 [ADR-0058](0058-wake-event-payload-and-detail-fetch.md) 取代（2026-12-28）：事件可带限长、截断标记清楚的不可信 payload 与边界块，并新增按 key 取详情的 `pretty_task_wake_detail` 工具（源可选 `fetchDetail`）；去重仍只看 key，其余决策不变。
+> 延后的 `watch(emit, signal)` 的 AbortSignal 已由 [ADR-0060](0060-wake-source-watch-takes-an-abort-signal.md) 落地（2026-12-28）：可选第二参数，停止时 abort 并仍调用幂等 `stop()`；其余决策不变。
 
 ## 背景
 

@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   boundWakePayload,
+  checkSourceShape,
   normalizeWakeEvent,
   sanitizeWakeKey,
   serializeWakePayload,
@@ -18,6 +19,7 @@ import {
   WAKE_TRUNCATED_MARKER,
   WakeDedupeRing,
   type WakeEvent,
+  type WakeSource,
 } from "../../src/sources/index.js";
 import {
   appendWakeEventLine,
@@ -215,5 +217,26 @@ describe("wake event pure helpers", () => {
         { key: "b", at: 1 },
       ]),
     ).toBe("");
+  });
+});
+
+describe("WakeSource shape with the optional signal", () => {
+  it("accepts both one-argument and two-argument watch implementations", () => {
+    const oneArg: WakeSource = {
+      id: "one-arg",
+      watch(emit) {
+        emit({ key: "k" });
+      },
+      stop() {},
+    };
+    const twoArg: WakeSource = {
+      id: "two-arg",
+      watch(emit, signal) {
+        emit({ key: signal?.aborted === true ? "aborted" : "live" });
+      },
+      stop() {},
+    };
+    expect(checkSourceShape(oneArg).ok).toBe(true);
+    expect(checkSourceShape(twoArg).ok).toBe(true);
   });
 });

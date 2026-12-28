@@ -81,8 +81,8 @@ export default (ctx: WakeSourceContext): WakeSource => ({
   id: "mail", // required, non-empty string
   describe: "New mail in the inbox", // optional
   apiVersion: 1, // optional; this plugin supports 1
-  watch(emit: WakeEmit) {
-    // all I/O and timers start here
+  watch(emit: WakeEmit, signal?: AbortSignal) {
+    // all I/O and timers start here; signal aborts when the watch stops
   },
   stop() {
     // required, idempotent; late emit() calls are dropped after this
@@ -98,11 +98,14 @@ The factory runs synchronously and does no I/O: `ctx.log`, `ctx.notify`,
 from the factory is refused. The loader validates the source before stopping
 the old version, so a broken replacement leaves the old source watching.
 
-`watch(emit)` is lazy: it starts only when the first event loop in this session
-calls `pretty_task_loop_listen` for this source, and several loops in one session
-share one watch. `stop()` runs when the last listening loop unlistens, the loop
-ends, or the session closes or reloads. Errors thrown from `watch` or a tick are
-logged, not fatal.
+`watch(emit, signal)` is lazy: it starts only when the first event loop in this
+session calls `pretty_task_loop_listen` for this source, and several loops in one
+session share one watch. `stop()` runs when the last listening loop unlistens, the
+loop ends, or the session closes or reloads; the plugin aborts `signal` right
+before `stop()`, so pass it to `fetch`/SDK calls or listen for `"abort"`. `stop()`
+is still called every time and must stay idempotent; an old `watch(emit)` source
+that ignores the optional signal keeps working. Errors thrown from `watch` or a
+tick are logged, not fatal (a rejection after stop is treated as cancellation).
 
 ### `ctx` — the only door to the plugin
 
@@ -165,8 +168,8 @@ Call `emit({ key, at?, payload? })` from `watch` or a poll tick.
 - `pretty_task_loop_listen id=ev-…` starts watching for this session. It is
   idempotent and refused when the named source is not loaded (the error lists
   the loaded ids). `pretty_task_loop_unlisten id=ev-…` stops this session's
-  watch for that loop without deleting the record; the source's `stop()` runs
-  when no loop in the session listens to it any more.
+  watch for that loop without deleting the record; when no loop in the session
+  listens any more the source's `signal` aborts and its `stop()` runs.
 - Listening is per session and there is no machine-level lock: two sessions can
   listen to the same read-only source and each keeps its own state and dedupe
   window. Presence files under `<agentDir>/pretty-task/presence/` only show
@@ -233,7 +236,8 @@ Call `emit({ key, at?, payload? })` from `watch` or a poll tick.
 
 Credentials come from the environment; the cursor lives in `ctx.state`. The
 cold-start branch records the current inbox as baseline instead of waking for
-mail that was already there. `stop()` aborts an in-flight fetch.
+mail that was already there. The plugin's `signal` cancels an in-flight fetch, and
+`stop()` stays an idempotent cleanup.
 
 ```ts
 // ~/.pi/agent/pretty-task/sources/mail.ts
@@ -243,51 +247,45 @@ interface MailBody {
   messages?: Array<{ id?: unknown }>;
 }
 
-export default (ctx: WakeSourceContext): WakeSource => {
-  let inflight: AbortController | undefined;
-  return {
-    id: "mail",
-    describe: "New mail in the inbox API",
-    apiVersion: 1,
-    watch(emit: WakeEmit) {
-      const url = process.env.MAIL_API_URL;
-      const token = process.env.MAIL_API_TOKEN;
-      if (!url || !token) {
-        ctx.log("mail source: MAIL_API_URL and MAIL_API_TOKEN are required");
-        return;
-      }
-      const cursor = ctx.state.get() as { seen?: unknown } | undefined;
-      const seenValue = cursor?.seen;
-      let seen: string[] | null = Array.isArray(seenValue) ? seenValue.map(String) : null;
+export default (ctx: WakeSourceContext): WakeSource => ({
+  id: "mail",
+  describe: "New mail in the inbox API",
+  apiVersion: 1,
+  watch(emit: WakeEmit, signal?: AbortSignal) {
+    const url = process.env.MAIL_API_URL;
+    const token = process.env.MAIL_API_TOKEN;
+    if (!url || !token) {
+      ctx.log("mail source: MAIL_API_URL and MAIL_API_TOKEN are required");
+      return;
+    }
+    const cursor = ctx.state.get() as { seen?: unknown } | undefined;
+    const seenValue = cursor?.seen;
+    let seen: string[] | null = Array.isArray(seenValue) ? seenValue.map(String) : null;
 
-      const check = async () => {
-        const response = await fetch(`${url}/messages?unread=1`, {
-          headers: { Authorization: `Bearer ${token}` },
-          signal: inflight?.signal,
-        });
-        if (!response.ok) throw new Error(`mail API returned ${response.status}`);
-        const body = (await response.json()) as MailBody;
-        const ids = (body.messages ?? []).map((message) => String(message.id)).sort();
-        if (seen === null) {
-          seen = ids;
-          ctx.state.set({ seen });
-          return;
-        }
-        const known = new Set(seen);
-        const fresh = ids.filter((id) => !known.has(id));
+    const check = async () => {
+      const response = await fetch(`${url}/messages?unread=1`, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal,
+      });
+      if (!response.ok) throw new Error(`mail API returned ${response.status}`);
+      const body = (await response.json()) as MailBody;
+      const ids = (body.messages ?? []).map((message) => String(message.id)).sort();
+      if (seen === null) {
         seen = ids;
         ctx.state.set({ seen });
-        for (const id of fresh) emit({ key: `mail-${id}` });
-      };
+        return;
+      }
+      const known = new Set(seen);
+      const fresh = ids.filter((id) => !known.has(id));
+      seen = ids;
+      ctx.state.set({ seen });
+      for (const id of fresh) emit({ key: `mail-${id}` });
+    };
 
-      inflight = new AbortController();
-      ctx.poll(60_000, check);
-    },
-    stop() {
-      inflight?.abort();
-    },
-  };
-};
+    ctx.poll(60_000, check);
+  },
+  stop() {},
+});
 ```
 
 ### Pull requests — poll GitHub and emit per updated PR
