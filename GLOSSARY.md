@@ -25,7 +25,7 @@ _Avoid_: prompt path, prompt template, template file
 _Avoid_: shell loop, cron job, monitor
 
 **Event loop task**:
-`kind: "event-loop"` 的 Task。不排档期：收到 Wake event 才唤醒 LLM 跑一轮，把 loop 的 prompt 送进会话，末尾附一行纯数据 `wake event: <source> · key <id>`（合并多条时 `keys k1, k2, k3 (+N more)`）。新建后要显式 `listen`；上一发没结束时到达的事件挂起合并（最多 5 个 key 加总数），当前发结束后补一次唤醒，仍守 30 秒最小间隔。guard、Prompt file、Iteration 与 Llm loop task 共用同一套。
+`kind: "event-loop"` 的 Task。不排档期：收到 Wake event 才唤醒 LLM 跑一轮，把 loop 的 prompt 送进会话，末尾附一行纯数据 `wake event: <source> · key <id>`（合并多条时 `keys k1, k2, k3 (+N more)`）；事件带 payload 时在数据行后追加 `<wake-event source="..." key="..." trusted="false">` 边界块（截断加标记）。新建后要显式 `listen`；上一发没结束时到达的事件挂起合并（最多 5 个 key 加总数），当前发结束后补一次唤醒，仍守 30 秒最小间隔。guard、Prompt file、Iteration 与 Llm loop task 共用同一套。
 _Avoid_: trigger loop, signal loop, watcher, event listener
 
 **Wake source**:
@@ -33,8 +33,12 @@ _Avoid_: trigger loop, signal loop, watcher, event listener
 _Avoid_: trigger, watcher, connector, plugin, integration
 
 **Wake event**:
-Wake source 报出的一件事，`{ key, at }`。`key` 是同一件事永远相同的标识，由插件用每个 loop 记录里最近 200 个 key 的窗口去重；不带外部正文载荷。
+Wake source 报出的一件事，`{ key, at, payload? }`。`key` 是同一件事永远相同的标识，由插件用每个 loop 记录里最近 200 个 key 的窗口去重；payload 可选，是不可信外部内容的限长预览（字符串原样、其它值格式化 JSON，超长截断并标记，不落盘、不进去重键）。
 _Avoid_: signal, notification, payload
+
+**Wake detail**:
+按 key 从已加载 Wake source 取回的完整内容：模型调用 `pretty_task_wake_detail` 时现取，源通过可选 `fetchDetail(key)` 提供，不落盘、不去重。输出同样限长、转义并标 `trusted="false"`，明确是不可信外部内容。
+_Avoid_: cached body, full payload
 
 **Listening**:
 Event loop task 的会话级开关：`listen` 是「这个 loop 要收这个源的事件」（幂等），`unlisten` 引用计数，某个源的第一个监听者才让它 `watch()`、最后一个 `unlisten` 才 `stop()`。记录里的 `listening` 只存意图，重启据此恢复；多会话各听各的，没有机器级锁，只留 presence 供面板显示谁在听。
