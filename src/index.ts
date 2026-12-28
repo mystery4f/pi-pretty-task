@@ -569,7 +569,10 @@ export function createExtension(
     if (process.platform === "win32") {
       pi.registerTool(createPowerShellTool(process.cwd()));
     }
-    pi.on("user_bash", () => ({ operations }));
+    // The minute after a detach guards the model's next moves, not the person at
+    // the keyboard: a `!` command typed inside it runs as usual.
+    const userOperations = foreground.operations({ respectCooldown: false });
+    pi.on("user_bash", () => ({ operations: userOperations }));
   }
 
   // The shortcut serves three waiting calls: the foreground command, a `wait: true`

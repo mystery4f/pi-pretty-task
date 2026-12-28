@@ -9,6 +9,7 @@
  */
 
 import { readFile } from "node:fs/promises";
+import type { BashOperations } from "@earendil-works/pi-coding-agent";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { ADOPT_FOREGROUND_ENV } from "../../src/config/settings.js";
 import { sessionTaskDirectory, taskRecordPath } from "../../src/tasks/base/runtime-state.js";
@@ -114,6 +115,22 @@ describe("the minute after a detach", () => {
     const invalidWait = await harness.call("pretty_task_bg_wait", { ids: [] });
     expect(resultText(invalidWait)).toContain("ids must name between 1 and");
     expect(waitMany).not.toHaveBeenCalled();
+
+    // The user's own `!` command is not what the minute guards: it runs inside it.
+    const wiring = (
+      await harness.emitWithResults({
+        type: "user_bash",
+        command: "node -e \"console.log('user ran it')\"",
+        cwd: dir.path,
+      })
+    )[0] as { operations?: BashOperations } | undefined;
+    const userOperations = wiring?.operations;
+    if (userOperations === undefined) throw new Error("user_bash exposed no operations");
+    const userChunks: string[] = [];
+    await userOperations.exec("node -e \"console.log('user ran it')\"", dir.path, {
+      onData: (data) => userChunks.push(String(data)),
+    });
+    expect(userChunks.join("")).toContain("user ran it");
 
     // Once the minute passes, the same call is accepted again.
     time.advance(DETACH_QUIET_MS);

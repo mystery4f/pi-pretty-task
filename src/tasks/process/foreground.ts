@@ -481,18 +481,23 @@ export class ForegroundRunner {
   }
 
   /**
-   * The operations pi's own shell tools and `!` commands run on when the takeover
-   * is on. Output streams from the run's file into pi's accumulator, so a
-   * command looks the same in the transcript as it did before the takeover.
+   * The operations pi's own shell tools run on when the takeover is on. Output
+   * streams from the run's file into pi's accumulator, so a command looks the same
+   * in the transcript as it did before the takeover. The minute after a detach
+   * closes these by default; a caller that is not the model's next move, such as
+   * the user's own `!` command, passes `respectCooldown: false`.
    */
-  operations(): BashOperations {
+  operations(behaviour: { readonly respectCooldown?: boolean } = {}): BashOperations {
+    const respectCooldown = behaviour.respectCooldown ?? true;
     return {
       exec: async (command, cwd, options) => {
         // A detach closes the front for a minute: starting another command here
         // would repeat what the detach just fixed, and the refusal itself carries
         // the reminder (ADR-0026).
-        const closed = this.window.refusal();
-        if (closed !== undefined) throw new Error(closed);
+        if (respectCooldown) {
+          const closed = this.window.refusal();
+          if (closed !== undefined) throw new Error(closed);
+        }
         const scope = this.scope;
         if (scope === undefined) {
           throw new Error(
