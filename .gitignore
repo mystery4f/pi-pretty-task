@@ -19,6 +19,7 @@ Thumbs.db
 
 # plugin-generated wiki metadata (fetched/regenerated per machine)
 .llm-wiki/meta/
+.llm-wiki/wiki/log.md
 
 # docs/ is tracked here; some machines carry a global ignore for `docs/` (notes folders)
 !docs/
