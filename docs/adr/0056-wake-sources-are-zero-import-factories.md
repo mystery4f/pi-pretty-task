@@ -7,6 +7,7 @@
 本文部分取代 ADR-0031（公开子路径 `pi-pretty-task/sources`、`TriggerSource` / `TriggerSignal` / `pollSource`、`loopId`）与 ADR-0036（单机租约与心跳、`lastSignalKey`、`trigger.key`、忙时跳过）。是经过两轮 grill（六问定稿 + 网页评审五条微调）后的最终设计，第一版尚未实现。
 
 > 部分被 [ADR-0057](0057-wake-sources-are-typescript-workspaces.md) 取代（2026-12-28）：源改为可装第三方依赖的 `.ts` 工作区，删除零 import 校验与 `.mjs` 限制，reload 自动补配置并安装依赖；其余决策不变。
+> 部分被 [ADR-0058](0058-wake-event-payload-and-detail-fetch.md) 取代（2026-12-28）：事件可带限长、截断标记清楚的不可信 payload 与边界块，并新增按 key 取详情的 `pretty_task_wake_detail` 工具（源可选 `fetchDetail`）；去重仍只看 key，其余决策不变。
 
 ## 背景
 

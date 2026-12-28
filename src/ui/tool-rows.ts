@@ -30,7 +30,8 @@ export type PrettyToolName =
   | "pretty_task_loop_create_event"
   | "pretty_task_loop_listen"
   | "pretty_task_loop_unlisten"
-  | "pretty_task_loop_delete";
+  | "pretty_task_loop_delete"
+  | "pretty_task_wake_detail";
 
 /** What one call row says before it is painted. */
 interface CallParts {
@@ -204,6 +205,14 @@ function partsFor(tool: PrettyToolName, args: Record<string, unknown>): CallPart
       return { verb: "loop fire", name: valueText(args.id) ?? "?", chips: [] };
     case "pretty_task_loop_delete":
       return { verb: "loop delete", name: valueText(args.id) ?? "?", chips: [] };
+    case "pretty_task_wake_detail": {
+      const key = valueText(args.key);
+      return {
+        verb: "wake detail",
+        name: valueText(args.source) ?? "?",
+        chips: key === undefined ? [] : [key],
+      };
+    }
   }
 }
 
@@ -424,6 +433,21 @@ function resultParts(
       return loopParts(details, "stopped", "muted");
     case "pretty_task_loop_delete":
       return loopParts(details, "deleted", "success");
+    case "pretty_task_wake_detail": {
+      const source = valueText(details.source);
+      const key = valueText(details.key);
+      if (source === undefined && key === undefined) return undefined;
+      const meta: string[] = [];
+      if (key !== undefined) meta.push(key);
+      if (details.truncated === true) meta.push("truncated");
+      return {
+        label: "detail",
+        colour: "muted",
+        ...(source === undefined ? {} : { id: source }),
+        meta,
+        keep: "head",
+      };
+    }
   }
 }
 

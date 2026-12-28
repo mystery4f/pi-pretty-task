@@ -21,6 +21,18 @@ export const WAKE_SOURCE_EXTENSION = ".ts";
 /** Longest key the dedupe window and the wake text carry. */
 export const WAKE_EVENT_KEY_MAX_LENGTH = 128;
 
+/** Longest serialized payload preview carried on one wake event. */
+export const WAKE_PAYLOAD_MAX_CHARS = 2000;
+
+/** Longest combined payload text across the blocks shown in one merged wake. */
+export const WAKE_PAYLOAD_COMBINED_MAX_CHARS = 6000;
+
+/** Longest serialized text returned by a wake source's fetchDetail(key). */
+export const WAKE_DETAIL_MAX_CHARS = 12000;
+
+/** Marker appended when serialized wake text is cut at its bound. */
+export const WAKE_TRUNCATED_MARKER = "\n[truncated]";
+
 /** Where a source came from; lower number wins when two sources share an id. */
 export type WakeSourceLayer = "builtin" | "user" | "project";
 
@@ -28,12 +40,18 @@ export type WakeSourceLayer = "builtin" | "user" | "project";
 export interface WakeEvent {
   readonly key: string;
   readonly at: number;
+  /** Bounded serialized preview when the source supplied one; never part of the dedupe key. */
+  readonly payload?: string;
+  /** True when payload was cut at its bound. */
+  readonly payloadTruncated?: boolean;
 }
 
 /** What a source passes to `emit`: `at` may be left out and defaults to now. */
 export interface WakeEventInput {
   readonly key: string;
   readonly at?: number;
+  /** Optional external content preview; strings are kept as-is, other values become pretty JSON. */
+  readonly payload?: unknown;
 }
 
 /** Emit callback handed to a source's `watch(emit)`. */
@@ -70,6 +88,8 @@ export interface WakeSource {
   readonly apiVersion?: number;
   watch(emit: WakeEmit): void | Promise<void>;
   stop(): void | Promise<void>;
+  /** Optional lookup returning the full detail for one key, sync or async. */
+  fetchDetail?(key: string): unknown | Promise<unknown>;
 }
 
 /** The module shape a `.ts` file (or a reserved built-in) must expose. */
@@ -102,6 +122,30 @@ export function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
   return typeof (value as { then?: unknown }).then === "function";
 }
 
+/** Serialize one payload preview: strings as-is, other values as indented JSON. */
+export function serializeWakePayload(value: unknown): string | undefined {
+  if (typeof value === "string") return value;
+  if (value === undefined) return undefined;
+  return JSON.stringify(value, null, 2);
+}
+
+/** Bound text by Unicode code points, appending the truncation marker when cut. */
+export function boundWakePayload(
+  text: string,
+  maxChars: number,
+): { readonly text: string; readonly truncated: boolean } {
+  const chars = Array.from(text);
+  if (chars.length <= maxChars) return { text, truncated: false };
+  if (maxChars <= 0) return { text: "", truncated: true };
+  const marker = Array.from(WAKE_TRUNCATED_MARKER);
+  if (maxChars <= marker.length) {
+    return { text: marker.slice(0, maxChars).join(""), truncated: true };
+  }
+  return {
+    text: `${chars.slice(0, maxChars - marker.length).join("")}${WAKE_TRUNCATED_MARKER}`,
+    truncated: true,
+  };
+}
 /**
  * Make an external key safe for the wake text: must be a string, control
  * characters and line breaks are removed, and the result is capped at 128
@@ -128,7 +172,17 @@ export function normalizeWakeEvent(input: unknown, now: number): WakeEvent | und
     if (typeof input.at !== "number" || !Number.isFinite(input.at)) return undefined;
     at = input.at;
   }
-  return { key, at };
+  if (input.payload === undefined) return { key, at };
+  let serialized: string | undefined;
+  try {
+    serialized = serializeWakePayload(input.payload);
+  } catch {
+    return { key, at };
+  }
+  if (serialized === undefined) return { key, at };
+  const bounded = boundWakePayload(serialized, WAKE_PAYLOAD_MAX_CHARS);
+  if (!bounded.truncated) return { key, at, payload: bounded.text };
+  return { key, at, payload: bounded.text, payloadTruncated: true };
 }
 
 /** Why an `apiVersion` field is unusable, or `undefined` when it is fine. */
@@ -168,6 +222,9 @@ export function checkSourceShape(value: unknown): SourceShapeCheck {
   }
   if (typeof value.stop !== "function") {
     return { ok: false, reason: "source must define stop()" };
+  }
+  if (value.fetchDetail !== undefined && typeof value.fetchDetail !== "function") {
+    return { ok: false, reason: "source fetchDetail must be a function when present" };
   }
   const versionProblem = checkSourceApiVersion(value.apiVersion);
   if (versionProblem !== undefined) return { ok: false, reason: versionProblem };

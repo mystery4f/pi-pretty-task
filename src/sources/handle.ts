@@ -85,6 +85,20 @@ export class LoadedWakeSource {
     }
   }
 
+  /** Whether the source offers an on-demand detail lookup. */
+  hasDetail(): boolean {
+    return typeof this.source.fetchDetail === "function";
+  }
+
+  /** Ask the source for one key's full detail; the source need not be watching. */
+  async fetchDetail(key: string): Promise<unknown> {
+    const fetch = this.source.fetchDetail;
+    if (typeof fetch !== "function") {
+      throw new Error(`wake source ${this.id} does not define fetchDetail(key)`);
+    }
+    return await fetch.call(this.source, key);
+  }
+
   /** Stop the source once: late emits drop, poll timers clear, state flushes. */
   stop(): Promise<void> {
     if (this.stopPromise !== undefined) return this.stopPromise;
