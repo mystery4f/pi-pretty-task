@@ -8,7 +8,13 @@
 import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
-import type { WakeSourcesSnapshot } from "../../src/sources/index.js";
+import {
+  LoadedWakeSource,
+  WAKE_DETAIL_MAX_CHARS,
+  WAKE_TRUNCATED_MARKER,
+  type WakeSource,
+  type WakeSourcesSnapshot,
+} from "../../src/sources/index.js";
 import {
   readWakePresence,
   wakePresenceDirectory,
@@ -91,5 +97,105 @@ describe("EventRuntime.wakeSources", () => {
     } finally {
       await temp.dispose();
     }
+  });
+});
+
+function loadedSource(source: WakeSource): LoadedWakeSource {
+  return new LoadedWakeSource({
+    source,
+    layer: "user",
+    context: {} as never,
+    now: () => 0,
+    log: () => undefined,
+  });
+}
+
+function runtimeWith(sources: readonly LoadedWakeSource[]): EventRuntime {
+  const snapshot = {
+    entries: [],
+    loaded: sources,
+    pending: [],
+    skipped: [],
+  } as unknown as WakeSourcesSnapshot;
+  return new EventRuntime({
+    loops: { list: async () => [] } as unknown as LoopTasks,
+    wakes: {} as WakeDesk,
+    agentDir: "/unused-agent",
+    loadSources: async () => snapshot,
+  });
+}
+
+describe("EventRuntime.fetchWakeDetail", () => {
+  it("returns sync and async details, serializing objects and bounding oversized text", async () => {
+    const sync = loadedSource({
+      id: "sync",
+      watch() {},
+      stop() {},
+      fetchDetail(key: string) {
+        if (key === "obj") return { title: "hi" };
+        if (key === "big") return "x".repeat(WAKE_DETAIL_MAX_CHARS + 10);
+        return "plain";
+      },
+    });
+    const asynchronous = loadedSource({
+      id: "async",
+      watch() {},
+      stop() {},
+      async fetchDetail(key: string) {
+        return key === "ok" ? "async text" : undefined;
+      },
+    });
+    const runtime = runtimeWith([sync, asynchronous]);
+    const scope = { cwd: "/work", sessionId: "session-detail" };
+
+    expect(await runtime.fetchWakeDetail(scope, "sync", "plain")).toEqual({
+      source: "sync",
+      key: "plain",
+      payload: "plain",
+      truncated: false,
+    });
+    const object = await runtime.fetchWakeDetail(scope, "sync", "obj");
+    expect(object.payload).toBe(JSON.stringify({ title: "hi" }, null, 2));
+    expect(object.truncated).toBe(false);
+    const big = await runtime.fetchWakeDetail(scope, "sync", "big");
+    expect(big.truncated).toBe(true);
+    expect(Array.from(big.payload).length).toBe(WAKE_DETAIL_MAX_CHARS);
+    expect(big.payload.endsWith(WAKE_TRUNCATED_MARKER)).toBe(true);
+    expect((await runtime.fetchWakeDetail(scope, "async", "ok")).payload).toBe("async text");
+  });
+
+  it("explains missing sources, missing fetchDetail, unknown keys and fetch failures", async () => {
+    const sync = loadedSource({
+      id: "sync",
+      watch() {},
+      stop() {},
+      fetchDetail(key: string) {
+        if (key === "throws") throw new Error("offline");
+        if (key === "bigint") return 1n;
+        return undefined;
+      },
+    });
+    const noDetail = loadedSource({ id: "nodetail", watch() {}, stop() {} });
+    const runtime = runtimeWith([sync, noDetail]);
+    const scope = { cwd: "/work", sessionId: "session-detail-errors" };
+
+    await expect(runtime.fetchWakeDetail(scope, "missing", "k")).rejects.toThrow(
+      /not loaded in this session; loaded sources: sync, nodetail/,
+    );
+    await expect(runtime.fetchWakeDetail(scope, "nodetail", "k")).rejects.toThrow(
+      /does not support fetchDetail/,
+    );
+    await expect(runtime.fetchWakeDetail(scope, "sync", " \n ")).rejects.toThrow(
+      /non-empty string/,
+    );
+    await expect(runtime.fetchWakeDetail(scope, "sync", "unknown")).rejects.toThrow(
+      /no detail for unknown key "unknown"/,
+    );
+    await expect(runtime.fetchWakeDetail(scope, "sync", "throws")).rejects.toThrow(
+      /failed to fetch detail for key "throws": offline/,
+    );
+    await expect(runtime.fetchWakeDetail(scope, "sync", "bigint")).rejects.toThrow(
+      /could not be serialized/,
+    );
   });
 });
