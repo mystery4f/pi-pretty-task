@@ -1,6 +1,6 @@
 /**
  * The wake-source contract (ADR-0056): a `.ts` module exports one factory
- * `(ctx) => ({ id, describe?, watch(emit), stop() })`. A source may import
+ * `(ctx) => ({ id, describe?, watch(emit, signal?), stop() })`. A source may import
  * third-party packages declared in the `package.json` beside its `sources/`
  * directory. The factory holds no side effects; all I/O happens inside
  * `watch()`, so a reload can load and validate the new source before stopping
@@ -86,7 +86,11 @@ export interface WakeSource {
   readonly describe?: string;
   /** Version the source was written against; newer than this plugin supports is refused. */
   readonly apiVersion?: number;
-  watch(emit: WakeEmit): void | Promise<void>;
+  /**
+   * Aborted by the plugin when this watch stops; use it to cancel in-flight work.
+   * The source must still implement an idempotent `stop()`.
+   */
+  watch(emit: WakeEmit, signal?: AbortSignal): void | Promise<void>;
   stop(): void | Promise<void>;
   /** Optional lookup returning the full detail for one key, sync or async. */
   fetchDetail?(key: string): unknown | Promise<unknown>;

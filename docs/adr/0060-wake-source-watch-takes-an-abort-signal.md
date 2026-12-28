@@ -39,9 +39,9 @@ export interface WakeSource {
 - `stop()` 仍是唯一的停止入口，顺序固定：置 stopped（迟到的 emit 立刻丢弃）→ `controller.abort()` → 清 `ctx.poll` 定时器 → 调源自己的 `stop()`（幂等）→ 关闭 ctx 并 flush state。
 - abort 不替代 `stop()`：每次停止都仍调用源的 `stop()`，源仍需靠幂等的 `stop()` 做最后一轮清理（取消订阅、落盘游标、放掉句柄）。
 - 四条停止路径都落在 `LoadedWakeSource.stop()` 这一个收敛点，不单独加 abort 调用：
-  - 最后一个 loop `unlisten`：`src/tasks/loop/event-runtime.ts:556`
-  - reload 换掉变化的源或移除源：`src/tasks/loop/event-runtime.ts:370`、`:393`、`:398`
-  - 会话退出与 `/reload`：`eventRuntime.shutdown()`（`src/tasks/loop/event-runtime.ts:480`，由 `src/index.ts:822` 的 `session_shutdown` 调用）
+  - 最后一个 loop `unlisten`：`src/tasks/loop/event-runtime.ts:622`
+  - reload 换掉变化的源或移除源：`src/tasks/loop/event-runtime.ts:434`、`:457`、`:462`
+  - 会话退出与 `/reload`：`eventRuntime.shutdown()`（`src/tasks/loop/event-runtime.ts:536`，由 `src/index.ts:822` 的 `session_shutdown` 调用）
   - 测试/调用方直接 `stop()` 与 `stopWakeSources()`（`src/sources/loader.ts:149`）
 - `discard()`（加载时丢弃没 start 过的重复 handle）不建也不 abort controller：它从没调过 `watch`，没有 signal 交出去。
 - abort 之后 in-flight `watch` 返回的 promise 拒绝（例如 `fetch` 抛 `AbortError`）视为取消，不再记 `watch failed` 日志；停止前的抛错/拒绝照旧记 `watch failed`。判据只看 handle 是否已经 stopped，不解析错误名或类型（各 SDK 的取消错误形状不统一）。`stop()` 不等待 watch promise settle，避免被不配合的源挂住。

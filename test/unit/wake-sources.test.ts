@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ensureWakeSourceWorkspace,
+  LoadedWakeSource,
   loadWakeSources,
   projectWakeSourcesDirectory,
   SourceStateStore,
@@ -19,6 +20,7 @@ import {
   userWakeSourcesDirectory,
   WAKE_SOURCE_TSCONFIG_MARKER,
   type WakeSource,
+  type WakeSourceContextController,
   type WakeSourceTimers,
   wakeSourceTrustFile,
 } from "../../src/sources/index.js";
@@ -484,5 +486,208 @@ describe("wake source state", () => {
     } finally {
       await scope.root.dispose();
     }
+  });
+});
+
+function wakeContext(order: string[]): WakeSourceContextController {
+  return {
+    disposeTimers: () => {
+      order.push("timers");
+    },
+    dispose: () => {
+      order.push("dispose");
+    },
+    flushState: async () => {
+      order.push("flush");
+    },
+    reloadState: async () => undefined,
+  } as unknown as WakeSourceContextController;
+}
+
+function loadedHandle(
+  source: WakeSource,
+  order: string[] = [],
+  logs: string[] = [],
+): LoadedWakeSource {
+  return new LoadedWakeSource({
+    source,
+    layer: "user",
+    context: wakeContext(order),
+    now: () => 1000,
+    log: (message) => logs.push(message),
+  });
+}
+
+describe("wake source abort signal", () => {
+  it("passes an un-aborted signal and aborts it before timers and stop(), calling stop once", async () => {
+    const order: string[] = [];
+    let seen: AbortSignal | undefined;
+    const source: WakeSource = {
+      id: "signals",
+      watch(_emit, signal) {
+        seen = signal;
+        order.push(`watch:${String(signal?.aborted)}`);
+        signal?.addEventListener("abort", () => {
+          order.push("abort");
+        });
+      },
+      stop() {
+        order.push("stop");
+      },
+    };
+    const handle = loadedHandle(source, order);
+
+    handle.start(() => undefined);
+    expect(seen).toBeInstanceOf(AbortSignal);
+    expect(seen?.aborted).toBe(false);
+    await handle.stop();
+    expect(seen?.aborted).toBe(true);
+    expect(order).toEqual(["watch:false", "abort", "timers", "stop", "dispose", "flush"]);
+
+    await handle.stop();
+    expect(order).toEqual(["watch:false", "abort", "timers", "stop", "dispose", "flush"]);
+  });
+
+  it("keeps a one-argument watch source working", async () => {
+    const events: string[] = [];
+    const source: WakeSource = {
+      id: "legacy",
+      watch(emit) {
+        emit({ key: "first" });
+      },
+      stop() {
+        events.push("stop");
+      },
+    };
+    const handle = loadedHandle(source);
+    handle.start((event) => {
+      events.push(`emit:${event.key}`);
+    });
+    await handle.stop();
+    expect(events).toEqual(["emit:first", "stop"]);
+  });
+
+  it("logs watch failures before stop but ignores a rejection after stop", async () => {
+    const logs: string[] = [];
+    const throwing = loadedHandle(
+      {
+        id: "throws",
+        watch() {
+          throw new Error("sync boom");
+        },
+        stop() {},
+      },
+      [],
+      logs,
+    );
+    throwing.start(() => undefined);
+    expect(logs.some((line) => line.includes("watch failed") && line.includes("sync boom"))).toBe(
+      true,
+    );
+
+    let rejectRunning: ((error: unknown) => void) | undefined;
+    const running = loadedHandle(
+      {
+        id: "rejects",
+        watch() {
+          return new Promise<void>((_resolve, reject) => {
+            rejectRunning = reject;
+          });
+        },
+        stop() {},
+      },
+      [],
+      logs,
+    );
+    running.start(() => undefined);
+    rejectRunning?.(new Error("async boom"));
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve);
+    });
+    expect(logs.some((line) => line.includes("watch failed") && line.includes("async boom"))).toBe(
+      true,
+    );
+
+    let rejectStopped: ((error: unknown) => void) | undefined;
+    const stopped = loadedHandle(
+      {
+        id: "stopped",
+        watch() {
+          return new Promise<void>((_resolve, reject) => {
+            rejectStopped = reject;
+          });
+        },
+        stop() {},
+      },
+      [],
+      logs,
+    );
+    stopped.start(() => undefined);
+    await stopped.stop();
+    rejectStopped?.(new Error("aborted"));
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve);
+    });
+    expect(logs.some((line) => line.includes("aborted"))).toBe(false);
+  });
+
+  it("does not wait on stop() for a watch promise that never settles", async () => {
+    const pending = loadedHandle({
+      id: "pending",
+      watch() {
+        return new Promise<void>(() => undefined);
+      },
+      stop() {},
+    });
+    pending.start(() => undefined);
+    const outcome = await Promise.race([
+      pending.stop().then(() => "stopped"),
+      new Promise<string>((resolve) => {
+        setImmediate(() => {
+          resolve("waiting");
+        });
+      }),
+    ]);
+    expect(outcome).toBe("stopped");
+  });
+
+  it("discards an unstarted handle without calling watch or stop", async () => {
+    let watched = false;
+    let stopped = false;
+    const handle = loadedHandle({
+      id: "duplicate",
+      watch() {
+        watched = true;
+      },
+      stop() {
+        stopped = true;
+      },
+    });
+    await handle.discard();
+    expect(watched).toBe(false);
+    expect(stopped).toBe(false);
+  });
+
+  it("gives the replacement handle a fresh signal on reload", async () => {
+    const signals: AbortSignal[] = [];
+    const source: WakeSource = {
+      id: "reloaded",
+      watch(_emit, signal) {
+        if (signal !== undefined) signals.push(signal);
+      },
+      stop() {},
+    };
+    const first = loadedHandle(source);
+    first.start(() => undefined);
+    await first.stop();
+
+    const second = loadedHandle(source);
+    second.start(() => undefined);
+    expect(signals).toHaveLength(2);
+    expect(signals[0]?.aborted).toBe(true);
+    expect(signals[1]?.aborted).toBe(false);
+    expect(signals[1]).not.toBe(signals[0]);
+    await second.stop();
+    expect(signals[1]?.aborted).toBe(true);
   });
 });

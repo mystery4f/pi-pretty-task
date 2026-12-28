@@ -29,7 +29,7 @@ _Avoid_: shell loop, cron job, monitor
 _Avoid_: trigger loop, signal loop, watcher, event listener
 
 **Wake source**:
-使用者写的一个 `.ts` 文件，放在 `pretty-task/sources/` 约定目录里（用户级或项目级），把外部世界发生的事报给插件；插件只提供基座与 `ctx` 入口，不内置具体源。导出 `(ctx) => ({ id, describe?, watch(emit), stop() })`，工厂阶段不碰 I/O，副作用全在 `watch()` 里。源按 TypeScript 工作区加载（Node 原生类型剥离，只收可擦除语法），工作区自带 `package.json` 与生成的 `tsconfig.json`，允许第三方依赖，reload 检查配置并自动安装依赖。项目级源要显式信任后才加载；同一 `id` 按内置 > 用户级 > 项目级取一个，其余跳过并通知。
+使用者写的一个 `.ts` 文件，放在 `pretty-task/sources/` 约定目录里（用户级或项目级），把外部世界发生的事报给插件；插件只提供基座与 `ctx` 入口，不内置具体源。导出 `(ctx) => ({ id, describe?, watch(emit, signal?), stop() })`，工厂阶段不碰 I/O，副作用全在 `watch()` 里；`signal` 可选，停止（最后 unlisten、reload、会话退出）时插件先 abort 它，源仍须实现幂等 `stop()`。源按 TypeScript 工作区加载（Node 原生类型剥离，只收可擦除语法），工作区自带 `package.json` 与生成的 `tsconfig.json`，允许第三方依赖，reload 检查配置并自动安装依赖。项目级源要显式信任后才加载；同一 `id` 按内置 > 用户级 > 项目级取一个，其余跳过并通知。
 _Avoid_: trigger, watcher, connector, plugin, integration
 
 **Wake event**:
