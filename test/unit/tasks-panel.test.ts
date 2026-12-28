@@ -44,6 +44,7 @@ import {
   TasksPanel,
 } from "../../src/ui/panel/tasks-panel.js";
 import type { PanelView } from "../../src/ui/panel/view.js";
+import { wakeSourceAreaRows } from "../../src/ui/panel/wake-sources.js";
 import { STATUS_COLOUR } from "../../src/ui/status-colour.js";
 import { plainTheme } from "../support/extension-harness.js";
 
@@ -3748,6 +3749,7 @@ describe("wake sources and event loops", () => {
         layer: "user",
         state: "found",
         describe: "tab presence",
+        exclusive: false,
         listeners: [source.sessionId, "other1234-session"],
         lastEventAt: CLOCK - 120_000,
         lastError: "provider timed out",
@@ -3756,6 +3758,7 @@ describe("wake sources and event loops", () => {
         id: "browser-tabs",
         layer: "project",
         state: "pending",
+        exclusive: false,
         reason: "untrusted source",
         listeners: [],
       },
@@ -3763,6 +3766,7 @@ describe("wake sources and event loops", () => {
         id: "legacy",
         layer: "user",
         state: "skipped",
+        exclusive: false,
         reason: "imports a dependency",
         listeners: [],
       },
@@ -3770,6 +3774,7 @@ describe("wake sources and event loops", () => {
         id: "broken",
         layer: "project",
         state: "failed",
+        exclusive: false,
         reason: "start() is not a function",
         listeners: [],
       },
@@ -3786,6 +3791,52 @@ describe("wake sources and event loops", () => {
     expect(frame).toContain("legacy [user] skipped: imports a dependency · idle");
     expect(frame).toContain("broken [project] load failed: start() is not a function · idle");
     expect(frame).not.toMatch(/heartbeat|lock/i);
+    opened.panel.dispose();
+  });
+
+  it("marks exclusive sources and shows a warning notice without blocking", async () => {
+    const source = new FakeSource();
+    const notice =
+      'exclusive wake source "port": another session is already listening (@other1); listening is still allowed (not blocked)';
+    source.wakeSourceRows = [
+      {
+        id: "port",
+        layer: "user",
+        state: "found",
+        describe: "serial port",
+        exclusive: true,
+        listeners: [source.sessionId, "other1234-session"],
+        exclusiveNotice: notice,
+      },
+      {
+        id: "shared",
+        layer: "user",
+        state: "found",
+        describe: "shared",
+        exclusive: false,
+        listeners: [],
+      },
+    ];
+    const opened = openPanel(source, () => CLOCK);
+    await opened.panel.settle();
+    const frame = opened.render(200).join("\n");
+    expect(frame).toContain(
+      "port [user] found · listening · exclusive · listeners this session, @other1",
+    );
+    expect(frame).toContain(notice);
+    expect(frame).toContain("shared [user] found · idle · listeners none");
+    expect(frame).not.toContain("shared [user] found · idle · exclusive");
+    expect(wakeSourceAreaRows({ wakeSources: source.wakeSourceRows } as unknown as PanelView)).toBe(
+      4,
+    );
+    expect(
+      wakeSourceAreaRows({
+        wakeSources: [
+          source.wakeSourceRows[1],
+          { ...(source.wakeSourceRows[1] ?? {}), id: "other-shared" },
+        ],
+      } as unknown as PanelView),
+    ).toBe(3);
     opened.panel.dispose();
   });
 
@@ -3810,6 +3861,7 @@ describe("wake sources and event loops", () => {
         layer: "user",
         state: "found",
         describe: "tab presence",
+        exclusive: false,
         listeners: [source.sessionId],
       },
       {
@@ -3817,6 +3869,7 @@ describe("wake sources and event loops", () => {
         layer: "user",
         state: "found",
         describe: "tab presence",
+        exclusive: false,
         listeners: [],
       },
     ];

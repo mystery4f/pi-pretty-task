@@ -27,6 +27,7 @@ import {
   type WakeSourceLayer,
   type WakeSourcesSnapshot,
   type WorkspaceDependenciesResult,
+  wakeExclusiveNotice,
   writeWakePresence,
 } from "../../sources/index.js";
 import { canonicalWakeParams, wakeInstanceKey, wakeInstanceLabel } from "../../sources/params.js";
@@ -109,6 +110,7 @@ export interface WakeSourceListing {
   readonly file?: string;
   readonly status: WakeSourceEntryStatus;
   readonly describe?: string;
+  readonly exclusive?: boolean;
   readonly code?: string;
   readonly reason?: string;
 }
@@ -227,6 +229,7 @@ export class EventRuntime {
         ...(entry.file !== undefined ? { file: entry.file } : {}),
         status: entry.status,
         ...(entry.describe !== undefined ? { describe: entry.describe } : {}),
+        ...(entry.exclusive === true ? { exclusive: true } : {}),
         ...(entry.code !== undefined ? { code: entry.code } : {}),
         ...(entry.reason !== undefined ? { reason: entry.reason } : {}),
       })),
@@ -284,6 +287,20 @@ export class EventRuntime {
     }
     const bounded = boundWakePayload(serialized, WAKE_DETAIL_MAX_CHARS);
     return { source: sourceId, key, payload: bounded.text, truncated: bounded.truncated };
+  }
+
+  /**
+   * Hint when another live session listens to an exclusive source this session
+   * declares (ADR-0062). Never throws and never blocks; missing source or read
+   * failure answers undefined.
+   */
+  async wakeExclusiveNotice(scope: TaskScope, sourceId: string): Promise<string | undefined> {
+    const session = this.sessionFor(scope);
+    const snapshot = await this.ensureSnapshot(session);
+    const handle = snapshot.loaded.find((candidate) => candidate.id === sourceId);
+    if (handle === undefined) return undefined;
+    const listeners = await readWakePresence(this.agentDir, { prune: true }).catch(() => []);
+    return wakeExclusiveNotice(handle, listeners, scope.sessionId);
   }
 
   /** Explicit listen: idempotent, ref-counted, starts the source watch on first listener. */

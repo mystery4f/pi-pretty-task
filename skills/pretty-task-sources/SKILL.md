@@ -80,6 +80,7 @@ import type { WakeEmit, WakeSource, WakeSourceContext } from "pi-pretty-task/wak
 export default (ctx: WakeSourceContext): WakeSource => ({
   id: "mail", // required, non-empty string
   describe: "New mail in the inbox", // optional
+  exclusive: false, // optional; true only for a fixed local port, a single-session external service, or a local device/file lock
   apiVersion: 1, // optional; this plugin supports 1
   watch(emit: WakeEmit, signal?: AbortSignal) {
     // all I/O and timers start here; signal aborts when the watch stops
@@ -98,6 +99,7 @@ The factory runs synchronously and does no I/O: `ctx.log`, `ctx.notify`,
 from the factory is refused. The loader validates the source before stopping
 the old version, so a broken replacement leaves the old source watching.
 
+`exclusive?: boolean` declares that this source must not run in two sessions at once: a fixed local listening port, an external service that allows only one session or connection, or a local device/file lock. Ordinary outbound polling, WebSocket and IMAP sources do not declare it — client IPs and local ports are normally ephemeral — and the plugin never infers exclusivity from an IP, port or network shape. The declaration is only a hint: the plugin shows a notice in the panel, in `pretty_task_loop_listen`'s result, and in `/pretty-task-test-source` (including `--listen`) when another session is already listening to the same exclusive source; it never blocks listening, writes no lock, and keeps presence unchanged. Multiple loops in one session do not conflict with each other.
 `watch(emit, signal)` is lazy: it starts only when the first event loop in this
 session calls `pretty_task_loop_listen` for this source instance, and loops
 sharing the same canonical `params` (or all grabbing the parameterless `sourceId`)
@@ -190,6 +192,7 @@ Call `emit({ key, at?, payload? })` from `watch` or a poll tick.
   source id and, for a params instance, its canonical params; each instance has
   its own file, and a reader prunes records whose process is
   gone.
+- `exclusive: true` is a hint, not a lock: when another session is already listening to the same exclusive source, the panel row gets a warning line, `pretty_task_loop_listen` appends `Notice: …` to its success text, and `/pretty-task-test-source` prints the same notice (both read-only and `--listen`). Listening still proceeds, presence is unchanged, and the notice is skipped for loops in the same session.
 - If the previous fire is still running, the agent is busy, or the last fire
   was less than 30 seconds ago, accepted keys are held on the loop record (the
   newest five plus a total) and one catch-up wake fires after the turn settles,
@@ -224,7 +227,7 @@ Call `emit({ key, at?, payload? })` from `watch` or a poll tick.
   its layer, state (`found`, `pending confirmation`, `skipped: reason`,
   `load failed: reason`), listeners, last event time and last
   error. A source that is not listed is in the wrong directory, not `.ts`, or
-  outside the scanned files.
+  outside the scanned files. An exclusive source adds ` · exclusive` after its status, and a warning line under its row names the other listening session; the source stays listed and listening is never blocked.
 - After editing a user-level source, run `/pretty-task-reload-sources`. After
   writing or editing a project-level source, run `/pretty-task-trust-source`
   (with the path if several are pending).
@@ -250,12 +253,12 @@ Call `emit({ key, at?, payload? })` from `watch` or a poll tick.
   event, last error, and the next step for pending, skipped or failed entries.
   An unknown id lists discovered ids and unloaded filenames; read-only never imports
   a pending source and never starts `watch()`, though the first read of a session
-  may load sources and install workspace dependencies.
+  may load sources and install workspace dependencies. An exclusive source with another live listener prints a `Notice: …` line in the output.
 - Add `--listen <seconds>` (an integer from 1 to 600) to run `watch()` in a fresh
   temporary context with in-memory state and no real cursor, dedupe window, presence
   or loop write. It refuses sources that are not `found`, warns before starting
   that `watch()` may make real network/API calls or read credentials beside the
-  source, lists emitted keys (up to 50, duplicates kept; log/notify up to 20 each),
+  source (plus the exclusive conflict notice, when present, in both the startup warning and the final report), lists emitted keys (up to 50, duplicates kept; log/notify up to 20 each),
   and calls `stop()` once with a 5-second wait. Use it to see emitted keys without
   arming a real loop; a timeout or early-returning promise still runs cleanup.
 

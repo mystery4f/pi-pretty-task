@@ -14,8 +14,10 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   projectWakeSourcesDirectory,
+  readWakePresence,
   sourceStatePath,
   userWakeSourcesDirectory,
+  writeWakePresence,
 } from "../../src/sources/index.js";
 import type { EventRuntime } from "../../src/tasks/loop/event-runtime.js";
 import type { LoopTasks } from "../../src/tasks/loop/loop-tasks.js";
@@ -545,5 +547,62 @@ export default (ctx) => {
     expect(notifications[0]?.message).toContain(
       "Next: fix the workspace package.json and run /pretty-task-reload-sources.",
     );
+  });
+});
+
+describe("pretty-task-test-source exclusive notice", () => {
+  it("shows the shared notice read-only and in --listen without blocking or writing presence", async () => {
+    const scope = await setup();
+    const key = JSON.stringify(scope.markerKey);
+    await writeFile(
+      userFile(scope, "ex.ts"),
+      `export default () => ({
+  id: "ex",
+  describe: "fixed port source",
+  exclusive: true,
+  watch() {
+    globalThis[${key}].push("ex:watch");
+    return Promise.resolve();
+  },
+  stop() {},
+});
+`,
+    );
+    await writeWakePresence(scope.agentDir, {
+      sessionId: "other1234",
+      pid: process.pid,
+      sourceId: "ex",
+    });
+    const harness = createHarness(scope.turn, {
+      agentDir: scope.agentDir,
+      projectDir: scope.projectDir,
+    });
+    cleanup.push(() => harness.shutdownSession(scope.turn));
+    await harness.startSession();
+
+    const notice =
+      'exclusive wake source "ex": another session is already listening (@other1); listening is still allowed (not blocked)';
+    await harness.runCommand(TEST_SOURCE_COMMAND, "ex", scope.turn);
+    const readOnly = harness.notifications.at(-1);
+    expect(readOnly?.level).toBe("warning");
+    expect(readOnly?.message).toContain(`Notice: ${notice}`);
+    expect(readOnly?.message).toContain("state: found");
+    expect(readOnly?.message).toContain("listeners: listening (@other1)");
+    expect(scope.events()).toEqual([]);
+
+    const before = harness.notifications.length;
+    await harness.runCommand(TEST_SOURCE_COMMAND, "ex --listen 1", scope.turn);
+    const emitted = harness.notifications.slice(before);
+    expect(emitted).toHaveLength(2);
+    expect(emitted[0]?.level).toBe("warning");
+    expect(emitted[0]?.message).toContain("Trial warning:");
+    expect(emitted[0]?.message).toContain(`Notice: ${notice}`);
+    expect(emitted[1]?.level).toBe("warning");
+    expect(emitted[1]?.message).toContain("Trial source: ex [user]");
+    expect(emitted[1]?.message).toContain(`Notice: ${notice}`);
+    expect(scope.events()).toContain("ex:watch");
+    expect(await readWakePresence(scope.agentDir)).toEqual([
+      { sessionId: "other1234", pid: process.pid, sourceId: "ex" },
+    ]);
   });
 });

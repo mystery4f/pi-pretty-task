@@ -93,6 +93,12 @@ export interface WakeSourceContext {
 export interface WakeSource {
   readonly id: string;
   readonly describe?: string;
+  /**
+   * True when the source wants only one session listening at a time (fixed port,
+   * external single-session limit, local device/file lock). Informational only:
+   * the panel and listen/test paths surface a notice, never block.
+   */
+  readonly exclusive?: boolean;
   /** Version the source was written against; newer than this plugin supports is refused. */
   readonly apiVersion?: number;
   /**
@@ -229,6 +235,9 @@ export function checkSourceShape(value: unknown): SourceShapeCheck {
   }
   if (value.describe !== undefined && typeof value.describe !== "string") {
     return { ok: false, reason: "source describe must be a string when present" };
+  }
+  if (value.exclusive !== undefined && typeof value.exclusive !== "boolean") {
+    return { ok: false, reason: "source exclusive must be a boolean when present" };
   }
   if (typeof value.watch !== "function") {
     return { ok: false, reason: "source must define watch(emit)" };

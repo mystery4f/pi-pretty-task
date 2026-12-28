@@ -222,6 +222,10 @@ export interface PanelWakeSource {
   readonly layer: "builtin" | "user" | "project";
   readonly state: PanelWakeSourceState;
   readonly describe?: string;
+  /** Source-declared exclusivity hint (ADR-0062); informational only. */
+  readonly exclusive: boolean;
+  /** Shared conflict notice when another live session listens to an exclusive source. */
+  readonly exclusiveNotice?: string;
   /** Canonical params of the source instance this row describes; absent for the no-params instance. */
   readonly params?: Record<string, unknown>;
   readonly reason?: string;

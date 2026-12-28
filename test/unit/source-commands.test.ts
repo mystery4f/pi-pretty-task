@@ -15,11 +15,13 @@ import {
   loadWakeSources,
   projectWakeSourcesDirectory,
   readSourceTrust,
+  readWakePresence,
   sourceContentHash,
   trustSourceFile,
   userWakeSourcesDirectory,
   wakeSourceContentHash,
   wakeSourceTrustFile,
+  writeWakePresence,
 } from "../../src/sources/index.js";
 import { sessionTaskDirectory, taskRecordPath } from "../../src/tasks/base/runtime-state.js";
 import { EventRuntime } from "../../src/tasks/loop/event-runtime.js";
@@ -81,6 +83,7 @@ function sourceText(options: {
   readonly watch?: string;
   readonly stop?: string;
   readonly detail?: string;
+  readonly exclusive?: boolean;
 }): string {
   const key = JSON.stringify(options.key);
   const label = JSON.stringify(options.label);
@@ -92,7 +95,7 @@ function sourceText(options: {
   const detail =
     options.detail === undefined ? "" : `,\n  fetchDetail(key) {\n    ${options.detail}\n  }`;
   return `${header}export default (ctx) => ({
-  id: ${JSON.stringify(options.id)},
+  id: ${JSON.stringify(options.id)},${options.exclusive === true ? "\n  exclusive: true," : ""}
   watch(emit) {
     ${watch}
   },
@@ -510,5 +513,68 @@ describe("wake source trust command", () => {
     // Now the source is loaded, a listening loop starts its watch.
     await harness.call("pretty_task_loop_listen", { id: loopId }, scope.turn);
     expect(scope.events()).toContain("p:v2:watch");
+  });
+});
+
+describe("exclusive wake source listen notice", () => {
+  it("prints the shared notice and still listens when another session listens", async () => {
+    const scope = await setup();
+    await writeFile(
+      userSourcePath(scope, "port.ts"),
+      sourceText({
+        key: scope.markerKey,
+        id: "port",
+        label: "port",
+        exclusive: true,
+      }),
+    );
+    await writeFile(
+      userSourcePath(scope, "shared.ts"),
+      sourceText({ key: scope.markerKey, id: "shared", label: "shared" }),
+    );
+    await writeWakePresence(scope.agentDir, {
+      sessionId: "other1234",
+      pid: process.pid,
+      sourceId: "port",
+    });
+    const harness = createHarness(scope.turn, {
+      agentDir: scope.agentDir,
+      projectDir: scope.projectDir,
+    });
+    cleanup.push(() => harness.shutdownSession(scope.turn));
+    await harness.startSession();
+
+    const created = await harness.call(
+      "pretty_task_loop_create_event",
+      { source: "port", prompt: "watch port" },
+      scope.turn,
+    );
+    const loopId = (created.details as { id: string }).id;
+    const listened = await harness.call("pretty_task_loop_listen", { id: loopId }, scope.turn);
+    const text = resultText(listened);
+    expect(text).toContain("Listening for event loop");
+    expect(text).toContain(
+      'Notice: exclusive wake source "port": another session is already listening (@other1); listening is still allowed (not blocked)',
+    );
+    expect(scope.events()).toContain("port:watch");
+    expect(
+      (await readWakePresence(scope.agentDir)).some(
+        (record) => record.sessionId === "s1" && record.sourceId === "port",
+      ),
+    ).toBe(true);
+
+    const sharedCreated = await harness.call(
+      "pretty_task_loop_create_event",
+      { source: "shared", prompt: "watch shared" },
+      scope.turn,
+    );
+    const sharedId = (sharedCreated.details as { id: string }).id;
+    const sharedListened = await harness.call(
+      "pretty_task_loop_listen",
+      { id: sharedId },
+      scope.turn,
+    );
+    expect(resultText(sharedListened)).toContain("Listening for event loop");
+    expect(resultText(sharedListened)).not.toContain("Notice:");
   });
 });

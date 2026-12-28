@@ -52,6 +52,8 @@ export interface WakeSourceEntry {
   readonly status: WakeSourceEntryStatus;
   readonly id?: string;
   readonly describe?: string;
+  /** Present and true only when the loaded source declared exclusivity (ADR-0062). */
+  readonly exclusive?: boolean;
   readonly code?: string;
   readonly reason?: string;
   readonly handle?: LoadedWakeSource;
@@ -181,6 +183,7 @@ export async function loadWakeSources(
     if (candidate.file !== undefined) base.file = candidate.file;
     if (candidate.hash !== undefined) base.hash = candidate.hash;
     if (candidate.describe !== undefined) base.describe = candidate.describe;
+    if (candidate.source?.exclusive === true) base.exclusive = true;
     if (candidate.code !== undefined) base.code = candidate.code;
     if (candidate.reason !== undefined) base.reason = candidate.reason;
     return base as unknown as WakeSourceEntry;

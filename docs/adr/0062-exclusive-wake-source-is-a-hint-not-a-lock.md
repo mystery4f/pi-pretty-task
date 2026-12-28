@@ -31,7 +31,7 @@ ADR-0056 规定多会话各听各的、只留 presence、不设机器级锁。�
 
 ### Presence 与冲突判定
 
-- `WakePresenceRecord` 形状不变：`{ sessionId, pid, sourceId }`；不加 `exclusive` 字段、不加锁文件、不加心跳；写删时机与探活清理照 ADR-0056。
+- `WakePresenceRecord` 形状不变：沿用 ADR-0056 / ADR-0059 的 `{ sessionId, pid, sourceId }`（params 实例另带既有 `params`）；不加 `exclusive` 字段、不加锁文件、不加心跳；写删时机与探活清理照 ADR-0056。
 - 共享判定 helper 放 `src/sources/presence.ts`（纯函数，不写盘）：
 
   ```ts
@@ -63,7 +63,7 @@ ADR-0056 规定多会话各听各的、只留 presence、不设机器级锁。�
 - listen 路径（`pretty_task_loop_listen`，`src/tasks/loop/tools.ts`）：
   - 先算 `events.wakeExclusiveNotice(scope, sourceId)`，再照常执行 `events.listen`（不因提示拒绝或报错）；成功结果文本在现有 `Listening for event loop ...` 与 `describeLoop` 之后追加空行与 `Notice: <共享文案>`。没有冲突时输出逐字不变，`details` 不变。
 - 测试路径（`/pretty-task-test-source`，#88 的独立设计）：
-  - 使用与面板相同的共享读模型（ADR-0061 计划抽出的 `panelSourceFor.wakeSources()` 闭包）和同一个 helper；只读输出在有冲突时打印同一句 `Notice: <共享文案>`；`--listen <seconds>` 试跑启动前与结束报告也带同一句 warning。试跑不写 presence，不因提示拒绝试跑。本票的 `src/` 实现只改面板与 listen 工具，命令本体随 #88 落地时接上同一 helper。
+  - 使用与面板相同的共享读模型（ADR-0061 计划抽出的 `panelSourceFor.wakeSources()` 闭包）和同一个 helper；只读输出在有冲突时打印同一句 `Notice: <共享文案>`；`--listen <seconds>` 试跑启动前与结束报告也带同一句 warning。试跑不写 presence，不因提示拒绝试跑。命令本体已由 #88 落地，读模型与面板共用同一个 helper；`--listen` 启动前与结束报告也带同一句 warning，试跑不写 presence、不因提示拒绝。
 
 ## Considered Options
 
@@ -88,7 +88,7 @@ ADR-0056 规定多会话各听各的、只留 presence、不设机器级锁。�
   - 面板：`test/unit/tasks-panel.test.ts` 独占源行含 `· exclusive`，有冲突时出现共享文案 warning 行，`wakeSourceAreaRows` 多算一行；无冲突共享源帧与现有断言不变。
   - listen 工具：`test/unit/source-commands.test.ts` 断言冲突时结果含 `Notice: ...` 且 loop 仍 `listening`、返回正常；无冲突时结果不变。
   - 集成：`test/integration/tasks-command.test.ts` 用真实 `.ts` 独占源加另一个 live pid 的 presence 打开面板看到提示，dead pid 的 presence 被清理且无提示；`/pretty-task-test-source` 落地后补只读与 `--listen` 两条用例。
-- 实现改动面：`src/sources/contract.ts`、`src/sources/loader.ts`、`src/sources/handle.ts`、`src/sources/presence.ts`、`src/tasks/loop/event-runtime.ts`、`src/tasks/loop/tools.ts`、`src/ui/panel/model.ts`、`src/ui/tasks-command.ts`、`src/ui/panel/wake-sources.ts`、`src/ui/panel/list-window.ts`（仅计数经 `wakeSourceAreaRows`）；无新增文件。
+- 实现改动面：`src/sources/contract.ts`、`src/sources/loader.ts`、`src/sources/handle.ts`、`src/sources/presence.ts`、`src/tasks/loop/event-runtime.ts`、`src/tasks/loop/tools.ts`、`src/ui/panel/model.ts`、`src/ui/tasks-command.ts`、`src/ui/wake-source-view.ts`、`src/ui/source-commands.ts`、`src/ui/panel/wake-sources.ts`、`src/ui/panel/list-window.ts`（仅计数经 `wakeSourceAreaRows`）；无新增文件。
 
 ## 相关
 

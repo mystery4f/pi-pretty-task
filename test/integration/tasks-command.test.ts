@@ -377,6 +377,46 @@ describe("/pretty-task-tasks command", () => {
     await closed;
   });
 
+  it("marks an exclusive source and warns about a live other session without blocking", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const agentDir = join(dir.path, "agent-settings");
+    await mkdir(userWakeSourcesDirectory(agentDir), { recursive: true });
+    await writeFile(
+      join(userWakeSourcesDirectory(agentDir), "port.ts"),
+      `export default () => ({
+  id: "port",
+  describe: "fixed serial port",
+  exclusive: true,
+  watch() {},
+  stop() {},
+});\n`,
+    );
+    await mkdir(wakePresenceDirectory(agentDir), { recursive: true });
+    await writeWakePresence(agentDir, {
+      sessionId: "live-session",
+      pid: process.pid,
+      sourceId: "port",
+    });
+    await writeWakePresence(agentDir, {
+      sessionId: "dead-session",
+      pid: 2_147_483_647,
+      sourceId: "port",
+    });
+    const harness = createHarness({ cwd: dir.path, sessionId: "session-sources" }, { agentDir });
+
+    const { panel, closed } = await openPanel(harness);
+    const drawn = panel.render(200).join("\n");
+    expect(drawn).toContain("port [user] found · listening · exclusive · listeners @live-s");
+    expect(drawn).toContain(
+      'exclusive wake source "port": another session is already listening (@live-s); listening is still allowed (not blocked)',
+    );
+    expect(drawn).not.toContain("@dead-");
+    expect(existsSync(wakePresencePath(agentDir, "port", "dead-session"))).toBe(false);
+    panel.handleInput("\u001bq");
+    await closed;
+  });
+
   it("opens an overlay only when panelPosition is overlay, without locking maxHeight", async () => {
     const dir = await makeTempDir();
     cleanup.push(dir.dispose);

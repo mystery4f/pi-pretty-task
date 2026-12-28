@@ -164,3 +164,32 @@ export async function wakePresenceForSource(
   const all = await readWakePresence(agentDir, { prune: true });
   return all.filter((record) => record.sourceId === sourceId);
 }
+
+/**
+ * Shared exclusive-source conflict notice (ADR-0062). Pure helper: listeners are
+ * already-pruned records; the current session and duplicate session ids drop out.
+ * Returns undefined for a shared source, when no other session listens, or when the
+ * shared wording would be empty.
+ */
+export function wakeExclusiveNotice(
+  source: { readonly id: string; readonly exclusive?: boolean },
+  listeners: readonly WakePresenceRecord[],
+  sessionId: string,
+): string | undefined {
+  if (source.exclusive !== true) return undefined;
+  const sourceId = source.id;
+  const others = [
+    ...new Set(
+      listeners
+        .filter((record) => record.sourceId === sourceId && record.sessionId !== sessionId)
+        .map((record) => `@${record.sessionId.slice(0, 6)}`),
+    ),
+  ].sort();
+  if (others.length === 0) return undefined;
+  const who = others.join(", ");
+  const phrase =
+    others.length === 1
+      ? `another session is already listening (${who})`
+      : `other sessions are already listening (${who})`;
+  return `exclusive wake source "${sourceId}": ${phrase}; listening is still allowed (not blocked)`;
+}

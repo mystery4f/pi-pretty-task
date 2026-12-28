@@ -29,7 +29,7 @@ _Avoid_: shell loop, cron job, monitor
 _Avoid_: trigger loop, signal loop, watcher, event listener
 
 **Wake source**:
-使用者写的一个 `.ts` 文件，放在 `pretty-task/sources/` 约定目录里（用户级或项目级），把外部世界发生的事报给插件；插件只提供基座与 `ctx` 入口，不内置具体源。导出 `(ctx) => ({ id, describe?, watch(emit, signal?), stop() })`，工厂阶段不碰 I/O，副作用全在 `watch()` 里；`signal` 可选，停止（最后 unlisten、reload、会话退出）时插件先 abort 它，源仍须实现幂等 `stop()`。工厂按 loop 的 `params` 分实例被调用：`ctx.params` 是规范化参数对象（无参数为 `undefined`），同一文件不同参数各是一个 Wake source instance。源按 TypeScript 工作区加载（Node 原生类型剥离，只收可擦除语法），工作区自带 `package.json` 与生成的 `tsconfig.json`，允许第三方依赖，reload 检查配置并自动安装依赖。项目级源要显式信任后才加载；同一 `id` 按内置 > 用户级 > 项目级取一个，其余跳过并通知。
+使用者写的一个 `.ts` 文件，放在 `pretty-task/sources/` 约定目录里（用户级或项目级），把外部世界发生的事报给插件；插件只提供基座与 `ctx` 入口，不内置具体源。导出 `(ctx) => ({ id, describe?, exclusive?, watch(emit, signal?), stop() })`（`exclusive?: boolean` 仅在占用固定本地端口、外部单会话/单连接限制或本机设备/文件锁时声明 `true`；普通出站轮询、WebSocket、IMAP 不声明，插件也不按 IP/端口推断；缺省为共享），工厂阶段不碰 I/O，副作用全在 `watch()` 里；`signal` 可选，停止（最后 unlisten、reload、会话退出）时插件先 abort 它，源仍须实现幂等 `stop()`。工厂按 loop 的 `params` 分实例被调用：`ctx.params` 是规范化参数对象（无参数为 `undefined`），同一文件不同参数各是一个 Wake source instance。源按 TypeScript 工作区加载（Node 原生类型剥离，只收可擦除语法），工作区自带 `package.json` 与生成的 `tsconfig.json`，允许第三方依赖，reload 检查配置并自动安装依赖。项目级源要显式信任后才加载；同一 `id` 按内置 > 用户级 > 项目级取一个，其余跳过并通知。
 _Avoid_: trigger, watcher, connector, plugin, integration
 
 **Wake source instance**:
@@ -45,7 +45,7 @@ _Avoid_: signal, notification, payload
 _Avoid_: cached body, full payload
 
 **Listening**:
-Event loop task 的会话级开关：`listen` 是「这个 loop 要收这个源的事件」（幂等），`unlisten` 引用计数，某个源实例的第一个监听者才让它 `watch()`、最后一个 `unlisten` 才 `stop()`（同源不同参数各算各的，ADR-0059）。记录里的 `listening` 只存意图，重启据此恢复；多会话各听各的，没有机器级锁，只留按实例记的 presence 供面板显示谁在听。
+Event loop task 的会话级开关：`listen` 是「这个 loop 要收这个源的事件」（幂等），`unlisten` 引用计数，某个源实例的第一个监听者才让它 `watch()`、最后一个 `unlisten` 才 `stop()`（同源不同参数各算各的，ADR-0059）。记录里的 `listening` 只存意图，重启据此恢复；多会话各听各的，没有机器级锁，只留按实例记的 presence 供面板显示谁在听。源可声明 `exclusive: true`；另一个会话已在听同一源时，面板、listen 结果和 `/pretty-task-test-source` 只显示 `Notice:` 提示，不设锁、不拒绝监听，presence 也不变（ADR-0062）。
 _Avoid_: armed, subscribed, watching
 
 **Fire**:
