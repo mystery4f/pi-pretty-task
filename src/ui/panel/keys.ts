@@ -14,10 +14,17 @@ import { PANEL_TABS, type PanelTab, TAB_KEY } from "./model.js";
  * near the right edge never meets half a key (ticket #34).
  */
 export const LIST_KEYS: readonly string[] = [
-  "↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 tabs · / search · R rerun · a stop all · s settings · alt+q close",
-  "↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close",
-  "↑/↓ · Enter logs · k stop · f filter · / search · s settings · alt+q close",
+  "↑/↓ · Enter logs · k stop · w source · f filter · o others · 1/2/3 tabs · / search · R rerun · a stop all · s settings · alt+q close",
+  "↑/↓ · Enter logs · k stop · w source · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close",
+  "↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close",
   "↑/↓ · Enter · k stop · s · alt+q close",
+];
+
+/** The keys under a source detail, widest first. */
+export const SOURCE_KEYS: readonly string[] = [
+  "↑/↓ PgUp/PgDn scroll · Tab/Shift+Tab source · ←/Esc back · alt+q close",
+  "↑/↓ scroll · Tab source · ← back · alt+q close",
+  "↑/↓ · Tab · ← back · alt+q",
 ];
 
 /** The keys under a process detail, widest first, for the same reason as `LIST_KEYS`. */

@@ -28,7 +28,7 @@ export interface WakeStateScope {
 }
 
 /** File-name-safe source segment; dots are escaped so `..` cannot climb out. */
-function safeSegment(value: string): string {
+export function safeSourceSegment(value: string): string {
   const encoded = encodeURIComponent(value).replace(/\./g, "%2E").replace(/\*/g, "%2A");
   return encoded.length > 0 ? encoded : "source";
 }
@@ -41,8 +41,8 @@ export function sourceStatePath(
 ): string {
   const file =
     canonicalParams === undefined
-      ? `${safeSegment(sourceId)}.json`
-      : `${safeSegment(sourceId)}.${wakeParamsHash(canonicalParams)}.json`;
+      ? `${safeSourceSegment(sourceId)}.json`
+      : `${safeSourceSegment(sourceId)}.${wakeParamsHash(canonicalParams)}.json`;
   return join(sessionTaskDirectory(scope.cwd, scope.sessionId), WAKE_STATE_DIRECTORY, file);
 }
 

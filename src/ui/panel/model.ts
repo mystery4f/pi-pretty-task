@@ -10,6 +10,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Terminal, TUI } from "@earendil-works/pi-tui";
 import type { SettingScope, Settings, SettingsPatch } from "../../config/settings.js";
+import type { WakeHistoryEntry } from "../../sources/history.js";
 import { elapsedOf } from "../../tasks/base/format.js";
 import type { OutputTail } from "../../tasks/base/output.js";
 import type { Shortcuts } from "../../tasks/base/shortcut.js";
@@ -205,6 +206,8 @@ export interface PanelSource {
    * session has no event runtime or the read failed.
    */
   wakeSources?(): Promise<readonly PanelWakeSource[]>;
+  /** Wake event history for one source, oldest first; absent when the panel has no runtime. */
+  wakeHistory?(sourceId: string): Promise<readonly WakeHistoryEntry[]>;
 }
 
 /** How a wake source ended up in this session's load. */
@@ -261,7 +264,7 @@ export interface TasksPanelOptions {
 }
 
 /** List → task detail → iteration detail; the third level exists only under a loop. */
-export type PanelMode = "list" | "detail" | "iteration" | "settings";
+export type PanelMode = "list" | "detail" | "iteration" | "source" | "settings";
 
 /**
  * The settings page's tabs (ADR-0047): every setting, one tab per group, and the

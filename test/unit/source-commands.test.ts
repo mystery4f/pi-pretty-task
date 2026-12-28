@@ -19,6 +19,7 @@ import {
   sourceContentHash,
   trustSourceFile,
   userWakeSourcesDirectory,
+  wakeHistoryPath,
   wakeSourceContentHash,
   wakeSourceTrustFile,
   writeWakePresence,
@@ -576,5 +577,63 @@ describe("exclusive wake source listen notice", () => {
     );
     expect(resultText(sharedListened)).toContain("Listening for event loop");
     expect(resultText(sharedListened)).not.toContain("Notice:");
+  });
+});
+
+describe("wake event history display", () => {
+  it("lists an event loop's wake history in loop_list and stores no payload text", async () => {
+    const scope = await setup();
+    const key = JSON.stringify(scope.markerKey);
+    interface Registry {
+      events: string[];
+      emit?: (event: unknown) => void;
+    }
+    const registry: Registry = { events: [] };
+    (globalThis as Record<string, unknown>)[scope.markerKey] = registry;
+    await writeFile(
+      userSourcePath(scope, "evt.ts"),
+      `const reg = globalThis[${key}];
+export default () => ({
+  id: "evt",
+  watch(emit) {
+    reg.events.push("watch");
+    reg.emit = (event) => emit(event);
+  },
+  stop() {},
+});
+`,
+    );
+    const harness = createHarness(scope.turn, {
+      agentDir: scope.agentDir,
+      projectDir: scope.projectDir,
+    });
+    cleanup.push(() => harness.shutdownSession(scope.turn));
+    await harness.startSession();
+    const created = await harness.call(
+      "pretty_task_loop_create_event",
+      { source: "evt", prompt: "watch evt" },
+      scope.turn,
+    );
+    const loopId = (created.details as { id: string }).id;
+    await harness.call("pretty_task_loop_listen", { id: loopId }, scope.turn);
+    expect(registry.events).toContain("watch");
+    registry.emit?.({ key: "k1", payload: { secret: "HISTORY-SECRET" } });
+    await waitFor("history visible in loop_list", async () => {
+      const text = resultText(
+        await harness.call("pretty_task_loop_list", { id: loopId }, scope.turn),
+      );
+      return text.includes("history: 1 entries");
+    });
+
+    const one = resultText(await harness.call("pretty_task_loop_list", { id: loopId }, scope.turn));
+    expect(one).toContain("history: 1 entries");
+    expect(one).toMatch(/ k1 woke/);
+    const listed = resultText(await harness.call("pretty_task_loop_list", {}, scope.turn));
+    expect(listed).toContain("history: 1 entries");
+
+    const raw = await readFile(wakeHistoryPath(scope.agentDir, "evt"), "utf8");
+    expect(raw).toContain("k1");
+    expect(raw).not.toContain("HISTORY-SECRET");
+    expect(raw).not.toContain("payload");
   });
 });

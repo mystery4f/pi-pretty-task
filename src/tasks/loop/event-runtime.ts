@@ -21,7 +21,12 @@ import {
   serializeWakePayload,
   WAKE_DETAIL_MAX_CHARS,
   WakeDedupeRing,
+  type WakeEmitDiscard,
   type WakeEvent,
+  type WakeHistoryEntry,
+  type WakeHistoryOutcome,
+  WakeHistoryStore,
+  type WakeLoopOutcome,
   type WakePresenceRecord,
   type WakeSourceEntry,
   type WakeSourceEntryStatus,
@@ -101,6 +106,12 @@ interface SessionRuntime {
   readonly pendingPayloads: Map<string, Map<string, WakeEvent>>;
 }
 
+interface HistoryDraft {
+  readonly at: number;
+  readonly source: string;
+  readonly key: string;
+  readonly outcomes: WakeLoopOutcome[];
+}
 export interface EventRuntimeOptions {
   readonly loops: LoopTasks;
   readonly wakes: WakeDesk;
@@ -181,6 +192,7 @@ export class EventRuntime {
   private readonly now: () => number;
   private readonly log: (message: string) => void;
   private readonly loadSources: typeof loadWakeSources;
+  private readonly history: WakeHistoryStore;
   private readonly sessions = new Map<string, SessionRuntime>();
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly inFlight = new Set<string>();
@@ -189,6 +201,7 @@ export class EventRuntime {
   private readonly queue: Array<{
     readonly session: SessionRuntime;
     readonly instanceKey: string;
+    readonly sourceId: string;
     readonly event: WakeEvent;
   }> = [];
   private queued = false;
@@ -202,6 +215,7 @@ export class EventRuntime {
     this.now = options.now ?? Date.now;
     this.log = options.log ?? (() => undefined);
     this.loadSources = options.loadSources ?? loadWakeSources;
+    this.history = new WakeHistoryStore(options.agentDir, { log: this.log });
   }
 
   /**
@@ -255,6 +269,29 @@ export class EventRuntime {
       listeners: listeners.map((record) => ({ ...record })),
       dependencies: snapshot.dependencies ?? [],
     };
+  }
+  /** Wait for this source's history queue and read its sidecar file (ADR-0063). */
+  async wakeHistory(_scope: TaskScope, sourceId: string): Promise<readonly WakeHistoryEntry[]> {
+    return await this.history.read(sourceId);
+  }
+
+  /** Event-loop entries whose outcomes include this loop, read from its trigger source. */
+  async loopWakeHistory(scope: TaskScope, loopId: string): Promise<readonly WakeHistoryEntry[]> {
+    const view = await this.loops.get(scope, loopId);
+    if (view === undefined || view.task.kind !== "event-loop") return [];
+    const entries = await this.history.read(view.task.trigger.source);
+    return entries.filter((entry) => entry.outcomes.some((item) => item.loopId === loopId));
+  }
+
+  private recordDiscard(sourceId: string, discard: WakeEmitDiscard): void {
+    this.history.append(sourceId, [
+      {
+        at: discard.at,
+        source: sourceId,
+        key: discard.key,
+        outcomes: [{ loopId: "", outcome: discard.outcome }],
+      },
+    ]);
   }
 
   /** Resolve one key's full detail from this session's loaded source. */
@@ -640,7 +677,10 @@ export class EventRuntime {
           loopIds: group.loopIds,
         };
         session.watches.set(group.identity.key, watch);
-        group.replacement.start((event) => this.enqueue(session, group.identity.key, event));
+        group.replacement.start(
+          (event) => this.enqueue(session, group.identity.key, group.identity.sourceId, event),
+          (discard) => this.recordDiscard(group.identity.sourceId, discard),
+        );
       }
       for (const [key, watch] of retired) {
         await watch.source.stop().catch(() => undefined);
@@ -858,10 +898,12 @@ export class EventRuntime {
     }
     const watch: WatchEntry = { identity, source, loopIds: new Set([loopId]) };
     session.watches.set(identity.key, watch);
-    source.start((event) => {
-      this.enqueue(session, identity.key, event);
-    });
+    source.start(
+      (event) => this.enqueue(session, identity.key, identity.sourceId, event),
+      (discard) => this.recordDiscard(identity.sourceId, discard),
+    );
   }
+
   private async removeSubscription(
     session: SessionRuntime,
     loopId: string,
@@ -898,8 +940,13 @@ export class EventRuntime {
     ).catch(() => undefined);
   }
 
-  private enqueue(session: SessionRuntime, instanceKey: string, event: WakeEvent): void {
-    this.queue.push({ session, instanceKey, event });
+  private enqueue(
+    session: SessionRuntime,
+    instanceKey: string,
+    sourceId: string,
+    event: WakeEvent,
+  ): void {
+    this.queue.push({ session, instanceKey, sourceId, event });
     if (this.queued) return;
     this.queued = true;
     queueMicrotask(() => {
@@ -916,62 +963,128 @@ export class EventRuntime {
     batch: ReadonlyArray<{
       readonly session: SessionRuntime;
       readonly instanceKey: string;
+      readonly sourceId: string;
       readonly event: WakeEvent;
     }>,
   ): Promise<void> {
+    const entries: HistoryDraft[] = batch.map((item) => ({
+      at: item.event.at,
+      source: item.sourceId,
+      key: item.event.key,
+      outcomes: [],
+    }));
+    const addOutcome = (index: number, loopId: string, outcome: WakeHistoryOutcome): void => {
+      entries[index]?.outcomes.push({ loopId, outcome });
+    };
     const groups = new Map<
       string,
-      { session: SessionRuntime; instanceKey: string; events: WakeEvent[] }
+      {
+        session: SessionRuntime;
+        instanceKey: string;
+        items: Array<{ readonly index: number; readonly event: WakeEvent }>;
+      }
     >();
-    for (const item of batch) {
-      if (item.session.closed) continue;
+    for (const [index, item] of batch.entries()) {
+      if (item.session.closed) {
+        addOutcome(index, "", "dropped");
+        continue;
+      }
       const key = `${sessionKey(item.session.scope)}\u0000${item.instanceKey}`;
       const group = groups.get(key);
       if (group === undefined) {
         groups.set(key, {
           session: item.session,
           instanceKey: item.instanceKey,
-          events: [item.event],
+          items: [{ index, event: item.event }],
         });
       } else {
-        group.events.push(item.event);
+        group.items.push({ index, event: item.event });
       }
     }
-    for (const group of groups.values()) {
-      const watch = group.session.watches.get(group.instanceKey);
-      if (watch === undefined) continue;
-      for (const loopId of [...watch.loopIds]) {
-        await this.handleEvent(group.session, loopId, watch.identity, group.events);
+    try {
+      for (const group of groups.values()) {
+        const watch = group.session.watches.get(group.instanceKey);
+        if (watch === undefined || watch.loopIds.size === 0) {
+          for (const item of group.items) addOutcome(item.index, "", "dropped");
+          continue;
+        }
+        for (const loopId of [...watch.loopIds]) {
+          await this.handleEvent(
+            group.session,
+            loopId,
+            watch.identity,
+            group.items,
+            (index, outcome) => addOutcome(index, loopId, outcome),
+          );
+        }
       }
+    } finally {
+      this.flushHistory(entries);
     }
+  }
+
+  private flushHistory(entries: readonly HistoryDraft[]): void {
+    const bySource = new Map<string, WakeHistoryEntry[]>();
+    for (const entry of entries) {
+      if (entry.outcomes.length === 0) continue;
+      const list = bySource.get(entry.source) ?? [];
+      list.push({
+        at: entry.at,
+        source: entry.source,
+        key: entry.key,
+        outcomes: [...entry.outcomes],
+      });
+      bySource.set(entry.source, list);
+    }
+    for (const [sourceId, list] of bySource) this.history.append(sourceId, list);
   }
 
   private async handleEvent(
     session: SessionRuntime,
     loopId: string,
     identity: InstanceIdentity,
-    events: readonly WakeEvent[],
+    items: ReadonlyArray<{ readonly index: number; readonly event: WakeEvent }>,
+    reportOutcome: (index: number, outcome: WakeHistoryOutcome) => void,
   ): Promise<void> {
+    const dropAll = (): void => {
+      for (const item of items) reportOutcome(item.index, "dropped");
+    };
     const view = await this.loops.get(session.scope, loopId);
-    if (view === undefined) return;
+    if (view === undefined) {
+      dropAll();
+      return;
+    }
     const task = view.task;
-    if (task.kind !== "event-loop") return;
+    if (task.kind !== "event-loop") {
+      dropAll();
+      return;
+    }
     const handle = session.snapshot?.loaded.find((source) => source.id === task.trigger.source);
     const effective = effectiveWakeParams(handle?.params, task.params);
-    if (!effective.ok) return;
-    if (effective.canonicalParams !== identity.canonicalParams) return;
-    if (!task.listening || task.status !== "running") return;
+    if (!effective.ok) {
+      dropAll();
+      return;
+    }
+    if (effective.canonicalParams !== identity.canonicalParams) {
+      dropAll();
+      return;
+    }
+    if (!task.listening || task.status !== "running") {
+      dropAll();
+      return;
+    }
 
     const ring = WakeDedupeRing.fromJSON(task.dedupeWindow);
-    const accepted: WakeEvent[] = [];
-    for (const event of events) {
-      if (ring.accept(event.key)) accepted.push(event);
+    const accepted: Array<{ readonly index: number; readonly event: WakeEvent }> = [];
+    for (const item of items) {
+      if (ring.accept(item.event.key)) accepted.push(item);
+      else reportOutcome(item.index, "deduped");
     }
     if (accepted.length === 0) return;
     const window = ring.serialize();
     const at = this.now();
-    const eventAt = accepted[accepted.length - 1]?.at ?? at;
-    const keys = accepted.map((event) => event.key);
+    const eventAt = accepted[accepted.length - 1]?.event.at ?? at;
+    const keys = accepted.map((item) => item.event.key);
     const key = loopKey(session.scope, loopId);
     const last = this.lastFireAt.get(key);
     const gapOpen = last === undefined || at - last >= MIN_FIRE_GAP_MS;
@@ -981,8 +1094,10 @@ export class EventRuntime {
         { keys: task.pendingWakeKeys ?? [], count: task.pendingWakeCount ?? 0 },
         keys,
       );
+      for (const item of accepted) reportOutcome(item.index, "pending");
       const payloads = new Map(session.pendingPayloads.get(loopId) ?? []);
-      for (const event of accepted) {
+      for (const item of accepted) {
+        const event = item.event;
         if (event.payload !== undefined) payloads.set(event.key, event);
       }
       const keptPayloads = new Map<string, WakeEvent>();
@@ -1003,16 +1118,23 @@ export class EventRuntime {
       this.scheduleCatchUp(session, loopId, identity.sourceId);
       return;
     }
-    await this.deliver(
-      session,
-      loopId,
-      identity.sourceId,
-      keys,
-      keys.length,
-      window,
-      eventAt,
-      accepted,
-    );
+    try {
+      await this.deliver(
+        session,
+        loopId,
+        identity.sourceId,
+        keys,
+        keys.length,
+        window,
+        eventAt,
+        accepted.map((item) => item.event),
+      );
+    } catch (error) {
+      for (const item of accepted) reportOutcome(item.index, "dropped");
+      throw error;
+    }
+    const outcome = keys.length <= 1 ? "woke" : "merged";
+    for (const item of accepted) reportOutcome(item.index, outcome);
   }
   private scheduleCatchUp(session: SessionRuntime, loopId: string, _sourceId: string): void {
     const key = loopKey(session.scope, loopId);
@@ -1052,16 +1174,18 @@ export class EventRuntime {
       return;
     }
     const storedEvents = [...(session.pendingPayloads.get(loopId)?.values() ?? [])];
+    const keys = task.pendingWakeKeys ?? [];
     await this.deliver(
       session,
       loopId,
       sourceId,
-      task.pendingWakeKeys ?? [],
+      keys,
       total,
       task.dedupeWindow ?? [],
       task.lastEventAt ?? now,
       storedEvents,
     );
+    this.history.markPending(sourceId, loopId, keys, total <= 1 ? "woke" : "merged");
   }
 
   private async deliver(

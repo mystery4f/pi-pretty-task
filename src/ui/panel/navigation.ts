@@ -8,9 +8,16 @@
  */
 
 import { windowRowsFor } from "./detail.js";
-import { LIST_VISIBLE_ROWS, PANEL_FILTERS, type PanelTab, QUERY_MAX_LENGTH } from "./model.js";
+import {
+  LIST_VISIBLE_ROWS,
+  PANEL_FILTERS,
+  type PanelTab,
+  type PanelWakeSource,
+  QUERY_MAX_LENGTH,
+} from "./model.js";
 import { newestFire } from "./order.js";
 import { scrollListTo } from "./selection.js";
+import { sourceHistoryWindow } from "./source-detail.js";
 import type { PanelHost } from "./view.js";
 
 /** `/` — the next keystrokes are a query, not a command. */
@@ -54,6 +61,7 @@ export function openPage(panel: PanelHost): void {
   panel.detailId = panel.selectedId;
   panel.mode = "detail";
   panel.following = true;
+  panel.eventHistory = [];
   panel.scrollBack = 0;
   panel.callTop = 0;
   // A loop opens on its newest history row; a process opens on its output tail.
@@ -62,6 +70,7 @@ export function openPage(panel: PanelHost): void {
   panel.enqueue(async () => {
     await panel.readTail();
     await panel.readPrompt();
+    await panel.readEventHistory();
     panel.paint();
   });
 }
@@ -87,9 +96,11 @@ export function openProcessPage(panel: PanelHost, taskId: string, fire: number):
  */
 export function showDetailOf(panel: PanelHost, id: string | undefined): void {
   panel.detailId = id;
+  panel.eventHistory = [];
   panel.enqueue(async () => {
     await panel.readTail();
     await panel.readPrompt();
+    await panel.readEventHistory();
     panel.paint();
   });
 }
@@ -181,6 +192,10 @@ export function selectPage(panel: PanelHost, next: PanelTab): void {
   panel.mode = "list";
   panel.searching = false;
   panel.detailId = undefined;
+  panel.eventHistory = [];
+  panel.sourceId = undefined;
+  panel.sourceHistory = [];
+  panel.sourceTop = 0;
   panel.detailLines = [];
   panel.detailError = undefined;
   panel.promptPreview = undefined;
@@ -224,4 +239,67 @@ export function toggleOthers(panel: PanelHost): void {
       panel.paint();
     });
   }
+}
+
+function wakeSourceKey(source: PanelWakeSource): string {
+  return source.sourceId ?? source.id;
+}
+
+function uniqueSourceIds(panel: PanelHost): string[] {
+  const ids: string[] = [];
+  for (const source of panel.wakeSources) {
+    const id = wakeSourceKey(source);
+    if (!ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
+
+/** Open one source's history page, reading when it lands. */
+function openSourceById(panel: PanelHost, sourceId: string): void {
+  panel.sourceId = sourceId;
+  panel.sourceHistory = [];
+  panel.sourceTop = 0;
+  panel.mode = "source";
+  panel.enqueue(async () => {
+    await panel.readSourceHistory();
+    panel.paint();
+  });
+}
+
+/** `w` on the list: the selected event loop's source, or the first source otherwise. */
+export function openSource(panel: PanelHost): void {
+  const first = panel.wakeSources[0];
+  if (first === undefined) {
+    panel.notify("No wake sources in this session.");
+    return;
+  }
+  const selected = panel.rows.find((row) => row.task.id === panel.selectedId);
+  const task = selected?.task;
+  if (task?.kind === "event-loop") {
+    openSourceById(panel, task.trigger.source);
+    return;
+  }
+  openSourceById(panel, wakeSourceKey(first));
+}
+
+/** `tab` / `shift+tab` on a source page: walk the listed sources, wrapping at the ends. */
+export function switchSource(panel: PanelHost, delta: number): void {
+  const ids = uniqueSourceIds(panel);
+  if (ids.length === 0) return;
+  const current = panel.sourceId === undefined ? -1 : ids.indexOf(panel.sourceId);
+  const next =
+    current === -1 ? (delta > 0 ? 0 : ids.length - 1) : (current + delta + ids.length) % ids.length;
+  const id = ids[next];
+  if (id === undefined || id === panel.sourceId) return;
+  openSourceById(panel, id);
+}
+
+/** Scroll the source page's newest-first history window. */
+export function scrollSource(panel: PanelHost, delta: number): void {
+  const visible = sourceHistoryWindow(panel);
+  const maxTop = Math.max(0, panel.sourceHistory.length - visible);
+  const next = Math.min(maxTop, Math.max(0, panel.sourceTop + delta));
+  if (next === panel.sourceTop) return;
+  panel.sourceTop = next;
+  panel.paint();
 }

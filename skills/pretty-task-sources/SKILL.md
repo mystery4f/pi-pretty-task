@@ -240,6 +240,24 @@ Call `emit({ key, at?, payload? })` from `watch` or a poll tick.
   and includes bounded payload blocks for the shown keys held in memory since
   that fire; payloads are not persisted, so a restart drops pending previews.
 
+### Wake history
+
+- Each wake source keeps one sidecar history file:
+  `<agentDir>/pretty-task/history/<safeSourceId>.json`, written atomically. It
+  holds the newest 500 entries with rolling eviction, survives restarts and
+  reloads, and is cleared by deleting the file. A missing, corrupt or
+  wrong-shaped file reads as an empty history.
+- One source event writes one entry:
+  `{ "at": <epoch ms>, "source": "<sourceId>", "key": "<key>", "outcomes": [{ "loopId": "<loopId>", "outcome": "woke" | "merged" | "deduped" | "pending" | "dropped" | "invalid" }] }`.
+  An event rejected before any loop sees it (invalid at the source, dropped
+  while stopped or unwatched) uses an empty `loopId`. No payload is stored.
+- History is inspection-only: it never affects dedupe, pending keys, the
+  200-key ring or wake/merge semantics, and a failed history write never stops
+  a wake.
+- Inspect it in an event loop's panel detail page (History section), in
+  `pretty_task_loop_list` with an event-loop id (a `history:` block), or in the
+  panel's source page opened with `w` on the list (Tab/Shift+Tab walks sources).
+
 ## Project trust and reload
 
 - A project source stays `pending confirmation` until trusted. The trust list

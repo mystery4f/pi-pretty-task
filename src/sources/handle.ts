@@ -14,6 +14,7 @@ import type { WakeSourceContextController } from "./context.js";
 import {
   isPromiseLike,
   normalizeWakeEvent,
+  sanitizeWakeKey,
   type WakeEmit,
   type WakeEventSink,
   type WakeSource,
@@ -46,11 +47,28 @@ export interface WakeSourceInstanceOptions {
   readonly params: Record<string, unknown>;
   readonly canonicalParams: string;
 }
-
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** A valid or invalid emit that could not reach the runtime queue (ADR-0063). */
+export interface WakeEmitDiscard {
+  readonly outcome: "invalid" | "dropped";
+  readonly key: string;
+  readonly at: number;
+}
+
+export type WakeEmitDiscardSink = (discard: WakeEmitDiscard) => void;
+
+function discardFromInput(input: unknown, now: number): { key: string; at: number } {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    return { key: "", at: now };
+  }
+  const record = input as Record<string, unknown>;
+  const key = sanitizeWakeKey(record.key) ?? "";
+  const at = typeof record.at === "number" && Number.isFinite(record.at) ? record.at : now;
+  return { key, at };
+}
 export class LoadedWakeSource {
   readonly id: string;
   readonly describe?: string;
@@ -94,15 +112,31 @@ export class LoadedWakeSource {
   }
 
   /** Bind an emit sink and call the source's `watch`; a second call is a no-op. */
-  start(sink: WakeEventSink): void {
+  start(sink: WakeEventSink, onDiscard?: WakeEmitDiscardSink): void {
     if (this.stopped || this.started) return;
     this.started = true;
     const controller = new AbortController();
     this.controller = controller;
+    const notifyDiscard = (discard: WakeEmitDiscard): void => {
+      if (onDiscard === undefined) return;
+      try {
+        onDiscard(discard);
+      } catch (error) {
+        this.report("discard handler failed", error);
+      }
+    };
     const emit: WakeEmit = (input) => {
-      if (this.stopped) return;
-      const event = normalizeWakeEvent(input, this.now());
-      if (event === undefined) return;
+      const now = this.now();
+      const event = normalizeWakeEvent(input, now);
+      if (event === undefined) {
+        const info = discardFromInput(input, now);
+        notifyDiscard({ outcome: "invalid", ...info });
+        return;
+      }
+      if (this.stopped) {
+        notifyDiscard({ outcome: "dropped", key: event.key, at: event.at });
+        return;
+      }
       try {
         sink(event);
       } catch (error) {

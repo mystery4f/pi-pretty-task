@@ -9,6 +9,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { WakeHistoryEntry } from "../../src/sources/history.js";
 import { formatClockTime, formatDuration } from "../../src/tasks/base/format.js";
 import type { OutputTail } from "../../src/tasks/base/output.js";
 import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
@@ -3945,5 +3946,184 @@ describe("refresh cadence", () => {
       settled.dispose();
       vi.useRealTimers();
     }
+  });
+});
+
+describe("wake history views", () => {
+  function withHistory(
+    source: FakeSource,
+    histories: Record<string, readonly WakeHistoryEntry[]>,
+  ): FakeSource & { readonly historyReads: string[] } {
+    const historyReads: string[] = [];
+    return Object.assign(source, {
+      historyReads,
+      async wakeHistory(id: string): Promise<readonly WakeHistoryEntry[]> {
+        historyReads.push(id);
+        return histories[id] ?? [];
+      },
+    });
+  }
+
+  it("shows an event loop's filtered wake history newest first and caps the page at ten rows", async () => {
+    const source = new FakeSource();
+    source.rows = [eventLoopView("evt1")];
+    const history: WakeHistoryEntry[] = [
+      {
+        at: CLOCK - 13_000,
+        source: "presence",
+        key: "other-loop-event",
+        outcomes: [{ loopId: "other", outcome: "woke" }],
+      },
+      ...Array.from({ length: 12 }, (_, age) => ({
+        at: CLOCK - (11 - age) * 1000,
+        source: "presence",
+        key: age === 11 ? "newest" : `k${String(11 - age)}`,
+        outcomes: [
+          { loopId: "evt1", outcome: age === 11 ? ("woke" as const) : ("deduped" as const) },
+        ],
+      })),
+    ];
+    const wired = withHistory(source, { presence: history });
+    const opened = await openOn("loops", wired, () => CLOCK);
+    opened.panel.handleInput(ENTER);
+    await opened.panel.settle();
+
+    const frame = opened.render(160).join("\n");
+    expect(wired.historyReads).toContain("presence");
+    expect(frame).toContain("History");
+    expect(frame).toContain(`${formatClockTime(CLOCK)} newest woke`);
+    expect(frame).toContain("… 2 older");
+    expect(frame.indexOf("newest")).toBeLessThan(frame.indexOf(" k1 "));
+    expect(frame).not.toContain("other-loop-event");
+    opened.panel.dispose();
+  });
+
+  it("opens a source page with w, walks sources with tab and returns with left", async () => {
+    const source = new FakeSource();
+    source.wakeSourceRows = [
+      {
+        id: "presence",
+        layer: "user",
+        state: "found",
+        describe: "tab presence",
+        exclusive: false,
+        listeners: [source.sessionId],
+      },
+      {
+        id: "browser",
+        layer: "project",
+        state: "found",
+        describe: "browser tabs",
+        exclusive: false,
+        listeners: [],
+      },
+    ];
+    source.rows = [eventLoopView("evt1")];
+    const wired = withHistory(source, {
+      presence: [
+        {
+          at: CLOCK,
+          source: "presence",
+          key: "incoming",
+          outcomes: [
+            { loopId: "evt1", outcome: "woke" },
+            { loopId: "", outcome: "invalid" },
+          ],
+        },
+      ],
+      browser: [],
+    });
+    const opened = await openOn("loops", wired, () => CLOCK);
+    opened.panel.handleInput("w");
+    await opened.panel.settle();
+
+    expect(opened.panel.mode).toBe("source");
+    expect(opened.panel.sourceId).toBe("presence");
+    let frame = opened.render(160).join("\n");
+    expect(frame).toContain("source: presence");
+    expect(frame).toContain("Wake history · 1");
+    expect(frame).toContain(`${formatClockTime(CLOCK)} incoming evt1 woke · source invalid`);
+
+    opened.panel.handleInput("\t");
+    await opened.panel.settle();
+    expect(opened.panel.sourceId).toBe("browser");
+    frame = opened.render(160).join("\n");
+    expect(frame).toContain("source: browser");
+    expect(frame).toContain("no wake events recorded yet");
+
+    opened.panel.handleInput(LEFT);
+    expect(opened.panel.mode).toBe("list");
+    opened.panel.dispose();
+  });
+
+  it("keeps the History section inside a short pane's row budget", async () => {
+    const source = new FakeSource();
+    source.rows = [eventLoopView("evt1")];
+    const history: WakeHistoryEntry[] = Array.from({ length: 12 }, (_, age) => ({
+      at: CLOCK - (11 - age) * 1000,
+      source: "presence",
+      key: `h${String(age)}`,
+      outcomes: [{ loopId: "evt1", outcome: "woke" as const }],
+    }));
+    const wired = withHistory(source, { presence: history });
+    const opened = openPanel(wired, () => CLOCK, plainTheme(), 14);
+    await opened.panel.settle();
+    opened.panel.handleInput(tabKey("loops"));
+    await opened.panel.settle();
+    opened.panel.handleInput(ENTER);
+    await opened.panel.settle();
+
+    const lines = opened.render(60);
+    expect(lines.length).toBeLessThanOrEqual(14);
+    for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(60);
+    const text = lines.join("\n");
+    expect(text).toContain("History");
+    expect(text).toContain("h11");
+    opened.panel.dispose();
+  });
+
+  it("pages through a long source history inside the pane budget", async () => {
+    const source = new FakeSource();
+    source.wakeSourceRows = [
+      {
+        id: "presence",
+        layer: "user",
+        state: "found",
+        describe: "tab presence",
+        exclusive: false,
+        listeners: [],
+      },
+    ];
+    const longHistory: WakeHistoryEntry[] = Array.from({ length: 30 }, (_, index) => ({
+      at: CLOCK - (29 - index) * 1000,
+      source: "presence",
+      key: `s${String(index)}`,
+      outcomes: [{ loopId: "evt1", outcome: "woke" as const }],
+    }));
+    const wired = withHistory(source, { presence: longHistory });
+    const opened = openPanel(wired, () => CLOCK, plainTheme(), 20);
+    await opened.panel.settle();
+    opened.panel.handleInput("w");
+    await opened.panel.settle();
+
+    const lines = opened.render(60);
+    expect(lines.length).toBeLessThanOrEqual(20);
+    for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(60);
+    let frame = lines.join("\n");
+    expect(frame).toContain("s29");
+    expect(frame).toContain("Showing 1-2 of 30");
+
+    opened.panel.handleInput(DOWN);
+    frame = opened.render(60).join("\n");
+    expect(frame).toContain("Showing 2-3 of 30");
+
+    opened.panel.handleInput("\u001b[6~");
+    frame = opened.render(60).join("\n");
+    expect(frame).toContain("Showing 4-5 of 30");
+
+    opened.panel.handleInput("\u001b[5~");
+    frame = opened.render(60).join("\n");
+    expect(frame).toContain("Showing 2-3 of 30");
+    opened.panel.dispose();
   });
 });

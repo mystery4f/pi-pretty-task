@@ -18,7 +18,7 @@
 │   ● e2e          bg-6tqxl · proc killed                                     1m 40s 43.1 KiB · 18m ago  │
 │  Showing 1-7 of 9                                                                                      │
 │                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ===== tail (35 rows) =====
@@ -149,7 +149,7 @@
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ===== failed (20 rows) =====
@@ -171,7 +171,7 @@
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ===== search (20 rows) =====
@@ -193,7 +193,7 @@
 │   ● db:migrate   bg-2mzp8 · proc completed   exit 0 via command              1m 00s 2.1 KiB · 14m ago  │
 │   ● test         bg-9vw3b · proc failed      exit 1 via command              1m 04s 8.2 KiB · 32s ago  │
 │                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ===== settings (20 rows) =====
@@ -341,7 +341,7 @@ same way.
 │                                                                                                        │
 │ ↪ 1 command in front · Ctrl+Shift+B moves it to the background                                         │
 │                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ===== story:open the log (35 rows) =====
@@ -437,7 +437,7 @@ same way.
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ===== story:finished (20 rows) =====
@@ -459,7 +459,7 @@ same way.
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ===== story:filter running (20 rows) =====
@@ -481,7 +481,7 @@ same way.
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ===== story:filter failed (20 rows) =====
@@ -503,7 +503,7 @@ same way.
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ===== story:search (20 rows) =====
@@ -525,7 +525,7 @@ same way.
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ===== story:keep the query (20 rows) =====
@@ -547,7 +547,7 @@ same way.
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · f filter · o others · 1/2/3 · / search · R rerun · s settings · alt+q close│
+│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ===== cards:finished (12 rows) =====

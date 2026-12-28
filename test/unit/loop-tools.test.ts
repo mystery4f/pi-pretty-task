@@ -7,13 +7,16 @@
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { afterEach, describe, expect, it } from "vitest";
-
+import { WAKE_HISTORY_DETAIL_ROWS, type WakeHistoryEntry } from "../../src/sources/history.js";
 import { setTempPathForTest } from "../../src/tasks/base/atomic.js";
+import { formatClockTime } from "../../src/tasks/base/format.js";
 import {
   loopPromptPath,
   sessionTaskDirectory,
   taskRecordPath,
 } from "../../src/tasks/base/runtime-state.js";
+import type { LoopTaskView } from "../../src/tasks/loop/loop-tasks.js";
+import { describeLoop } from "../../src/tasks/loop/tools.js";
 import {
   createHarness,
   type Harness,
@@ -675,5 +678,58 @@ describe("loop tools", () => {
     const listed = await task.harness.call("pretty_task_loop_list", { id: created.id });
     expect(resultText(listed)).toContain("fire 1 · failed");
     expect(resultText(listed)).not.toContain("fire 1 · completed");
+  });
+  it("formats event-loop history in describeLoop without changing non-event loops", () => {
+    const eventView = {
+      task: {
+        id: "ev1",
+        kind: "event-loop",
+        name: "watch",
+        status: "running",
+        listening: true,
+        fires: 0,
+        trigger: { source: "mail" },
+        prompt: "react",
+        iterations: [],
+        createdAt: 1_000,
+        updatedAt: 1_000,
+      },
+    } as unknown as LoopTaskView;
+    const history: WakeHistoryEntry[] = Array.from(
+      { length: WAKE_HISTORY_DETAIL_ROWS + 2 },
+      (_, index) => ({
+        at: Date.UTC(2026, 0, 1, 9, 0, index),
+        source: "mail",
+        key: `k${String(index)}`,
+        outcomes: [{ loopId: "ev1", outcome: "woke" as const }],
+      }),
+    );
+    const withHistory = describeLoop(eventView, history);
+    expect(withHistory).toContain(`history: ${String(WAKE_HISTORY_DETAIL_ROWS + 2)} entries`);
+    expect(withHistory).toContain("… 2 older");
+    const rows = withHistory.split("\n").filter((line) => /^ {2}\d{2}:\d{2}:\d{2} /.test(line));
+    expect(rows).toHaveLength(WAKE_HISTORY_DETAIL_ROWS);
+    expect(rows[0]).toContain("k11 woke");
+    expect(rows[0]).toContain(formatClockTime(history.at(-1)?.at ?? 0));
+    expect(rows.at(-1)).toContain("k2 woke");
+    expect(describeLoop(eventView, [])).toContain("history: none");
+    expect(describeLoop(eventView)).not.toContain("history:");
+
+    const promptView = {
+      task: {
+        id: "lp1",
+        kind: "prompt-loop",
+        name: "review",
+        status: "running",
+        schedule: "10s",
+        fires: 0,
+        prompt: "go",
+        iterations: [],
+        createdAt: 1_000,
+        updatedAt: 1_000,
+      },
+    } as unknown as LoopTaskView;
+    expect(describeLoop(promptView, history)).not.toContain("history:");
+    expect(describeLoop(promptView)).toBe(describeLoop(promptView, history));
   });
 });
