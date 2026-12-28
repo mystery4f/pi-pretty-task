@@ -15,6 +15,7 @@ import type {
   ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
+import { canonicalWakeParams } from "../../sources/params.js";
 import { renderToolCall, renderToolResult } from "../../ui/tool-rows.js";
 import { fireLabel, formatBytes, formatDuration } from "../base/format.js";
 import type { TaskScope } from "../base/runtime-state.js";
@@ -63,12 +64,12 @@ const GuardParameters = Type.Object({
 const CreateParameters = Type.Object({
   schedule: Type.String({
     description:
-      "When to fire: interval shorthand such as 30s, 10m or 2h (seconds allowed), or a five-field cron expression in local time such as 0 9 * * 1-5 (minute hour day-of-month month day-of-week; * every, 1-5 ranges, 9,17 lists, */15 steps). Weekdays: 0-6 start on Sunday and 7 is Sunday too. A day-of-month and a day-of-week both given fire on either match; when only one is given it must match. Six fields are refused: use the shorthand for second-level timing.",
+      "When to fire: interval shorthand 30s, 10m, 2h (seconds allowed), or a five-field local-time cron like 0 9 * * 1-5 (minute hour day-of-month month day-of-week; * every, 1-5 ranges, 9,17 lists, */15 steps). Weekdays 0-6 start Sunday, 7 is Sunday too. Day-of-month and day-of-week both given fire on either match; one given must match. Six fields refused: use shorthand for second-level.",
   }),
   prompt: Type.Optional(
     Type.String({
       description:
-        "Message sent into the session on each fire; it starts a new turn. Saved as the loop's prompt file, which every fire reads. Give this or `command`, never both.",
+        "Message sent into the session on each fire; starts a new turn. Saved as the loop's prompt file, which every fire reads. Give this or `command`, never both.",
     }),
   ),
   guard: Type.Optional(GuardParameters),
@@ -93,7 +94,7 @@ const CreateParameters = Type.Object({
   notifyExitCodes: Type.Optional(
     Type.Array(Type.Integer({ minimum: 1, maximum: 255 }), {
       description:
-        "Exit codes that mean `the check has something to report`, not `the loop is broken`, for example [1]. Such a fire is recorded as signalled: it wakes this session once per raised condition, keeps its schedule and never backs off; a later success clears the signal.",
+        "Exit codes meaning `the check has something to report`, not `the loop is broken`, e.g. [1]. Such a fire is recorded as signalled: wakes once per raised condition, keeps its schedule, never backs off; a later success clears the signal.",
     }),
   ),
   wakeOnFailure: Type.Optional(
@@ -141,7 +142,7 @@ const UpdateParameters = Type.Object({
       ],
       {
         description:
-          "pause stops fires but keeps the record; resume re-arms from now; complete ends the loop; rearm recomputes the next fire from now on the unchanged schedule (the way back onto a slot after a backoff or a resume pushed it late); clear-signal drops an outstanding signal without waiting for a healthy round, and is only meaningful on a command loop that declared notifyExitCodes. Omit it to change only the schedule or the prompt.",
+          "pause stops fires but keeps the record; resume re-arms from now; complete ends the loop; rearm recomputes next fire from now on the unchanged schedule (back onto a slot after a backoff or late resume); clear-signal drops an outstanding signal without waiting for a healthy round, only meaningful on a command loop that declared notifyExitCodes. Omit to change only the schedule or prompt.",
       },
     ),
   ),
@@ -154,7 +155,7 @@ const UpdateParameters = Type.Object({
   prompt: Type.Optional(
     Type.String({
       description:
-        "New text for a prompt loop to send on every fire, replacing what its prompt file holds now; the create-time text stays the seed it falls back to. Prompt loops only; the text cannot be blank. If the file cannot be written the old text stays and the reply says so.",
+        "New text for a prompt loop to send on every fire, replacing what its prompt file holds now; create-time text is the fallback seed. Prompt loops only; text cannot be blank. If the file cannot be written the old text stays and the reply says so.",
     }),
   ),
   guard: Type.Optional(
@@ -198,6 +199,12 @@ const EventCreateParameters = Type.Object({
   expiresIn: Type.Optional(
     Type.String({
       description: "Stop this long after creation, in the same shorthand.",
+    }),
+  ),
+  params: Type.Optional(
+    Type.Record(Type.String(), Type.Unknown(), {
+      description:
+        "Non-secret JSON object selecting a source instance: same source and params (sorted keys) share one watch and state; omit for default; max 4096 bytes; no secrets.",
     }),
   ),
 });
@@ -311,6 +318,7 @@ export function describeLoop(view: LoopTaskView): string {
   }
   if (task.kind === "event-loop") {
     lines.push(`source: ${task.trigger.source}`, `listening: ${String(task.listening)}`);
+    if (task.params !== undefined) lines.push(`params: ${canonicalWakeParams(task.params)}`);
     if (task.lastEventAt !== undefined)
       lines.push(`last event: ${new Date(task.lastEventAt).toISOString()}`);
     if ((task.pendingWakeCount ?? 0) > 0) {
@@ -479,6 +487,7 @@ function loopDetails(
       ...(task.kind === "event-loop"
         ? {
             source: task.trigger.source,
+            ...(task.params === undefined ? {} : { params: task.params }),
             listening: task.listening,
             dedupeWindow: task.dedupeWindow,
             pendingWakeKeys: task.pendingWakeKeys,
@@ -596,6 +605,7 @@ export function loopTaskTools(loops: LoopTasks, events?: EventRuntime): ToolDefi
       try {
         const raw = params as Record<string, unknown>;
         if (
+          raw.params !== undefined ||
           raw.trigger !== undefined ||
           raw.source !== undefined ||
           raw.listening !== undefined ||
@@ -647,7 +657,7 @@ export function loopTaskTools(loops: LoopTasks, events?: EventRuntime): ToolDefi
     name: "pretty_task_loop_list",
     label: "List loops",
     description:
-      "Show this session's loops: schedule, next fire time, fire count and status. Pass an id to add that loop's history, newest first — a prompt loop's iterations with the tool calls each turn made, or a command loop's fires with their outcome.",
+      "Show this session's loops: schedule, next fire time, fire count and status. Pass an id for history, newest first — a prompt loop's iterations with each turn's tool calls, or a command loop's fires and outcome.",
     parameters: ListParameters,
     renderCall: renderToolCall("pretty_task_loop_list"),
     renderResult: renderToolResult("pretty_task_loop_list"),
@@ -694,7 +704,7 @@ export function loopTaskTools(loops: LoopTasks, events?: EventRuntime): ToolDefi
     name: "pretty_task_loop_update",
     label: "Pause, resume, complete, retune or reword a loop",
     description:
-      "Change a loop without ending it: the id, fire count and history survive, and a retune starts from this update. Pausing or completing cancels a wake still waiting for the agent to be idle.",
+      "Change a loop without ending it: id, fire count and history survive; a retune starts from this update. Pausing or completing cancels a wake waiting for the agent to be idle.",
     parameters: UpdateParameters,
     renderCall: renderToolCall("pretty_task_loop_update"),
     renderResult: renderToolResult("pretty_task_loop_update"),
@@ -756,7 +766,7 @@ export function loopTaskTools(loops: LoopTasks, events?: EventRuntime): ToolDefi
     name: "pretty_task_loop_fire",
     label: "Fire a command loop now",
     description:
-      "Run one fire of a loop right now instead of waiting for its slot: a command loop starts its command, an event loop wakes once with its current prompt. The fire takes no fire number, does not move the next fire time, leaves the failure streak and signal latch, and leaves an event loop's dedupe window unchanged. Only while running or paused.",
+      "Run one fire of a loop now instead of waiting for its slot: a command loop starts its command, an event loop wakes once with its current prompt. The fire takes no fire number, does not move the next fire time, leaves failure streak and signal latch, and leaves an event loop's dedupe window unchanged. Only while running or paused.",
     parameters: FireParameters,
     renderCall: renderToolCall("pretty_task_loop_fire"),
     renderResult: renderToolResult("pretty_task_loop_fire"),
@@ -828,7 +838,7 @@ export function loopTaskTools(loops: LoopTasks, events?: EventRuntime): ToolDefi
     name: "pretty_task_loop_create_event",
     label: "Create an event loop",
     description:
-      "Create a prompt loop that fires when a source reports an event instead of on a schedule. It waits until pretty_task_loop_listen is called for it, and a duplicate event of one in its recent window is dropped.",
+      "Create a prompt loop that fires when a source reports an event instead of on a schedule. It waits until pretty_task_loop_listen is called, and a duplicate event in its recent window is dropped.",
     parameters: EventCreateParameters,
     renderCall: renderToolCall("pretty_task_loop_create_event"),
     renderResult: renderToolResult("pretty_task_loop_create_event"),
@@ -848,6 +858,7 @@ export function loopTaskTools(loops: LoopTasks, events?: EventRuntime): ToolDefi
         const view = await loops.createEvent({
           ...scopeOf(ctx),
           source: params.source,
+          ...(params.params === undefined ? {} : { params: params.params }),
           prompt: params.prompt,
           ...(params.name === undefined ? {} : { name: params.name }),
           ...(params.guard === undefined ? {} : { guard: params.guard }),

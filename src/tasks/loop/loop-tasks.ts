@@ -18,6 +18,7 @@
 
 import { resolve } from "node:path";
 import type { WakeEvent } from "../../sources/contract.js";
+import { normalizeWakeParams } from "../../sources/params.js";
 import { endRecord } from "../base/lifecycle.js";
 import { loopPromptPath, sessionTaskDirectory, type TaskScope } from "../base/runtime-state.js";
 import type {
@@ -203,6 +204,8 @@ export interface CreateLoopInput extends TaskScope {
  */
 export interface CreateEventLoopInput extends TaskScope {
   readonly source: string;
+  /** Optional non-secret JSON object selecting one source instance (ADR-0059). */
+  readonly params?: unknown;
   readonly prompt?: string;
   readonly name?: string;
   readonly guard?: LooseGuard;
@@ -542,6 +545,12 @@ export class LoopTasks {
         "Invalid source: name the wake source this loop listens to, for example the id a source file declares.",
       );
     }
+    let params: Record<string, unknown> | undefined;
+    if (input.params !== undefined) {
+      const normalized = normalizeWakeParams(input.params);
+      if (!normalized.ok) throw new LoopInputError(`Invalid params: ${normalized.reason}.`);
+      params = normalized.params;
+    }
     const prompt = input.prompt?.trim() ?? "";
     if (prompt.length === 0) {
       throw new LoopInputError(
@@ -592,6 +601,7 @@ export class LoopTasks {
       updatedAt: createdAt,
       fires: 0,
       trigger: { source },
+      ...(params === undefined ? {} : { params }),
       listening: false,
       prompt,
       ...(guard === undefined ? {} : { guard }),

@@ -11,6 +11,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
+import { normalizeWakeParams } from "../../sources/params.js";
 import type { TaskKindRecord } from "../base/kind.js";
 import type { CmdLoopTask, EventLoopTask, FireRecord, PromptLoopTask } from "../base/task.js";
 import { isCount, isFiniteNumber, isObject } from "../base/validate.js";
@@ -348,6 +349,12 @@ export const eventLoopKind: TaskKindRecord = {
     if (value.trigger.key !== undefined) return undefined;
     const source = value.trigger.source;
     if (typeof source !== "string" || source.trim().length === 0) return undefined;
+    let params: Record<string, unknown> | undefined;
+    if (value.params !== undefined) {
+      const normalized = normalizeWakeParams(value.params);
+      if (!normalized.ok) return undefined;
+      params = normalized.params;
+    }
     if (value.listening !== undefined && typeof value.listening !== "boolean") return undefined;
     if (value.dedupeWindow !== undefined) {
       if (!Array.isArray(value.dedupeWindow)) return undefined;
@@ -366,6 +373,7 @@ export const eventLoopKind: TaskKindRecord = {
       ...value,
       kind: "event-loop",
       trigger: { source },
+      ...(params === undefined ? {} : { params }),
       listening: value.listening ?? false,
       updatedAt,
       iterations: led.iterations,

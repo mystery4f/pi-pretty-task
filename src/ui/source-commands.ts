@@ -26,6 +26,7 @@ import {
   wakeSourceContentHash,
   wakeSourceTrustFile,
 } from "../sources/loader.js";
+import { canonicalWakeParams } from "../sources/params.js";
 import {
   runWakeSourceTrial,
   WAKE_SOURCE_TRIAL_STOP_TIMEOUT_MS,
@@ -378,6 +379,7 @@ function formatWakeSourceDetail(source: PanelWakeSource, sessionId: string, now:
     `layer: ${source.layer}`,
     `file: ${source.file ?? "(builtin)"}`,
     `describe: ${source.describe ?? "(none)"}`,
+    ...(source.params === undefined ? [] : [`params: ${canonicalWakeParams(source.params)}`]),
     `state: ${wakeSourceStateText(source)}`,
   ];
   if (source.code !== undefined) lines.push(`code: ${source.code}`);

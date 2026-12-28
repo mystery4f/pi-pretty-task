@@ -1,6 +1,7 @@
 /**
- * Each wake source's persisted cursor, isolated by `(sessionId, sourceId)` and
- * written atomically under the session's `.pi/tasks/<session>/sources/` state
+ * Each wake source's persisted cursor, isolated by `(sessionId, sourceId)` and,
+ * for a params instance, by the canonical params hash (ADR-0059), written
+ * atomically under the session's `.pi/tasks/<session>/sources/` state
  * directory. A cold start has no file and answers `undefined`, which is what a
  * source uses to record its baseline instead of replaying old events.
  *
@@ -12,6 +13,7 @@ import { dirname, join } from "node:path";
 
 import { writeAtomic } from "../tasks/base/atomic.js";
 import { sessionTaskDirectory } from "../tasks/base/runtime-state.js";
+import { wakeParamsHash } from "./params.js";
 
 /** On-disk state schema version; older shapes decode by reading `value`. */
 export const WAKE_SOURCE_STATE_VERSION = 1;
@@ -31,13 +33,17 @@ function safeSegment(value: string): string {
   return encoded.length > 0 ? encoded : "source";
 }
 
-/** The state file of one source in one session. */
-export function sourceStatePath(scope: WakeStateScope, sourceId: string): string {
-  return join(
-    sessionTaskDirectory(scope.cwd, scope.sessionId),
-    WAKE_STATE_DIRECTORY,
-    `${safeSegment(sourceId)}.json`,
-  );
+/** The state file of one source instance in one session (ADR-0059). */
+export function sourceStatePath(
+  scope: WakeStateScope,
+  sourceId: string,
+  canonicalParams?: string,
+): string {
+  const file =
+    canonicalParams === undefined
+      ? `${safeSegment(sourceId)}.json`
+      : `${safeSegment(sourceId)}.${wakeParamsHash(canonicalParams)}.json`;
+  return join(sessionTaskDirectory(scope.cwd, scope.sessionId), WAKE_STATE_DIRECTORY, file);
 }
 
 interface DecodedState {

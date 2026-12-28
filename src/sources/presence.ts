@@ -1,23 +1,29 @@
 /**
- * Per-session wake-source presence (ADR-0056).
+ * Per-session wake-source presence (ADR-0056, ADR-0059).
  *
  * There is no machine lease and no heartbeat: every session writes one record
- * per source it listens to on listen, removes it on unlisten and session exit,
- * and a reader prunes records whose process id is gone. Pure filesystem state,
- * so the runtime and the panel can share one shape.
+ * per source instance it listens to on listen, removes it on unlisten and
+ * session exit, and a reader prunes records whose process id is gone. Pure
+ * filesystem state, so the runtime and the panel can share one shape. A params
+ * instance's record carries its canonical params and a hash suffix in its file
+ * name; a record without params is the no-params instance, so older files keep
+ * their old shape.
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
-import { readdir, readFile, unlink } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readdir, readFile, unlink } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { writeAtomic } from "../tasks/base/atomic.js";
+import { canonicalWakeParams, normalizeWakeParams, wakeParamsHash } from "./params.js";
 
-/** One session's claim to listen to one source. */
+/** One session's claim to listen to one wake-source instance. */
 export interface WakePresenceRecord {
   readonly sessionId: string;
   readonly pid: number;
   readonly sourceId: string;
+  /** Canonical params for a params instance (ADR-0059); absent for the no-params instance. */
+  readonly params?: Record<string, unknown>;
 }
 
 const PRESENCE_SEGMENT = join("pretty-task", "presence");
@@ -27,32 +33,51 @@ export function wakePresenceDirectory(agentDir: string): string {
   return join(agentDir, PRESENCE_SEGMENT);
 }
 
-/** Deterministic file for one `(sourceId, sessionId)` pair. */
-export function wakePresencePath(agentDir: string, sourceId: string, sessionId: string): string {
+/**
+ * Deterministic file for one instance. No params keeps the old
+ * `(sourceId, sessionId)` name; params append the canonical params hash.
+ */
+export function wakePresencePath(
+  agentDir: string,
+  sourceId: string,
+  sessionId: string,
+  canonicalParams?: string,
+): string {
   const source = encodeURIComponent(sourceId);
   const session = encodeURIComponent(sessionId);
-  return join(wakePresenceDirectory(agentDir), `${source}__${session}.json`);
+  const suffix = canonicalParams === undefined ? "" : `__${wakeParamsHash(canonicalParams)}`;
+  return join(wakePresenceDirectory(agentDir), `${source}__${session}${suffix}.json`);
 }
 
-/** Write or replace one session's presence record. */
+/** Write or replace one session's presence record for one source instance. */
 export async function writeWakePresence(
   agentDir: string,
   record: WakePresenceRecord,
+  canonicalParams?: string,
 ): Promise<void> {
-  await writeAtomic(
-    wakePresencePath(agentDir, record.sourceId, record.sessionId),
-    `${JSON.stringify(record)}\n`,
-  );
+  let params: Record<string, unknown> | undefined;
+  if (record.params !== undefined) {
+    const normalized = normalizeWakeParams(record.params);
+    if (!normalized.ok) throw new TypeError(`Invalid presence params: ${normalized.reason}`);
+    params = normalized.params;
+  }
+  const canonical =
+    canonicalParams ?? (params === undefined ? undefined : canonicalWakeParams(params));
+  const written: WakePresenceRecord = params === undefined ? record : { ...record, params };
+  const path = wakePresencePath(agentDir, record.sourceId, record.sessionId, canonical);
+  await mkdir(dirname(path), { recursive: true });
+  await writeAtomic(path, `${JSON.stringify(written)}\n`);
 }
 
-/** Remove one session's presence record; a missing file is already the wanted state. */
+/** Remove one session's presence record for one source instance. */
 export async function removeWakePresence(
   agentDir: string,
   sourceId: string,
   sessionId: string,
+  canonicalParams?: string,
 ): Promise<void> {
   try {
-    await unlink(wakePresencePath(agentDir, sourceId, sessionId));
+    await unlink(wakePresencePath(agentDir, sourceId, sessionId, canonicalParams));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
@@ -78,7 +103,18 @@ function parseRecord(text: string): WakePresenceRecord | undefined {
     if (typeof record.sourceId !== "string" || record.sourceId.length === 0) return undefined;
     if (typeof record.pid !== "number" || !Number.isInteger(record.pid) || record.pid <= 0)
       return undefined;
-    return { sessionId: record.sessionId, pid: record.pid, sourceId: record.sourceId };
+    let params: Record<string, unknown> | undefined;
+    if (record.params !== undefined) {
+      const normalized = normalizeWakeParams(record.params);
+      if (!normalized.ok) return undefined;
+      params = normalized.params;
+    }
+    return {
+      sessionId: record.sessionId,
+      pid: record.pid,
+      sourceId: record.sourceId,
+      ...(params === undefined ? {} : { params }),
+    };
   } catch {
     return undefined;
   }
@@ -120,7 +156,7 @@ export async function readWakePresence(
   return live;
 }
 
-/** Live listeners for one source, pruning dead records while looking. */
+/** Live listeners for one source id, every instance included, pruning dead records. */
 export async function wakePresenceForSource(
   agentDir: string,
   sourceId: string,

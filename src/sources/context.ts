@@ -1,7 +1,8 @@
 /**
  * The `ctx` handed to one wake source (ADR-0056): the only door a source has to
  * the plugin. It carries `apiVersion`, the clock, logging, notifications,
- * `poll(intervalMs, tick)`, the source's own directory and its persisted state.
+ * `poll(intervalMs, tick)`, the source's own directory, its persisted state and
+ * (for a params instance, ADR-0059) the frozen canonical `params`.
  *
  * The factory phase is guarded: `log`, `notify`, `poll` and `state` throw until
  * the factory has returned and its id is bound, so I/O cannot happen at load
@@ -12,6 +13,7 @@
  */
 
 import { isPromiseLike, type WakeSourceContext, type WakeSourceState } from "./contract.js";
+import { freezeWakeParams, type WakeParams } from "./params.js";
 import type { WakeSourceStateStore } from "./state.js";
 
 /** Same failure backoff shape the loop scheduler uses: four doublings, one hour cap. */
@@ -42,6 +44,9 @@ export interface WakeSourceContextOptions {
   readonly log?: (message: string) => void;
   readonly notify?: (message: string) => void;
   readonly timers?: WakeSourceTimers;
+
+  /** Canonical params object for a params instance; absent for the no-params one (ADR-0059). */
+  readonly params?: Record<string, unknown>;
 }
 
 function errorMessage(error: unknown): string {
@@ -148,6 +153,7 @@ class WakePollRunner {
  */
 export class WakeSourceContextController {
   readonly ctx: WakeSourceContext;
+  readonly params?: WakeParams;
   private readonly nowFn: () => number;
   private readonly logSink: (message: string) => void;
   private readonly notifySink: (message: string) => void;
@@ -162,6 +168,7 @@ export class WakeSourceContextController {
     this.logSink = options.log ?? (() => undefined);
     this.notifySink = options.notify ?? (() => undefined);
     this.timers = options.timers ?? DEFAULT_WAKE_SOURCE_TIMERS;
+    this.params = options.params === undefined ? undefined : freezeWakeParams(options.params);
 
     const state: WakeSourceState = Object.freeze({
       get: () => this.getState(),
@@ -176,6 +183,7 @@ export class WakeSourceContextController {
       notify: (message: string) => this.notify(message),
       poll: (intervalMs: number, tick: () => void | Promise<void>) => this.poll(intervalMs, tick),
       state,
+      ...(this.params === undefined ? {} : { params: this.params }),
     });
   }
 

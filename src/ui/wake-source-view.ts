@@ -8,8 +8,8 @@
  */
 
 import { basename } from "node:path";
-
 import type { WorkspaceDependenciesResult } from "../sources/dependencies.js";
+import { canonicalWakeParams, wakeInstanceKey } from "../sources/params.js";
 import type { TaskScope } from "../tasks/base/runtime-state.js";
 import type { EventRuntime } from "../tasks/loop/event-runtime.js";
 import type { LoopTasks } from "../tasks/loop/loop-tasks.js";
@@ -64,7 +64,11 @@ export async function readWakeSourceView(
     const task = view.task;
     if (task.kind !== "event-loop") continue;
     const sourceId = task.trigger.source;
-    const entry = stats.get(sourceId) ?? { errorAt: 0 };
+    const key =
+      task.params === undefined
+        ? sourceId
+        : wakeInstanceKey(sourceId, canonicalWakeParams(task.params));
+    const entry = stats.get(key) ?? { errorAt: 0 };
     if (
       task.lastEventAt !== undefined &&
       (entry.lastEventAt === undefined || task.lastEventAt > entry.lastEventAt)
@@ -76,22 +80,11 @@ export async function readWakeSourceView(
       entry.lastError = task.lastError;
       entry.errorAt = errorAt;
     }
-    stats.set(sourceId, entry);
+    stats.set(key, entry);
   }
-  const sources = state.sources.map((entry) => {
+  const sources = state.sources.flatMap((entry) => {
     const id = entry.id ?? (entry.file === undefined ? entry.layer : basename(entry.file));
-    const listeners =
-      entry.id === undefined
-        ? []
-        : [
-            ...new Set(
-              state.listeners
-                .filter((record) => record.sourceId === entry.id)
-                .map((record) => record.sessionId),
-            ),
-          ];
-    const activity = entry.id === undefined ? undefined : stats.get(entry.id);
-    return {
+    const base = {
       id,
       ...(entry.id === undefined ? {} : { sourceId: entry.id }),
       ...(entry.file === undefined ? {} : { file: entry.file }),
@@ -100,10 +93,37 @@ export async function readWakeSourceView(
       state: sourceState(entry),
       ...(entry.describe === undefined ? {} : { describe: entry.describe }),
       ...(entry.reason === undefined ? {} : { reason: entry.reason }),
-      listeners,
-      ...(activity?.lastEventAt === undefined ? {} : { lastEventAt: activity.lastEventAt }),
-      ...(activity?.lastError === undefined ? {} : { lastError: activity.lastError }),
-    } satisfies PanelWakeSource;
+    };
+    if (entry.id === undefined) {
+      return [{ ...base, listeners: [] as string[] } satisfies PanelWakeSource];
+    }
+    const groups = new Map<string, { params?: Record<string, unknown>; listeners: string[] }>();
+    for (const record of state.listeners) {
+      if (record.sourceId !== entry.id) continue;
+      const params = record.params;
+      const groupKey = params === undefined ? "" : canonicalWakeParams(params);
+      let group = groups.get(groupKey);
+      if (group === undefined) {
+        group = { ...(params === undefined ? {} : { params }), listeners: [] };
+        groups.set(groupKey, group);
+      }
+      if (!group.listeners.includes(record.sessionId)) {
+        group.listeners.push(record.sessionId);
+      }
+    }
+    if (groups.size === 0) groups.set("", { listeners: [] });
+    return [...groups.values()].map((group) => {
+      const activityKey =
+        group.params === undefined ? id : wakeInstanceKey(id, canonicalWakeParams(group.params));
+      const activity = stats.get(activityKey);
+      return {
+        ...base,
+        ...(group.params === undefined ? {} : { params: group.params }),
+        listeners: group.listeners,
+        ...(activity?.lastEventAt === undefined ? {} : { lastEventAt: activity.lastEventAt }),
+        ...(activity?.lastError === undefined ? {} : { lastError: activity.lastError }),
+      } satisfies PanelWakeSource;
+    });
   });
   return { sources, dependencies: state.dependencies ?? [] };
 }

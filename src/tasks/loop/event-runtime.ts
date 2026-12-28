@@ -29,6 +29,7 @@ import {
   type WorkspaceDependenciesResult,
   writeWakePresence,
 } from "../../sources/index.js";
+import { canonicalWakeParams, wakeInstanceKey, wakeInstanceLabel } from "../../sources/params.js";
 import type { TaskScope } from "../base/runtime-state.js";
 import {
   LoopInputError,
@@ -39,9 +40,40 @@ import {
 import type { WakeDesk } from "./wake-desk.js";
 import { appendPendingWake } from "./wake-event.js";
 
+interface InstanceIdentity {
+  readonly key: string;
+  readonly sourceId: string;
+  readonly canonicalParams?: string;
+  readonly params?: Record<string, unknown>;
+  readonly label: string;
+}
+
 interface WatchEntry {
+  readonly identity: InstanceIdentity;
   readonly source: LoadedWakeSource;
   readonly loopIds: Set<string>;
+}
+
+function identityOf(
+  sourceId: string,
+  params: Record<string, unknown> | undefined,
+): InstanceIdentity {
+  if (params === undefined) return { key: sourceId, sourceId, label: sourceId };
+  const canonical = canonicalWakeParams(params);
+  return {
+    key: wakeInstanceKey(sourceId, canonical),
+    sourceId,
+    canonicalParams: canonical,
+    params,
+    label: wakeInstanceLabel(sourceId, canonical),
+  };
+}
+
+function identityForTask(task: {
+  readonly trigger: { readonly source: string };
+  readonly params?: Record<string, unknown>;
+}): InstanceIdentity {
+  return identityOf(task.trigger.source, task.params);
 }
 
 interface SessionRuntime {
@@ -138,7 +170,7 @@ export class EventRuntime {
   private serial: Promise<void> = Promise.resolve();
   private readonly queue: Array<{
     readonly session: SessionRuntime;
-    readonly sourceId: string;
+    readonly instanceKey: string;
     readonly event: WakeEvent;
   }> = [];
   private queued = false;
@@ -167,8 +199,9 @@ export class EventRuntime {
       const task = view.task;
       if (task.kind !== "event-loop" || !task.listening) continue;
       try {
-        await this.subscribe(session, task.id, task.trigger.source);
-        await this.writePresence(session, task.trigger.source);
+        const identity = identityForTask(task);
+        await this.subscribe(session, task.id, identity);
+        await this.writePresence(session, identity);
         if (task.lastFireAt !== undefined) {
           this.lastFireAt.set(loopKey(scope, task.id), task.lastFireAt);
         }
@@ -264,24 +297,41 @@ export class EventRuntime {
         "Only an event loop listens; a scheduled loop fires on its own schedule.",
       );
     }
-    const sourceId = task.trigger.source;
+    const identity = identityForTask(task);
     const snapshot = await this.ensureSnapshot(session);
-    if (!snapshot.loaded.some((candidate) => candidate.id === sourceId)) {
+    if (!snapshot.loaded.some((candidate) => candidate.id === identity.sourceId)) {
       const available = snapshot.loaded.map((candidate) => candidate.id);
       const names = available.length > 0 ? available.join(", ") : "none";
       throw new LoopInputError(
-        `Wake source "${sourceId}" is not loaded in this session; loaded sources: ${names}.`,
+        `Wake source "${identity.sourceId}" is not loaded in this session; loaded sources: ${names}.`,
       );
     }
-    const updated = await this.loops.setListening({ ...scope }, true);
-    await this.subscribe(session, scope.id, sourceId);
-    await this.writePresence(session, sourceId);
+    try {
+      await this.subscribe(session, scope.id, identity);
+    } catch (error) {
+      if (error instanceof LoopInputError) throw error;
+      throw new LoopInputError(
+        `Could not listen to wake source instance ${identity.label}: ${errorMessage(error)}.`,
+      );
+    }
+    let updated: LoopTaskView | undefined;
+    try {
+      updated = await this.loops.setListening({ ...scope }, true);
+    } catch (error) {
+      await this.removeSubscription(session, scope.id, identity.key).catch(() => undefined);
+      throw error;
+    }
+    if (updated === undefined) {
+      await this.removeSubscription(session, scope.id, identity.key).catch(() => undefined);
+      return undefined;
+    }
+    await this.writePresence(session, identity);
     if (updated?.task.kind === "event-loop") {
       if (updated.task.lastFireAt !== undefined) {
         this.lastFireAt.set(loopKey(scope, scope.id), updated.task.lastFireAt);
       }
       if ((updated.task.pendingWakeCount ?? 0) > 0) {
-        this.scheduleCatchUp(session, scope.id, sourceId);
+        this.scheduleCatchUp(session, scope.id, identity.sourceId);
       }
     }
     await readWakePresence(this.agentDir, { prune: true }).catch(() => []);
@@ -299,13 +349,16 @@ export class EventRuntime {
         "Only an event loop listens; a scheduled loop fires on its own schedule.",
       );
     }
-    const sourceId = task.trigger.source;
+    const identity = identityForTask(task);
     const updated = await this.loops.setListening({ ...scope }, false);
-    const stopped = await this.removeSubscription(session, scope.id, sourceId);
+    const stopped = await this.removeSubscription(session, scope.id, identity.key);
     if (stopped) {
-      await removeWakePresence(this.agentDir, sourceId, session.scope.sessionId).catch(
-        () => undefined,
-      );
+      await removeWakePresence(
+        this.agentDir,
+        identity.sourceId,
+        session.scope.sessionId,
+        identity.canonicalParams,
+      ).catch(() => undefined);
     }
     return updated;
   }
@@ -318,27 +371,31 @@ export class EventRuntime {
     if (view.task.listening) await this.loops.setListening({ ...scope, id }, false);
     const session = this.sessions.get(sessionKey(scope));
     if (session === undefined) return;
-    const sourceId = view.task.trigger.source;
-    const stopped = await this.removeSubscription(session, id, sourceId);
+    const identity = identityForTask(view.task);
+    const stopped = await this.removeSubscription(session, id, identity.key);
     if (stopped) {
-      await removeWakePresence(this.agentDir, sourceId, session.scope.sessionId).catch(
-        () => undefined,
-      );
+      await removeWakePresence(
+        this.agentDir,
+        identity.sourceId,
+        session.scope.sessionId,
+        identity.canonicalParams,
+      ).catch(() => undefined);
     }
   }
 
   /** A loop was deleted: release its subscription and presence without touching other loops. */
   async releaseLoop(id: string): Promise<void> {
     for (const session of this.sessions.values()) {
-      const sourceIds = [...session.watches.keys()];
-      for (const sourceId of sourceIds) {
-        const watch = session.watches.get(sourceId);
-        if (watch === undefined || !watch.loopIds.has(id)) continue;
-        const stopped = await this.removeSubscription(session, id, sourceId);
+      for (const [instanceKey, watch] of [...session.watches]) {
+        if (!watch.loopIds.has(id)) continue;
+        const stopped = await this.removeSubscription(session, id, instanceKey);
         if (stopped) {
-          await removeWakePresence(this.agentDir, sourceId, session.scope.sessionId).catch(
-            () => undefined,
-          );
+          await removeWakePresence(
+            this.agentDir,
+            watch.identity.sourceId,
+            session.scope.sessionId,
+            watch.identity.canonicalParams,
+          ).catch(() => undefined);
         }
       }
     }
@@ -350,8 +407,8 @@ export class EventRuntime {
     for (const session of [...this.sessions.values()]) {
       if (session.closed) continue;
       const targets: Array<{ id: string; sourceId: string }> = [];
-      for (const [sourceId, watch] of session.watches) {
-        for (const id of watch.loopIds) targets.push({ id, sourceId });
+      for (const watch of session.watches.values()) {
+        for (const id of watch.loopIds) targets.push({ id, sourceId: watch.identity.sourceId });
       }
       for (const target of targets) {
         await this.tryCatchUp(session, target.id, target.sourceId);
@@ -372,6 +429,14 @@ export class EventRuntime {
     const oldLoadedList = previous?.loaded ?? [];
     const oldLoadedById = new Map(oldLoadedList.map((source) => [source.id, source] as const));
     const unchangedIds = [...oldLoadedById.keys()];
+    const keptLabelsOnAbort = (): string[] => {
+      const watches = [...session.watches.values()];
+      const watchedSources = new Set(watches.map((watch) => watch.identity.sourceId));
+      return [
+        ...unchangedIds.filter((id) => !watchedSources.has(id)),
+        ...watches.map((watch) => watch.identity.label),
+      ];
+    };
     let snapshot: WakeSourcesSnapshot;
     try {
       snapshot = await this.loadSources({
@@ -392,13 +457,13 @@ export class EventRuntime {
         changed: [],
         removed: [],
         unchanged: unchangedIds,
-        kept: unchangedIds,
+        kept: keptLabelsOnAbort(),
         conflicts: [],
         failures: [message],
         pending: (previous?.pending ?? []).map(describeSourceEntry),
         notices: [],
         dependencies: [],
-        listening: [...session.watches.keys()],
+        listening: [...session.watches.values()].map((watch) => watch.identity.label),
       };
     }
 
@@ -414,6 +479,7 @@ export class EventRuntime {
     const removed: string[] = [];
     const unchanged: string[] = [];
     const kept: string[] = [];
+    const keptSourceIds: string[] = [];
     const handleForId = new Map<string, LoadedWakeSource>();
 
     for (const fresh of snapshot.loaded) {
@@ -432,14 +498,35 @@ export class EventRuntime {
       }
       changed.push(fresh.id);
       handleForId.set(fresh.id, fresh);
-      const watch = session.watches.get(fresh.id);
-      await old.stop().catch(() => undefined);
-      if (watch !== undefined) {
-        await fresh.reloadState().catch(() => undefined);
-        const loopIds = watch.loopIds;
-        fresh.start((event) => this.enqueue(session, fresh.id, event));
-        session.watches.set(fresh.id, { source: fresh, loopIds });
+      const watches = [...session.watches.values()].filter(
+        (watch) => watch.identity.sourceId === fresh.id,
+      );
+      for (const watch of watches) {
+        let replacement: LoadedWakeSource;
+        if (watch.identity.params === undefined) {
+          replacement = fresh;
+        } else {
+          try {
+            replacement = await fresh.spawnInstance(watch.identity.params);
+          } catch (error) {
+            const message = `wake source instance ${watch.identity.label} reload failed: ${errorMessage(error)}`;
+            this.log(message);
+            failures.push(message);
+            kept.push(watch.identity.label);
+            continue;
+          }
+        }
+        await watch.source.stop().catch(() => undefined);
+        await replacement.reloadState().catch(() => undefined);
+        const next: WatchEntry = {
+          identity: watch.identity,
+          source: replacement,
+          loopIds: watch.loopIds,
+        };
+        session.watches.set(watch.identity.key, next);
+        replacement.start((event) => this.enqueue(session, watch.identity.key, event));
       }
+      await old.stop().catch(() => undefined);
     }
 
     for (const old of oldLoadedList) {
@@ -448,21 +535,29 @@ export class EventRuntime {
         (entry) => (old.file !== undefined && entry.file === old.file) || entry.id === old.id,
       );
       if (failedNew) {
-        kept.push(old.id);
+        const watched = [...session.watches.values()]
+          .filter((watch) => watch.identity.sourceId === old.id)
+          .map((watch) => watch.identity.label);
+        for (const label of watched.length > 0 ? watched : [old.id]) kept.push(label);
         handleForId.set(old.id, old);
+        keptSourceIds.push(old.id);
         continue;
       }
       removed.push(old.id);
-      const watch = session.watches.get(old.id);
-      if (watch !== undefined) {
-        session.watches.delete(old.id);
-        await old.stop().catch(() => undefined);
-        await removeWakePresence(this.agentDir, old.id, session.scope.sessionId).catch(
-          () => undefined,
-        );
-      } else {
-        await old.stop().catch(() => undefined);
+      const watches = [...session.watches.values()].filter(
+        (watch) => watch.identity.sourceId === old.id,
+      );
+      for (const watch of watches) {
+        session.watches.delete(watch.identity.key);
+        await watch.source.stop().catch(() => undefined);
+        await removeWakePresence(
+          this.agentDir,
+          old.id,
+          session.scope.sessionId,
+          watch.identity.canonicalParams,
+        ).catch(() => undefined);
       }
+      await old.stop().catch(() => undefined);
     }
 
     const entries = snapshot.entries.map((entry) => {
@@ -476,7 +571,7 @@ export class EventRuntime {
       const handle = handleForId.get(source.id);
       if (handle !== undefined && !loaded.includes(handle)) loaded.push(handle);
     }
-    for (const id of kept) {
+    for (const id of keptSourceIds) {
       const handle = handleForId.get(id);
       const entry = previous?.entries.find(
         (candidate) => candidate.status === "loaded" && candidate.id === id,
@@ -498,20 +593,24 @@ export class EventRuntime {
       for (const view of views) {
         const task = view.task;
         if (task.kind !== "event-loop" || !task.listening) continue;
-        const sourceId = task.trigger.source;
-        if (!session.snapshot.loaded.some((source) => source.id === sourceId)) continue;
-        const watch = session.watches.get(sourceId);
-        if (watch !== undefined) {
-          watch.loopIds.add(task.id);
-          continue;
-        }
-        await this.subscribe(session, task.id, sourceId);
-        await this.writePresence(session, sourceId);
-        if (task.lastFireAt !== undefined) {
-          this.lastFireAt.set(loopKey(scope, task.id), task.lastFireAt);
-        }
-        if ((task.pendingWakeCount ?? 0) > 0) {
-          this.scheduleCatchUp(session, task.id, sourceId);
+        const identity = identityForTask(task);
+        if (!session.snapshot.loaded.some((source) => source.id === identity.sourceId)) continue;
+        try {
+          const watch = session.watches.get(identity.key);
+          if (watch !== undefined) {
+            watch.loopIds.add(task.id);
+            continue;
+          }
+          await this.subscribe(session, task.id, identity);
+          await this.writePresence(session, identity);
+          if (task.lastFireAt !== undefined) {
+            this.lastFireAt.set(loopKey(scope, task.id), task.lastFireAt);
+          }
+          if ((task.pendingWakeCount ?? 0) > 0) {
+            this.scheduleCatchUp(session, task.id, identity.sourceId);
+          }
+        } catch (error) {
+          this.log(`could not restore event loop ${task.id}: ${errorMessage(error)}`);
         }
       }
     } catch (error) {
@@ -524,13 +623,13 @@ export class EventRuntime {
       changed,
       removed,
       unchanged,
-      kept,
+      kept: [...new Set(kept)],
       conflicts,
       failures,
       pending,
       notices: [...snapshot.notices],
       dependencies: [...snapshot.dependencies],
-      listening: [...session.watches.keys()],
+      listening: [...session.watches.values()].map((watch) => watch.identity.label),
     };
   }
 
@@ -542,11 +641,14 @@ export class EventRuntime {
     this.lastFireAt.clear();
     for (const session of this.sessions.values()) {
       session.closed = true;
-      for (const [sourceId, watch] of session.watches) {
+      for (const watch of session.watches.values()) {
         await watch.source.stop().catch(() => undefined);
-        await removeWakePresence(this.agentDir, sourceId, session.scope.sessionId).catch(
-          () => undefined,
-        );
+        await removeWakePresence(
+          this.agentDir,
+          watch.identity.sourceId,
+          session.scope.sessionId,
+          watch.identity.canonicalParams,
+        ).catch(() => undefined);
       }
       session.watches.clear();
       session.pendingPayloads.clear();
@@ -580,32 +682,36 @@ export class EventRuntime {
   private async subscribe(
     session: SessionRuntime,
     loopId: string,
-    sourceId: string,
+    identity: InstanceIdentity,
   ): Promise<void> {
-    let watch = session.watches.get(sourceId);
-    if (watch === undefined) {
-      const snapshot = await this.ensureSnapshot(session);
-      const handle = snapshot.loaded.find((candidate) => candidate.id === sourceId);
-      if (handle === undefined) {
-        throw new LoopInputError(
-          `Wake source "${sourceId}" is not loaded in this session; check the source files before listening.`,
-        );
-      }
-      watch = { source: handle, loopIds: new Set() };
-      session.watches.set(sourceId, watch);
-      watch.loopIds.add(loopId);
-      handle.start((event) => {
-        this.enqueue(session, sourceId, event);
-      });
+    const existing = session.watches.get(identity.key);
+    if (existing !== undefined) {
+      existing.loopIds.add(loopId);
       return;
     }
-    watch.loopIds.add(loopId);
+    const snapshot = await this.ensureSnapshot(session);
+    const handle = snapshot.loaded.find((candidate) => candidate.id === identity.sourceId);
+    if (handle === undefined) {
+      throw new LoopInputError(
+        `Wake source "${identity.sourceId}" is not loaded in this session; check the source files before listening.`,
+      );
+    }
+    let source: LoadedWakeSource;
+    if (identity.canonicalParams === undefined) {
+      source = handle;
+    } else {
+      source = await handle.spawnInstance(identity.params ?? {});
+    }
+    const watch: WatchEntry = { identity, source, loopIds: new Set([loopId]) };
+    session.watches.set(identity.key, watch);
+    source.start((event) => {
+      this.enqueue(session, identity.key, event);
+    });
   }
-
   private async removeSubscription(
     session: SessionRuntime,
     loopId: string,
-    sourceId: string,
+    instanceKey: string,
   ): Promise<boolean> {
     const key = loopKey(session.scope, loopId);
     session.pendingPayloads.delete(loopId);
@@ -615,26 +721,31 @@ export class EventRuntime {
       this.timers.delete(key);
     }
     this.inFlight.delete(key);
-    const watch = session.watches.get(sourceId);
+    const watch = session.watches.get(instanceKey);
     if (watch === undefined) return false;
     watch.loopIds.delete(loopId);
     if (watch.loopIds.size > 0) return false;
-    session.watches.delete(sourceId);
-    session.snapshot = undefined;
+    session.watches.delete(instanceKey);
+    if (session.watches.size === 0) session.snapshot = undefined;
     await watch.source.stop().catch(() => undefined);
     return true;
   }
 
-  private async writePresence(session: SessionRuntime, sourceId: string): Promise<void> {
-    await writeWakePresence(this.agentDir, {
-      sessionId: session.scope.sessionId,
-      pid: process.pid,
-      sourceId,
-    }).catch(() => undefined);
+  private async writePresence(session: SessionRuntime, identity: InstanceIdentity): Promise<void> {
+    await writeWakePresence(
+      this.agentDir,
+      {
+        sessionId: session.scope.sessionId,
+        pid: process.pid,
+        sourceId: identity.sourceId,
+        ...(identity.params === undefined ? {} : { params: identity.params }),
+      },
+      identity.canonicalParams,
+    ).catch(() => undefined);
   }
 
-  private enqueue(session: SessionRuntime, sourceId: string, event: WakeEvent): void {
-    this.queue.push({ session, sourceId, event });
+  private enqueue(session: SessionRuntime, instanceKey: string, event: WakeEvent): void {
+    this.queue.push({ session, instanceKey, event });
     if (this.queued) return;
     this.queued = true;
     queueMicrotask(() => {
@@ -650,22 +761,22 @@ export class EventRuntime {
   private async dispatch(
     batch: ReadonlyArray<{
       readonly session: SessionRuntime;
-      readonly sourceId: string;
+      readonly instanceKey: string;
       readonly event: WakeEvent;
     }>,
   ): Promise<void> {
     const groups = new Map<
       string,
-      { session: SessionRuntime; sourceId: string; events: WakeEvent[] }
+      { session: SessionRuntime; instanceKey: string; events: WakeEvent[] }
     >();
     for (const item of batch) {
       if (item.session.closed) continue;
-      const key = `${sessionKey(item.session.scope)}\u0000${item.sourceId}`;
+      const key = `${sessionKey(item.session.scope)}\u0000${item.instanceKey}`;
       const group = groups.get(key);
       if (group === undefined) {
         groups.set(key, {
           session: item.session,
-          sourceId: item.sourceId,
+          instanceKey: item.instanceKey,
           events: [item.event],
         });
       } else {
@@ -673,10 +784,10 @@ export class EventRuntime {
       }
     }
     for (const group of groups.values()) {
-      const watch = group.session.watches.get(group.sourceId);
+      const watch = group.session.watches.get(group.instanceKey);
       if (watch === undefined) continue;
       for (const loopId of [...watch.loopIds]) {
-        await this.handleEvent(group.session, loopId, group.sourceId, group.events);
+        await this.handleEvent(group.session, loopId, watch.identity, group.events);
       }
     }
   }
@@ -684,13 +795,15 @@ export class EventRuntime {
   private async handleEvent(
     session: SessionRuntime,
     loopId: string,
-    sourceId: string,
+    identity: InstanceIdentity,
     events: readonly WakeEvent[],
   ): Promise<void> {
     const view = await this.loops.get(session.scope, loopId);
     if (view === undefined) return;
     const task = view.task;
     if (task.kind !== "event-loop") return;
+    const taskCanonical = task.params === undefined ? undefined : canonicalWakeParams(task.params);
+    if (taskCanonical !== identity.canonicalParams) return;
     if (!task.listening || task.status !== "running") return;
 
     const ring = WakeDedupeRing.fromJSON(task.dedupeWindow);
@@ -731,10 +844,19 @@ export class EventRuntime {
         pendingKeys: merged.keys,
         pendingCount: merged.count,
       });
-      this.scheduleCatchUp(session, loopId, sourceId);
+      this.scheduleCatchUp(session, loopId, identity.sourceId);
       return;
     }
-    await this.deliver(session, loopId, sourceId, keys, keys.length, window, eventAt, accepted);
+    await this.deliver(
+      session,
+      loopId,
+      identity.sourceId,
+      keys,
+      keys.length,
+      window,
+      eventAt,
+      accepted,
+    );
   }
   private scheduleCatchUp(session: SessionRuntime, loopId: string, _sourceId: string): void {
     const key = loopKey(session.scope, loopId);

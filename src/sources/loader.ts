@@ -22,14 +22,19 @@ import { join } from "node:path";
 import { resolveAgentDirectory } from "../config/settings.js";
 import { checkWakeSourceFile, readWakeSourceText } from "./check.js";
 import { WakeSourceContextController, type WakeSourceTimers } from "./context.js";
-import { WAKE_SOURCE_EXTENSION, type WakeSource, type WakeSourceLayer } from "./contract.js";
+import {
+  checkSourceShape,
+  WAKE_SOURCE_EXTENSION,
+  type WakeSource,
+  type WakeSourceLayer,
+} from "./contract.js";
 import {
   ensureWorkspaceDependencies,
   formatDependencyResult,
   type NpmInstallRunner,
   type WorkspaceDependenciesResult,
 } from "./dependencies.js";
-import { LoadedWakeSource } from "./handle.js";
+import { LoadedWakeSource, type WakeSourceInstanceOptions } from "./handle.js";
 import { SourceStateStore, sourceStatePath } from "./state.js";
 import { readSourceTrust, SOURCE_TRUST_FILE, sourceContentHash } from "./trust.js";
 import {
@@ -145,6 +150,9 @@ interface Candidate {
   readonly hash?: string;
   readonly describe?: string;
   readonly source?: WakeSource;
+  /** The module factory kept so a params instance can call it again (ADR-0059). */
+  readonly factory?: (ctx: unknown) => unknown;
+  readonly dir?: string;
   readonly context?: WakeSourceContextController;
   readonly code?: string;
   readonly reason?: string;
@@ -304,6 +312,71 @@ export async function loadWakeSources(
       log(`wake source "${sourceId}": could not load state: ${errorMessage(error)}`);
     }
     candidate.context.bind(store);
+    const layer = candidate.layer;
+    const file = candidate.file;
+    const hash = candidate.hash;
+    const factory = candidate.factory;
+    const sourceDir = candidate.dir;
+    const spawnInstance =
+      factory === undefined || sourceDir === undefined
+        ? undefined
+        : async (instance: WakeSourceInstanceOptions): Promise<LoadedWakeSource> => {
+            const context = new WakeSourceContextController({
+              dir: sourceDir,
+              now,
+              log,
+              notify,
+              ...(options.timers !== undefined ? { timers: options.timers } : {}),
+              params: instance.params,
+            });
+            let produced: unknown;
+            try {
+              produced = factory(context.ctx);
+            } catch (error) {
+              context.dispose();
+              throw new Error(
+                `wake source "${sourceId}" instance ${instance.canonicalParams} factory failed: ${errorMessage(error)}`,
+              );
+            }
+            const shape = checkSourceShape(produced);
+            if (!shape.ok) {
+              context.dispose();
+              throw new Error(
+                `wake source "${sourceId}" instance ${instance.canonicalParams} is invalid: ${shape.reason}`,
+              );
+            }
+            if (shape.source.id !== sourceId) {
+              context.dispose();
+              throw new Error(
+                `wake source "${sourceId}" instance ${instance.canonicalParams} returned id "${shape.source.id}"; params select configuration, not the source id`,
+              );
+            }
+            const instanceStatePath = sourceStatePath(
+              { cwd: options.projectDir, sessionId: options.sessionId },
+              sourceId,
+              instance.canonicalParams,
+            );
+            const instanceStore = new SourceStateStore(instanceStatePath);
+            try {
+              await instanceStore.load();
+            } catch (error) {
+              log(
+                `wake source "${sourceId}" instance ${instance.canonicalParams}: could not load state: ${errorMessage(error)}`,
+              );
+            }
+            context.bind(instanceStore);
+            return new LoadedWakeSource({
+              source: shape.source,
+              layer,
+              ...(file !== undefined ? { file } : {}),
+              ...(hash !== undefined ? { hash } : {}),
+              context,
+              now,
+              log,
+              params: instance.params,
+              canonicalParams: instance.canonicalParams,
+            });
+          };
     const handle = new LoadedWakeSource({
       source: candidate.source,
       layer: candidate.layer,
@@ -312,6 +385,7 @@ export async function loadWakeSources(
       context: candidate.context,
       now,
       log,
+      ...(spawnInstance === undefined ? {} : { spawnInstance }),
     });
     winners.set(sourceId, {
       layer: candidate.layer,

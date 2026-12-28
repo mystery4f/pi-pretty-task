@@ -433,6 +433,66 @@ export default (ctx) => {
       ),
     ).toBe("pending confirmation");
   });
+  it("shows one shared-view row per params instance with its own listeners and activity", async () => {
+    const events = {
+      wakeSources: async () => ({
+        sources: [
+          {
+            id: "mail",
+            layer: "user",
+            file: "/src/mail.ts",
+            status: "loaded",
+            describe: "Mail",
+          },
+        ],
+        listeners: [
+          { sessionId: "s1", sourceId: "mail", params: { b: 2, a: 1 } },
+          { sessionId: "s2", sourceId: "mail", params: { a: 1, b: 2 } },
+          { sessionId: "s1", sourceId: "mail" },
+        ],
+        dependencies: [],
+      }),
+    } as unknown as EventRuntime;
+    const loops = {
+      list: async () => [
+        {
+          task: {
+            kind: "event-loop",
+            trigger: { source: "mail" },
+            params: { b: 2, a: 1 },
+            lastEventAt: 3000,
+            lastError: "instance failed",
+            lastFailureAt: 4000,
+          },
+        },
+        {
+          task: {
+            kind: "event-loop",
+            trigger: { source: "mail" },
+            lastEventAt: 1000,
+          },
+        },
+      ],
+    } as unknown as LoopTasks;
+    const view = await readWakeSourceView(events, loops, {
+      cwd: "/work",
+      sessionId: "s1",
+    });
+    expect(view.sources).toHaveLength(2);
+    expect(view.sources[0]).toMatchObject({
+      id: "mail",
+      listeners: ["s1", "s2"],
+      params: { b: 2, a: 1 },
+      lastEventAt: 3000,
+      lastError: "instance failed",
+    });
+    expect(view.sources[1]).toMatchObject({
+      id: "mail",
+      listeners: ["s1"],
+      lastEventAt: 1000,
+    });
+    expect(view.sources[1]?.params).toBeUndefined();
+  });
 
   it("reports workspace dependency failures from the shared read model", async () => {
     const handlers = new Map<

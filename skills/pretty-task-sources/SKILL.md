@@ -99,9 +99,12 @@ from the factory is refused. The loader validates the source before stopping
 the old version, so a broken replacement leaves the old source watching.
 
 `watch(emit, signal)` is lazy: it starts only when the first event loop in this
-session calls `pretty_task_loop_listen` for this source, and several loops in one
-session share one watch. `stop()` runs when the last listening loop unlistens, the
-loop ends, or the session closes or reloads; the plugin aborts `signal` right
+session calls `pretty_task_loop_listen` for this source instance, and loops
+sharing the same canonical `params` (or all grabbing the parameterless `sourceId`)
+share one watch. A distinct `params` object gets its own factory call with
+`ctx.params`, its own watch, `stop()`, state and presence entry. `stop()` runs
+when the last listening loop of that instance unlistens, the loop ends, or the
+session closes or reloads; the plugin aborts `signal` right
 before `stop()`, so pass it to `fetch`/SDK calls or listen for `"abort"`. `stop()`
 is still called every time and must stay idempotent; an old `watch(emit)` source
 that ignores the optional signal keeps working. Errors thrown from `watch` or a
@@ -117,15 +120,18 @@ tick are logged, not fatal (a rejection after stop is treated as cancellation).
 | `ctx.notify(message)` | One-line notice to the user |
 | `ctx.poll(intervalMs, tick)` | Fixed-cadence timer owned by the plugin |
 | `ctx.dir` | Absolute directory of this source file |
-| `ctx.state.get()` / `ctx.state.set(value)` | This source's persisted cursor |
+| `ctx.params` | This instance's canonical params object (deeply frozen), or `undefined` for the parameterless instance; set on every factory call for a params instance |
+| `ctx.state.get()` / `ctx.state.set(value)` | This source instance's persisted cursor |
 
 - `ctx.poll(intervalMs, tick)` schedules the next tick from the previous tick's
   start. A tick that overlaps the previous one is skipped, not queued; a failed
   tick backs off (factor 2, capped at one hour) and the next success resets it.
   Timers are cleared on stop and reload and do not keep the process alive. Use
   it instead of your own `setInterval`.
-- `ctx.state` is isolated per `(sessionId, sourceId)` and persisted atomically
-  under the session's `.pi/tasks/<session>/sources/` directory. `get()` is
+- `ctx.state` is isolated per source instance: `(sessionId, sourceId)` for the
+  parameterless instance (the same path as before) and `(sessionId, sourceId,
+  canonicalParams)` for a params instance, persisted atomically under the
+  session's `.pi/tasks/<session>/sources/` directory. `get()` is
   `undefined` on a cold start. `set()` is synchronous in memory but queues a
   coalesced disk write; the value must be JSON-serializable or `set()` throws
   before changing anything. Use it as a cursor — which mail id or PR timestamp
@@ -163,17 +169,26 @@ Call `emit({ key, at?, payload? })` from `watch` or a poll tick.
 ### Event loops and listening
 
 - `pretty_task_loop_create_event` takes `source`, `prompt`, and optionally
-  `name`, `guard`, `maxFires`, `expiresIn`. It creates an `ev-…` loop that is not
-  listening yet; a schedule or command argument is refused.
-- `pretty_task_loop_listen id=ev-…` starts watching for this session. It is
+  `name`, `guard`, `maxFires`, `expiresIn`, and `params`. `params` is a
+  top-level JSON object, canonicalized with sorted keys (max 4096 UTF-8 bytes)
+  and fixed at creation — `pretty_task_loop_update` cannot change it. Distinct
+  canonical params are separate source instances: each calls the factory with
+  `ctx.params`, gets its own watch, stop, state path and presence entry; `{}`
+  differs from omitting `params`. Never put credentials in `params`: they are
+  stored in the loop record, printed by lists and the panel, and written into
+  presence files. It creates an `ev-…` loop that is not listening yet; a
+  schedule or command argument is refused.
+- `pretty_task_loop_listen id=ev-…` starts watching this loop's source instance
+  for this session (creating that instance's factory call on first listen). It is
   idempotent and refused when the named source is not loaded (the error lists
   the loaded ids). `pretty_task_loop_unlisten id=ev-…` stops this session's
   watch for that loop without deleting the record; when no loop in the session
-  listens any more the source's `signal` aborts and its `stop()` runs.
+  listens to that source instance any more its `signal` aborts and `stop()` runs.
 - Listening is per session and there is no machine-level lock: two sessions can
   listen to the same read-only source and each keeps its own state and dedupe
-  window. Presence files under `<agentDir>/pretty-task/presence/` only show
-  which sessions are listening, and a reader prunes records whose process is
+  window. Presence files under `<agentDir>/pretty-task/presence/` record the
+  source id and, for a params instance, its canonical params; each instance has
+  its own file, and a reader prunes records whose process is
   gone.
 - If the previous fire is still running, the agent is busy, or the last fire
   was less than 30 seconds ago, accepted keys are held on the loop record (the
@@ -205,8 +220,9 @@ Call `emit({ key, at?, payload? })` from `watch` or a poll tick.
 ## Verify a source
 
 - Open `/pretty-task-tasks`: the **Wake sources** area above the rows lists
-  every discovered source with its layer, state (`found`, `pending confirmation`,
-  `skipped: reason`, `load failed: reason`), listeners, last event time and last
+  every discovered source instance (id plus canonical params when present) with
+  its layer, state (`found`, `pending confirmation`, `skipped: reason`,
+  `load failed: reason`), listeners, last event time and last
   error. A source that is not listed is in the wrong directory, not `.ts`, or
   outside the scanned files.
 - After editing a user-level source, run `/pretty-task-reload-sources`. After
@@ -220,7 +236,7 @@ Call `emit({ key, at?, payload? })` from `watch` or a poll tick.
   pretty_task_loop_list id: "ev-…"
   ```
 
-- `pretty_task_loop_list id=ev-…` reports the loop's `source`, `listening` and
+- `pretty_task_loop_list id=ev-…` reports the loop's `source`, `params` (when present), `listening` and
   its iterations. After an event arrives, the iteration shows what the turn
   did and its wake text carries `wake event: mail · key …`, plus a
   `<wake-event … trusted="false">` block when the source emitted a payload.
@@ -381,7 +397,11 @@ export default (ctx: WakeSourceContext): WakeSource => ({
   own cursor, so it also establishes its own baseline.
 - **Forgetting `listen`** — loading a source never starts it; create the event
   loop and call `pretty_task_loop_listen`. Conversely `unlisten` stops the
-  source only when no other loop in the session listens to it.
+  source instance only when no other loop in the session listens to it.
+- **Secrets in `params`** — params are ordinary record data: `loop_list`, the
+  panel and presence files show them. Keep tokens in environment variables (or
+  read them inside `watch()`); use params only for non-secret configuration
+  such as a repository or folder name.
 - **Own timers** — `setInterval` outlives `stop()` and keeps the process alive;
   `ctx.poll` handles overlap skip, failure backoff and timer cleanup.
 - **Untrusted or edited project source** — a project source never runs before
