@@ -16,19 +16,13 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
-import { readdir, readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { readdir } from "node:fs/promises";
+import { join } from "node:path";
 
 import { resolveAgentDirectory } from "../config/settings.js";
+import { checkWakeSourceFile, readWakeSourceText } from "./check.js";
 import { WakeSourceContextController, type WakeSourceTimers } from "./context.js";
-import {
-  checkSourceApiVersion,
-  checkSourceShape,
-  WAKE_SOURCE_EXTENSION,
-  type WakeSource,
-  type WakeSourceLayer,
-} from "./contract.js";
+import { WAKE_SOURCE_EXTENSION, type WakeSource, type WakeSourceLayer } from "./contract.js";
 import {
   ensureWorkspaceDependencies,
   formatDependencyResult,
@@ -37,12 +31,7 @@ import {
 } from "./dependencies.js";
 import { LoadedWakeSource } from "./handle.js";
 import { SourceStateStore, sourceStatePath } from "./state.js";
-import {
-  checkSourceTrust,
-  readSourceTrust,
-  SOURCE_TRUST_FILE,
-  sourceContentHash,
-} from "./trust.js";
+import { readSourceTrust, SOURCE_TRUST_FILE, sourceContentHash } from "./trust.js";
 import {
   ensureWakeSourceWorkspace,
   projectWakeSourceWorkspaceDirectory,
@@ -173,7 +162,7 @@ export async function loadWakeSources(
   const now = options.now ?? Date.now;
   const log = options.log ?? (() => undefined);
   const notify = options.notify ?? (() => undefined);
-  const readTextFile = options.readTextFile ?? ((file: string) => readFile(file, "utf8"));
+  const readTextFile = options.readTextFile ?? readWakeSourceText;
   const importModule =
     options.importModule ?? (async (url: string) => (await import(url)) as unknown);
 
@@ -215,77 +204,19 @@ export async function loadWakeSources(
   }
 
   const loadFile = async (layer: "user" | "project", file: string): Promise<Candidate> => {
-    let text: string;
-    try {
-      text = await readTextFile(file);
-    } catch (error) {
-      return {
-        layer,
-        file,
-        code: "read-failed",
-        reason: `could not read source file: ${errorMessage(error)}`,
-      };
-    }
-    const hash = wakeSourceContentHash(text);
-    if (layer === "project") {
-      const verdict = checkSourceTrust(trustMap, file, hash);
-      if (verdict === "untrusted") {
-        return { layer, file, hash, code: "trust-required", reason: "project source needs trust" };
-      }
-      if (verdict === "changed") {
-        return {
-          layer,
-          file,
-          hash,
-          code: "trust-changed",
-          reason: "source changed since it was trusted",
-        };
-      }
-    }
-    let imported: unknown;
-    try {
-      const query = new URLSearchParams({ v: hash.slice(0, 16) });
-      if (options.cacheBust !== undefined) query.set("t", options.cacheBust);
-      imported = await importModule(`${pathToFileURL(file).href}?${query.toString()}`);
-    } catch (error) {
-      return { layer, file, hash, code: "import-failed", reason: errorMessage(error) };
-    }
-    const moduleValue = imported as Record<string, unknown> | undefined;
-    const namedVersion = moduleValue?.apiVersion;
-    const versionProblem = checkSourceApiVersion(namedVersion);
-    if (versionProblem !== undefined) {
-      return { layer, file, hash, code: "unsupported-api-version", reason: versionProblem };
-    }
-    const factory = moduleValue?.default;
-    if (typeof factory !== "function") {
-      return {
-        layer,
-        file,
-        hash,
-        code: "invalid-shape",
-        reason: "module must default-export a factory function",
-      };
-    }
-    const context = new WakeSourceContextController({
-      dir: dirname(file),
+    const checked = await checkWakeSourceFile({
+      layer,
+      file,
+      trustMap,
       now,
       log,
       notify,
-      ...(options.timers !== undefined ? { timers: options.timers } : {}),
+      importModule,
+      readTextFile,
+      ...(options.timers === undefined ? {} : { timers: options.timers }),
+      ...(options.cacheBust === undefined ? {} : { cacheBust: options.cacheBust }),
     });
-    let produced: unknown;
-    try {
-      produced = (factory as (ctx: unknown) => unknown)(context.ctx);
-    } catch (error) {
-      context.dispose();
-      return { layer, file, hash, code: "factory-failed", reason: errorMessage(error) };
-    }
-    const shape = checkSourceShape(produced);
-    if (!shape.ok) {
-      context.dispose();
-      return { layer, file, hash, code: "invalid-shape", reason: shape.reason };
-    }
-    return { layer, file, hash, source: shape.source, context, describe: shape.source.describe };
+    return { ...checked, layer, file };
   };
 
   const dependencies: WorkspaceDependenciesResult[] = [];

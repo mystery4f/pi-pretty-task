@@ -25,7 +25,11 @@ import { sessionTaskDirectory, taskRecordPath } from "../../src/tasks/base/runti
 import { EventRuntime } from "../../src/tasks/loop/event-runtime.js";
 import type { LoopTasks, LoopTaskView } from "../../src/tasks/loop/loop-tasks.js";
 import type { WakeDesk } from "../../src/tasks/loop/wake-desk.js";
-import { RELOAD_SOURCES_COMMAND, TRUST_SOURCE_COMMAND } from "../../src/ui/source-commands.js";
+import {
+  RELOAD_SOURCES_COMMAND,
+  TEST_SOURCE_COMMAND,
+  TRUST_SOURCE_COMMAND,
+} from "../../src/ui/source-commands.js";
 import { createHarness, resultText } from "../support/extension-harness.js";
 import { makeTempDir, waitFor } from "../support/processes.js";
 
@@ -249,7 +253,7 @@ describe("wake source reload", () => {
     expect(harness.notifications.at(-1)?.level).toBe("warning");
   });
 
-  it("registers both commands with the pretty-task- prefix", async () => {
+  it("registers the source commands with the pretty-task- prefix", async () => {
     const scope = await setup();
     const harness = createHarness(scope.turn, {
       agentDir: scope.agentDir,
@@ -257,8 +261,10 @@ describe("wake source reload", () => {
     });
     expect(harness.commandNames).toContain(RELOAD_SOURCES_COMMAND);
     expect(harness.commandNames).toContain(TRUST_SOURCE_COMMAND);
+    expect(harness.commandNames).toContain(TEST_SOURCE_COMMAND);
     expect(harness.commandNames).not.toContain("reload-sources");
     expect(harness.commandNames).not.toContain("trust-source");
+    expect(harness.commandNames).not.toContain("test-source");
   });
   it("checks and updates workspace tsconfig on reload and reports the change", async () => {
     const scope = await setup();

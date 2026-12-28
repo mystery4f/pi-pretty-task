@@ -556,6 +556,7 @@ export function createExtension(
   );
   registerSourceCommands(pi, {
     events: eventRuntime,
+    loops,
     agentDir,
     ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
   });

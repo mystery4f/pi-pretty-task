@@ -12,7 +12,7 @@
  */
 
 import { isPromiseLike, type WakeSourceContext, type WakeSourceState } from "./contract.js";
-import type { SourceStateStore } from "./state.js";
+import type { WakeSourceStateStore } from "./state.js";
 
 /** Same failure backoff shape the loop scheduler uses: four doublings, one hour cap. */
 const POLL_BACKOFF_DOUBLINGS = 4;
@@ -153,7 +153,7 @@ export class WakeSourceContextController {
   private readonly notifySink: (message: string) => void;
   private readonly timers: WakeSourceTimers;
   private phase: "factory" | "ready" | "closed" = "factory";
-  private stateStore: SourceStateStore | undefined;
+  private stateStore: WakeSourceStateStore | undefined;
   private readonly polls = new Set<WakePollRunner>();
   private acceptingPolls = true;
 
@@ -180,7 +180,7 @@ export class WakeSourceContextController {
   }
 
   /** Bind the persisted state after the factory returned the source id. */
-  bind(state: SourceStateStore): void {
+  bind(state: WakeSourceStateStore): void {
     if (this.phase !== "factory") throw new Error("wake source context is already bound");
     this.stateStore = state;
     this.phase = "ready";
@@ -215,7 +215,7 @@ export class WakeSourceContextController {
     );
   }
 
-  private requireState(method: string): SourceStateStore {
+  private requireState(method: string): WakeSourceStateStore {
     if (this.phase === "factory") throw this.factoryRefusal(method);
     const store = this.stateStore;
     if (store === undefined) throw new Error(`ctx.state.${method}() is not bound to a source`);

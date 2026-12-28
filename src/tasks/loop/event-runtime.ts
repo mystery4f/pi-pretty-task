@@ -84,6 +84,7 @@ export interface WakeSourceListing {
 export interface WakeSourcesState {
   readonly sources: readonly WakeSourceListing[];
   readonly listeners: readonly WakePresenceRecord[];
+  readonly dependencies: readonly WorkspaceDependenciesResult[];
 }
 
 function sessionKey(scope: TaskScope): string {
@@ -197,6 +198,7 @@ export class EventRuntime {
         ...(entry.reason !== undefined ? { reason: entry.reason } : {}),
       })),
       listeners: listeners.map((record) => ({ ...record })),
+      dependencies: snapshot.dependencies ?? [],
     };
   }
 
