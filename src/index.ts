@@ -391,12 +391,18 @@ export function createExtension(
     },
   });
   const agentDir = options.agentDir ?? resolveAgentDir(options.env);
+  let statusUi: ExtensionUIContext | undefined;
+  let statusScope: TaskScope | undefined;
   const eventRuntime = new EventRuntime({
     loops,
     wakes,
     agentDir,
     ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
     now,
+    wakeBusEnabled: settings.wakeBus.enabled,
+    notify: (message) => {
+      if (live && statusUi !== undefined) statusUi.notify(message, "info");
+    },
   });
   // Where a task's ending reaches the terminal (issue #15). The gate is a UI this
   // session actually has: a headless run writes nothing, and a session that has
@@ -636,8 +642,6 @@ export function createExtension(
 
   // The status line is the panel's lasting trace (ADR-0003): it has to exist
   // before anyone opens `/pretty-task-tasks`, and it has to follow the tasks it counts.
-  let statusUi: ExtensionUIContext | undefined;
-  let statusScope: TaskScope | undefined;
   const publishStatusLine = (): void => {
     const ui = statusUi;
     const scope = statusScope;

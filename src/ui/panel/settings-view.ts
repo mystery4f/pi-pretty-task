@@ -52,7 +52,7 @@ const LABEL_COL_WIDTH = 35;
 const DETAIL_LINES = 5;
 
 /** The group a setting belongs to; the tab bar and the page headings share it. */
-export type SettingGroupId = "process" | "notify" | "shell" | "shortcuts" | "panel";
+export type SettingGroupId = "process" | "notify" | "shell" | "shortcuts" | "wakebus" | "panel";
 
 /** How Enter behaves on a row: cycle a closed set, or open the inline editor. */
 export type SettingControl = "toggle" | "enum" | "number" | "text" | "shortcut";
@@ -171,6 +171,15 @@ export const SETTING_SPECS: readonly SettingSpec[] = [
     group: "shortcuts",
   },
   {
+    key: "wakeBus.enabled",
+    label: "Shared wake bus",
+    summary:
+      "Use one machine-wide wake source watch shared across sessions (true | false; needs /reload).",
+    control: "toggle",
+    values: ["false", "true"],
+    group: "wakebus",
+  },
+  {
     key: "panelHeight",
     label: "Panel height",
     summary: "Fixed rows the list and settings pages draw (10-60); a shorter pane wins.",
@@ -187,13 +196,21 @@ export const SETTING_SPECS: readonly SettingSpec[] = [
   },
 ];
 
-const GROUP_ORDER: readonly SettingGroupId[] = ["process", "notify", "shell", "shortcuts", "panel"];
+const GROUP_ORDER: readonly SettingGroupId[] = [
+  "process",
+  "notify",
+  "shell",
+  "shortcuts",
+  "wakebus",
+  "panel",
+];
 
 const GROUP_TITLES: Readonly<Record<SettingGroupId, string>> = {
   process: "PROCESS",
   notify: "NOTIFICATIONS & RETENTION",
   shell: "SHELL",
   shortcuts: "SHORTCUTS",
+  wakebus: "WAKE BUS",
   panel: "PANEL",
 };
 
@@ -203,6 +220,7 @@ const GROUP_TAB_LABELS: Readonly<Record<SettingGroupId, string>> = {
   notify: "Notifications",
   shell: "Shell",
   shortcuts: "Shortcuts",
+  wakebus: "Wake bus",
   panel: "Panel",
 };
 
@@ -319,6 +337,10 @@ export function nextCycledSettingPatch(
   if (values.length === 0) return {};
   const layer = settings.layers[scope];
   const current = layerValue(layer, key) ?? layerValue(settings.effective, key);
+  if (key === "wakeBus.enabled") {
+    const enabled = current === true || current === "true";
+    return { [key]: !enabled };
+  }
   const index = Math.max(0, values.indexOf(String(current)));
   const next = values[(index + 1) % values.length] ?? values[0];
   if (next === undefined) return {};

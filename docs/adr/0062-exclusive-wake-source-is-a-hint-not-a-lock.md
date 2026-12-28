@@ -5,6 +5,7 @@
 已接受（2026-12-28）
 
 本文部分取代 ADR-0056（「不做独占/共享声明」→ 源可声明 `exclusive`，只提示不设锁；presence 形状与无锁行为不变）。实现工单 #89；机器级事件总线 #105 不在本文范围。
+> 部分被 [ADR-0064](0064-machine-wide-wake-source-event-bus.md) 修订（2026-12-28）：`settings.wakeBus.enabled` 开启且经总线时，独占源由总线只接受第一个订阅会话认领并拒绝其他会话（`exclusive-claimed`）；关闭总线时仍是本文的非阻塞提示。
 
 ## 背景
 

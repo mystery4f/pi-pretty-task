@@ -36,6 +36,14 @@ _Avoid_: trigger, watcher, connector, plugin, integration
 同一 `id` 的唤醒源按生效参数分出的独立实例：`(sourceId, canonical params)` 相同的一组 loop 共享它（这里的 `params` 是源级固定默认值与 loop 自己的 `params` 顶层浅合并后的生效参数，ADR-0065），无配置文件且无 loop 参数是单独一种身份（保留旧的 watch 键、state 路径与 `ctx.params === undefined`）；每个不同生效参数各有自己的工厂调用、`watch()`、`ctx.state` 隔离键与监听引用计数，互不可见；事件去重仍按 loop 各自独立（ADR-0059）。生效参数按递归键排序的 JSON 规范化后比较；loop 记录只存 loop 自己的 `params`，不写回源默认值。参数与源配置文件都只放非机密配置——令牌、密码放环境变量或 `ctx.dir` 旁的凭据文件，不进 `params` 或 `.params.json`（会落盘、进 presence 并被列表与面板显示）。
 _Avoid_: clone, connection, watcher, trigger
 
+**Wake bus**:
+每个 `agentDir` 一个按需启动的机器级后台进程，在 `settings.wakeBus.enabled` 开启时持有该 agent 目录下所有经总线监听的 Wake source instance 的唯一 `watch()`，按实例序号把 Wake event 扇出给订阅的 pi 会话；不写 loop 记录、不做去重、不决定唤醒，最后一个客户端断开 30 秒后退出。总线是独占源的唯一裁决点；关闭设置时行为与每会话本地 watch 一致（ADR-0064）。
+_Avoid_: message queue, broker, daemon hub
+
+**Session cursor**:
+每个会话在每个总线实例事件流里的阅读位置 `{ epoch, seq }`，落在 `<cwd>/.pi/tasks/<sessionId>/sources/bus-cursors.json`；先记 loop 结局再推进游标。同一 `epoch` 重连且实例重放环仍覆盖时从 `seq + 1` 补发，游标过期、无游标或换了 `epoch` 走基线不回放。它和源自己的 `ctx.state` 游标、loop 的 200-key 去重环互不替代（ADR-0064）。
+_Avoid_: ack, offset
+
 **Source params config**:
 源文件同目录下可选的 `<stem>.params.json`（如 `mail.ts` 旁 `mail.params.json`，只适用于用户级/项目级 `.ts` 文件）：顶层普通 JSON 对象，对象本身就是该源的固定默认参数（无包装层；UTF-8，可带开头 BOM；纯 JSON 值，递归键排序规范化后不超过 4096 字节，空对象 `{}` 合法）。在源加载时读取，与 loop 自己的 `params` 按顶层浅合并（loop 同名键胜出，嵌套对象与数组整体替换）得到生效参数；配置文件存在时生效参数总是对象（`{}` 与无配置分开），没有配置文件时行为不变。配置在项目源信任检查后、import/工厂之前读取校验；文件缺失正常，读取/解析/形状/超限错误只跳过该源并以 `invalid-config` 报告配置路径原因，不影响其它源。只在显式 reload 时重新读取；只改配置不算改源码、不失效源码信任，但归为 `changed` 重建活动实例；配置非法或实例失败时保留旧实例。配置文件是数据不是代码，禁止放凭据。
 _Avoid_: defaults file, config.ts, source config module
@@ -53,7 +61,7 @@ _Avoid_: wake log, event log, payload archive
 _Avoid_: cached body, full payload
 
 **Listening**:
-Event loop task 的会话级开关：`listen` 是「这个 loop 要收这个源的事件」（幂等），`unlisten` 引用计数，某个源实例的第一个监听者才让它 `watch()`、最后一个 `unlisten` 才 `stop()`（同源不同生效参数各算各的，ADR-0059 / ADR-0065）。记录里的 `listening` 只存意图，重启据此恢复；多会话各听各的，没有机器级锁，只留按实例记的 presence 供面板显示谁在听。源可声明 `exclusive: true`；另一个会话已在听同一源时，面板、listen 结果和 `/pretty-task-test-source` 只显示 `Notice:` 提示，不设锁、不拒绝监听，presence 也不变（ADR-0062）。
+Event loop task 的会话级开关：`listen` 是「这个 loop 要收这个源的事件」（幂等），`unlisten` 引用计数，某个源实例的第一个监听者才让它 `watch()`、最后一个 `unlisten` 才 `stop()`（同源不同生效参数各算各的，ADR-0059 / ADR-0065）。记录里的 `listening` 只存意图，重启据此恢复；默认（`wakeBus.enabled` 关闭）多会话各听各的，没有机器级锁，只留按实例记的 presence 供面板显示谁在听。源可声明 `exclusive: true`；另一个会话已在听同一源时，面板、listen 结果和 `/pretty-task-test-source` 只显示 `Notice:` 提示，不设锁、不拒绝监听，presence 也不变（ADR-0062）。`wakeBus.enabled` 开启且经总线时共享源只起一个 watch，每会话仍有自己的订阅、Session cursor 与 200-key 环；独占源由总线只接受第一个订阅会话认领，其他会话的 listen 收到 `exclusive-claimed` 拒绝且 loop 保持未监听（ADR-0064）。
 _Avoid_: armed, subscribed, watching
 
 **Fire**:

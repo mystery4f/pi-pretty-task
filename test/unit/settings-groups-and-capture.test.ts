@@ -76,7 +76,14 @@ describe("the settings page in groups", () => {
   it("prints one heading per group, and the same keys the cursor walks", () => {
     const settings = freshSettings();
     const titles = settingGroups("linux").map((group) => group.title);
-    expect(titles).toEqual(["PROCESS", "NOTIFICATIONS & RETENTION", "SHELL", "SHORTCUTS", "PANEL"]);
+    expect(titles).toEqual([
+      "PROCESS",
+      "NOTIFICATIONS & RETENTION",
+      "SHELL",
+      "SHORTCUTS",
+      "WAKE BUS",
+      "PANEL",
+    ]);
     // The group list is the cursor order, not a second copy of it.
     expect(settingGroups("linux").flatMap((group) => group.keys)).toEqual(
       settingKeysForPlatform("linux"),
@@ -91,7 +98,7 @@ describe("the settings page in groups", () => {
     const text = lines.join("\n");
     // The fixed-height panel keeps the tab bar; group headings are only shown
     // when the visible slice has room for them.
-    for (const title of ["Process", "Notifications", "Shell", "Shortcuts", "Panel"]) {
+    for (const title of ["Process", "Notifications", "Shell", "Shortcuts", "Wake bus", "Panel"]) {
       expect(text).toContain(title);
     }
     // The selected row keeps its effective value beside the label (ADR-0047).
@@ -142,6 +149,7 @@ describe("the settings page in groups", () => {
       "Notifications",
       "Shell",
       "Shortcuts",
+      "Wake bus",
       "Panel",
     ]);
     expect(formatSettingValue("panelHeight", settings.effective.panelHeight, "linux")).toBe(

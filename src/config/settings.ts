@@ -142,6 +142,10 @@ export interface ShortcutsLayer {
   readonly release?: string;
 }
 
+/** Normalized shape of the nested `wakeBus` object in `"settings"`. */
+export interface WakeBusLayer {
+  readonly enabled?: boolean;
+}
 /**
  * Normalized shape of the `"settings"` object inside `pretty-task.json`
  * (or the equivalent values parsed from one layer).
@@ -171,13 +175,15 @@ export interface SettingsFileLayer {
    * form lives in `Settings.shortcuts`, so a save does not rewrite it.
    */
   readonly shortcuts?: ShortcutsLayer;
+  readonly wakeBus?: WakeBusLayer;
 }
 
 /** The leaves of `"settings"` a file may name, addressed by the dotted path it writes. */
 export type SettingKey =
-  | Exclude<keyof SettingsFileLayer, "shortcuts">
+  | Exclude<keyof SettingsFileLayer, "shortcuts" | "wakeBus">
   | "shortcuts.tasks"
-  | "shortcuts.release";
+  | "shortcuts.release"
+  | "wakeBus.enabled";
 
 /** Every setting key accepted inside `"settings"` in `pretty-task.json`. */
 export const KNOWN_SETTING_KEYS: readonly SettingKey[] = [
@@ -193,6 +199,7 @@ export const KNOWN_SETTING_KEYS: readonly SettingKey[] = [
   "posixShellPath",
   "shortcuts.tasks",
   "shortcuts.release",
+  "wakeBus.enabled",
   "panelHeight",
   "panelPosition",
 ];
@@ -201,7 +208,7 @@ export const KNOWN_SETTING_KEYS: readonly SettingKey[] = [
 export type SettingsPatch = Partial<Record<SettingKey, unknown>>;
 
 /** Any value a single setting leaf holds in a file. */
-export type SettingsValue = string | number;
+export type SettingsValue = string | number | boolean;
 
 /**
  * The flat spellings a previous version wrote, mapped to where each lives now. A file
@@ -240,6 +247,7 @@ export const RELOAD_REQUIRED_SETTING_KEYS: readonly SettingKey[] = [
   "retentionDays",
   "shortcuts.tasks",
   "shortcuts.release",
+  "wakeBus.enabled",
   // Both keys are registered with pi at load, and a registration cannot be undone:
   // a changed value takes effect on the next `/reload` (ADR-0037).
 ];
@@ -254,10 +262,16 @@ export function isShortcutSettingKey(key: SettingKey): boolean {
   return key.startsWith("shortcuts.");
 }
 
+/** Whether `key` names a leaf nested under an object in the file. */
+export function isNestedSettingKey(key: SettingKey): boolean {
+  return key.startsWith("shortcuts.") || key.startsWith("wakeBus.");
+}
+
 /** The value `layer` holds for `key`; a dotted key reads its leaf out of `"shortcuts"`. */
 export function layerValue(layer: SettingsFileLayer, key: SettingKey): SettingsValue | undefined {
   if (key === "shortcuts.tasks") return layer.shortcuts?.tasks;
   if (key === "shortcuts.release") return layer.shortcuts?.release;
+  if (key === "wakeBus.enabled") return layer.wakeBus?.enabled;
   return layer[key];
 }
 
@@ -270,17 +284,19 @@ export function assignSettingValue(
   key: SettingKey,
   value: unknown,
 ): void {
-  if (!isShortcutSettingKey(key)) {
+  if (!isNestedSettingKey(key)) {
     if (value === undefined) delete target[key];
     else target[key] = value;
     return;
   }
-  const leaf = key.slice("shortcuts.".length);
-  const group = isPlainObject(target.shortcuts) ? { ...target.shortcuts } : {};
+  const dot = key.indexOf(".");
+  const groupName = key.slice(0, dot);
+  const leaf = key.slice(dot + 1);
+  const group = isPlainObject(target[groupName]) ? { ...target[groupName] } : {};
   if (value === undefined) delete group[leaf];
   else group[leaf] = value;
-  if (Object.keys(group).length > 0) target.shortcuts = group;
-  else delete target.shortcuts;
+  if (Object.keys(group).length > 0) target[groupName] = group;
+  else delete target[groupName];
 }
 
 /**
@@ -341,6 +357,8 @@ export interface Settings {
    * changed value waits for `/reload` (ADR-0037).
    */
   readonly shortcuts: Shortcuts;
+  /** Opt-in machine-wide wake-source bus (ADR-0064). */
+  readonly wakeBus: { readonly enabled: boolean };
   /** Which of the four layers (`env` > `project` > `agent` > `default`) supplied each setting. */
   readonly sources: Readonly<Record<SettingKey, SettingSource>>;
   /**
@@ -391,6 +409,7 @@ const SCALAR_KEYS = [
   // default layer carries the platform's own value (ADR-0037).
   "shortcuts.tasks",
   "shortcuts.release",
+  "wakeBus.enabled",
 ] as const;
 
 const TOP_LEVEL_CONFIG_KEYS: ReadonlySet<string> = new Set(["settings", "templates"]);
@@ -441,6 +460,7 @@ export function readSettings(options: SettingsOptions = {}): Settings {
     "shortcuts.release": "default",
     panelHeight: "default",
     panelPosition: "default",
+    "wakeBus.enabled": "default",
   };
   const effective: Record<string, unknown> = {};
 
@@ -540,6 +560,7 @@ export function readSettings(options: SettingsOptions = {}): Settings {
     templatePaths,
     platform,
     shortcuts,
+    wakeBus: { enabled: typedEffective.wakeBus?.enabled ?? false },
     sources,
     warnings,
     layers: {
@@ -567,6 +588,7 @@ function defaultSettingsLayer(platform: NodeJS.Platform): SettingsFileLayer {
       tasks: defaultShortcutKeyIds(platform).tasks,
       release: defaultShortcutKeyIds(platform).release,
     },
+    wakeBus: { enabled: false },
   };
 }
 
@@ -751,7 +773,7 @@ export function parseSettingsObject(
     throw new Error(`${file}: settings must be an object; received ${describeValue(raw)}`);
   }
   for (const key of Object.keys(raw)) {
-    if (key === "shortcuts") continue;
+    if (key === "shortcuts" || key === "wakeBus") continue;
     if (KNOWN_SETTING_KEYS.includes(key as SettingKey)) continue;
     const renamedTo = RENAMED_SETTING_KEYS[key];
     warn(
@@ -879,6 +901,30 @@ export function parseSettingsObject(
     if (Object.keys(shortcuts).length > 0) layer.shortcuts = shortcuts;
   }
 
+  if (raw.wakeBus !== undefined) {
+    if (!isPlainObject(raw.wakeBus)) {
+      throw new Error(
+        `${file}: settings.wakeBus must be an object; received ${describeValue(raw.wakeBus)}`,
+      );
+    }
+    for (const name of Object.keys(raw.wakeBus)) {
+      if (name !== "enabled") {
+        warn(
+          `${file}: settings.wakeBus.${name} was ignored; it is not a key this version reads (known keys: wakeBus.enabled)`,
+        );
+      }
+    }
+    const enabled = raw.wakeBus.enabled;
+    if (enabled !== undefined) {
+      if (typeof enabled !== "boolean") {
+        throw new Error(
+          `${file}: settings.wakeBus.enabled must be true or false; received ${describeValue(enabled)}`,
+        );
+      }
+      layer.wakeBus = { enabled };
+    }
+  }
+
   if (platform === "win32") {
     if (raw.posixShell !== undefined) {
       throw new Error(
@@ -1004,7 +1050,7 @@ export async function writeSettingsFile(
 
   for (const key of Object.keys(patch) as SettingKey[]) {
     const value = patch[key];
-    if (isShortcutSettingKey(key)) {
+    if (key.includes(".")) {
       assignSettingValue(currentSettings, key, value);
       continue;
     }

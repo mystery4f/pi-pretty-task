@@ -278,7 +278,7 @@ settings.shortcuts.tasks (from project) and settings.shortcuts.release (from age
 
 ## 四层配置、面板编辑与为什么只从一个地方读
 
-`"settings"` 一共十四个合法键：十二个扁平项（十个原项含两个平台的 shell 对，加上 `panelHeight` 与 `panelPosition`）加两个点分快捷键；页面按平台显示十二行（另一平台的 shell 对不列），并按 `PROCESS`、`NOTIFICATIONS & RETENTION`、`SHELL`、`SHORTCUTS`、`PANEL` 五组排版。它们全部在 `src/config/settings.ts` 里统一读取并合成一个 `Settings` 值交给需要它的模块（[ADR-0029](adr/0029-settings-in-config-files-and-panel.md)），按四层优先级从高到低决出当前生效值：
+`"settings"` 一共十五个合法键：十二个扁平项（十个原项含两个平台的 shell 对，加上 `panelHeight` 与 `panelPosition`）加两个点分快捷键 `shortcuts.tasks` / `shortcuts.release`，再加嵌套项 `wakeBus.enabled`（默认 `false`，需 `/reload`，见 [ADR-0064](adr/0064-machine-wide-wake-source-event-bus.md)）；页面按平台显示十三行（另一平台的 shell 对不列），并按 `PROCESS`、`NOTIFICATIONS & RETENTION`、`SHELL`、`SHORTCUTS`、`WAKE BUS`、`PANEL` 六组排版。它们全部在 `src/config/settings.ts` 里统一读取并合成一个 `Settings` 值交给需要它的模块（[ADR-0029](adr/0029-settings-in-config-files-and-panel.md)），按四层优先级从高到低决出当前生效值：
 
 - `env`：`process.env` 中的十个 `PI_PRETTY_TASK_*` 环境变量（已冻结为最高优先级覆盖层，未来新增配置项只进 `pretty-task.json`，不再新增环境变量）；
 - `project`：项目级 `<项目根>/.pi/pretty-task.json` 的 `"settings"` 对象；
@@ -302,6 +302,7 @@ settings.shortcuts.tasks (from project) and settings.shortcuts.release (from age
       "tasks": "shift+down",
       "release": "ctrl+shift+b"
     },
+    "wakeBus": { "enabled": false },
     "shell": "bash"
   },
   "templates": {
@@ -324,11 +325,13 @@ PI_PRETTY_TASK_NOTIFY_TIMEOUT is not a key this version reads; known keys: PI_PR
 
 **拼错的键不再是致命的**（ADR-0029，修订 2026-12-07）：顶层多写的段（如 `"plugins"`）、`"settings"` 里不认识的键（如 `"notifyy"`）、`"shortcuts"` 下不认识的叶子，都只跳过那一个键并记一条警告，扩展照常加载；警告只出现在 `/pretty-task-tasks` 设置页顶部的 `⚠` 行里，不在启动输出里。值仍然严格：类型不对、越界、`shortcuts` 里的值不是一个合法 KeyId，都在加载时抛错——值会进执行路径，坏值当场报错比跑到一半再炸好。旧的扁平名 `tasksShortcut` / `releaseShortcut` 同样只跳过并警告，警告里写明改成 `shortcuts.tasks` / `shortcuts.release`。
 
+
+`settings.wakeBus.enabled` 默认 `false`，此时行为与旧版逐字一致（每会话各自 watch、独占源只提示）。设为 `true` 并 `/reload` 后，首个需要总线的会话按需拉起每个 `agentDir` 一个机器级总线进程（Unix socket 或 Windows 命名管道），同一 Wake source instance 只 `watch()` 一次，事件按实例序号扇给订阅会话；每个会话仍有自己的订阅、`<cwd>/.pi/tasks/<sessionId>/sources/bus-cursors.json` 游标和每条 event-loop 记录的 200-key 去重环。`exclusive: true` 源在总线上只允许第一个订阅会话认领，其他会话收到 `exclusive-claimed` 且不进入监听；最后一个客户端断开 30 秒后总线退出。总线模式下 `ctx.state` 改为按机器实例落盘（用户级与项目级分开、带参数哈希），`process.cwd()` 不是会话目录（用 `ctx.dir`），`ctx.notify` 广播给该实例所有订阅会话，事件历史由总线唯一写者按 `reportOutcome` 合并。详见 [ADR-0064](adr/0064-machine-wide-wake-source-event-bus.md)。
 在 `/pretty-task-tasks` 面板列表页按 `s` 可进入配置视图（`mode = "settings"`，`←` 返回列表）：
 - 标题栏显示当前写回的目标文件作用域，默认 `project`，按 `t`（或 `Tab`）切换为 `agent`；
 - 每行展示配置项名、当前生效值、来源标记（`env` / `project` / `agent` / `default`）及当前目标文件中的值；若某项正被 `env` 覆盖，界面显式提示文件修改被环境变量遮蔽；
 - 按 `Enter` 切换枚举/开关项或编辑数值/路径项，按 `d` 清除当前目标文件中该项的设定（清除 `shell` / `posixShell` 时同层的 `*ShellPath` 一并清除），所有写回均通过 `writeAtomic` 原子更新 `"settings"` 并完整保留同文件内的 `"templates"`；
-- `outputCapBytes`、`maxRunningTasks`、`notify`、`foregroundTimeoutSeconds`、当前平台的 shell/路径、`panelHeight` 与 `panelPosition` 在保存后立即生效：前几项作用于后续新启动的任务与通知，`panelHeight` 直接重排当前面板，`panelPosition` 关掉当前面板并在新位置重开（仍停设置页并保留目标文件、页签、搜索文本与选中项）；`adoptForeground`、`retentionDays` 与两个快捷键固定标注 `requires /reload`：快捷键在加载时注册给 pi，注册无法撤销，所以面板里改了值要重载才生效。
+- `outputCapBytes`、`maxRunningTasks`、`notify`、`foregroundTimeoutSeconds`、当前平台的 shell/路径、`panelHeight` 与 `panelPosition` 在保存后立即生效：前几项作用于后续新启动的任务与通知，`panelHeight` 直接重排当前面板，`panelPosition` 关掉当前面板并在新位置重开（仍停设置页并保留目标文件、页签、搜索文本与选中项）；`adoptForeground`、`retentionDays`、两个快捷键与 `wakeBus.enabled` 固定标注 `requires /reload`：快捷键在加载时注册给 pi，注册无法撤销，所以面板里改了值要重载才生效。
 
 ## 面板高度与位置
 
