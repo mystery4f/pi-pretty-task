@@ -76,6 +76,7 @@
 - [Observation: pi-pretty-task summary widget framed and clickable](obs-2026-12-19-pi-pretty-task-summary-widget-framed-and-clickable.md)
 - [Observation: Release 1.17.1: clipboard paste in the release editor](obs-2026-12-20-release-1-17-1-clipboard-paste-in-the-release-editor.md)
 - [Observation: pi-pretty-task 1.17.2 release: coarse ages and quiet idle refresh](obs-2026-12-21-pi-pretty-task-1-17-2-release-coarse-ages-and-quiet-idle-ref.md)
+- [Observation: 缺陷票 #99-#102 修复完成与设置写入预校验落点](obs-2026-12-28-%E7%BC%BA%E9%99%B7%E7%A5%A8-99-102-%E4%BF%AE%E5%A4%8D%E5%AE%8C%E6%88%90%E4%B8%8E%E8%AE%BE%E7%BD%AE%E5%86%99%E5%85%A5%E9%A2%84%E6%A0%A1%E9%AA%8C%E8%90%BD%E7%82%B9.md)
 - [按键分支放错位置：测试全绿、实际不生效](panel-input-branch-nested-passes-tests-live-dead.md)
 - [Diagnosing a pi extension that is installed but not loaded](pi-extension-not-loaded-diagnosis-load-check.md)
 - [pi 扩展实例失效后的 sendMessage 抛出会杀死进程](pi-extension-stale-instance-unhandled-rejection.md)
