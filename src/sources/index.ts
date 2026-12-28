@@ -5,6 +5,7 @@
  */
 
 export * from "./check.js";
+export * from "./config.js";
 export * from "./context.js";
 export * from "./contract.js";
 export * from "./dedupe.js";

@@ -20,7 +20,11 @@ import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 
 import { resolveAgentDirectory } from "../config/settings.js";
-import { checkWakeSourceFile, readWakeSourceText } from "./check.js";
+import {
+  checkWakeSourceFile,
+  readWakeSourceText,
+  type WakeSourceReuseFingerprint,
+} from "./check.js";
 import { WakeSourceContextController, type WakeSourceTimers } from "./context.js";
 import {
   checkSourceShape,
@@ -95,6 +99,8 @@ export interface WakeSourcesLoadOptions {
   readonly cacheBust?: string;
   /** Dependency installer seam (tests); defaults to running `npm install`. */
   readonly runNpmInstall?: NpmInstallRunner;
+  /** Previous loaded handles a reload may reuse without re-importing unchanged files (ADR-0065). */
+  readonly reuse?: readonly LoadedWakeSource[];
 }
 
 /** Resolve the user agent dir from `$PI_CODING_AGENT_DIR` or the home default. */
@@ -156,6 +162,11 @@ interface Candidate {
   readonly factory?: (ctx: unknown) => unknown;
   readonly dir?: string;
   readonly context?: WakeSourceContextController;
+  /** Fixed source-level config params (ADR-0065); absent when no config file. */
+  readonly params?: Record<string, unknown>;
+  readonly canonicalParams?: string;
+  /** Previous handle reused when the file hash and config still match (ADR-0065). */
+  readonly reused?: LoadedWakeSource;
   readonly code?: string;
   readonly reason?: string;
 }
@@ -176,6 +187,25 @@ export async function loadWakeSources(
   const importModule =
     options.importModule ?? (async (url: string) => (await import(url)) as unknown);
 
+  const reusable = new Map<string, LoadedWakeSource>();
+  for (const handle of options.reuse ?? []) {
+    if (handle.layer === "builtin" || handle.file === undefined) continue;
+    reusable.set(`${handle.layer}\u0000${handle.file}`, handle);
+  }
+  const reuse =
+    options.reuse === undefined
+      ? undefined
+      : (fingerprint: WakeSourceReuseFingerprint): LoadedWakeSource | undefined => {
+          const handle = reusable.get(`${fingerprint.layer}\u0000${fingerprint.file}`);
+          if (
+            handle === undefined ||
+            handle.hash !== fingerprint.hash ||
+            handle.canonicalParams !== fingerprint.canonicalParams
+          ) {
+            return undefined;
+          }
+          return handle;
+        };
   const notices: string[] = [];
   const entryFor = (candidate: Candidate, status: WakeSourceEntryStatus): WakeSourceEntry => {
     const base: Record<string, unknown> = { layer: candidate.layer, status };
@@ -226,6 +256,7 @@ export async function loadWakeSources(
       readTextFile,
       ...(options.timers === undefined ? {} : { timers: options.timers }),
       ...(options.cacheBust === undefined ? {} : { cacheBust: options.cacheBust }),
+      ...(reuse === undefined ? {} : { reuse }),
     });
     return { ...checked, layer, file };
   };
@@ -269,6 +300,43 @@ export async function loadWakeSources(
   const winners = new Map<string, { layer: WakeSourceLayer; file?: string }>();
 
   for (const candidate of candidates) {
+    if (candidate.reused !== undefined) {
+      const reused = candidate.reused;
+      const sourceId = reused.id;
+      const reusedEntry = (status: WakeSourceEntryStatus): WakeSourceEntry => ({
+        layer: candidate.layer,
+        status,
+        id: sourceId,
+        ...(candidate.file !== undefined ? { file: candidate.file } : {}),
+        ...(reused.hash !== undefined ? { hash: reused.hash } : {}),
+        ...(reused.describe !== undefined ? { describe: reused.describe } : {}),
+        ...(reused.exclusive ? { exclusive: true } : {}),
+      });
+      const winner = winners.get(sourceId);
+      if (winner !== undefined) {
+        const entry = reusedEntry("skipped");
+        const withCode: WakeSourceEntry = {
+          ...entry,
+          code: "duplicate-id",
+          reason: `id "${sourceId}" is already provided by ${winner.layer}${winner.file ? ` (${winner.file})` : ""}`,
+        };
+        entries.push(withCode);
+        skipped.push(withCode);
+        const message = `wake source id conflict: "${sourceId}" from ${candidate.layer}${candidate.file ? ` (${candidate.file})` : ""} skipped because ${winner.layer} already defines it`;
+        notices.push(message);
+        log(message);
+        notify(message);
+        continue;
+      }
+      winners.set(sourceId, {
+        layer: candidate.layer,
+        ...(candidate.file !== undefined ? { file: candidate.file } : {}),
+      });
+      const entry: WakeSourceEntry = { ...reusedEntry("loaded"), handle: reused };
+      entries.push(entry);
+      loaded.push(reused);
+      continue;
+    }
     if (candidate.source === undefined || candidate.context === undefined) {
       const entry = entryFor(candidate, "pending");
       const isPending = candidate.code === "trust-required" || candidate.code === "trust-changed";
@@ -307,6 +375,7 @@ export async function loadWakeSources(
     const statePath = sourceStatePath(
       { cwd: options.projectDir, sessionId: options.sessionId },
       sourceId,
+      candidate.canonicalParams,
     );
     const store = new SourceStateStore(statePath);
     try {
@@ -389,6 +458,9 @@ export async function loadWakeSources(
       now,
       log,
       ...(spawnInstance === undefined ? {} : { spawnInstance }),
+      ...(candidate.params === undefined || candidate.canonicalParams === undefined
+        ? {}
+        : { params: candidate.params, canonicalParams: candidate.canonicalParams }),
     });
     winners.set(sourceId, {
       layer: candidate.layer,

@@ -6,7 +6,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -303,6 +303,252 @@ describe("per-loop params event runtime", () => {
     await waitFor("kept B and new A wake", () => loops.calls.length === 3);
     await settle();
     expect(loops.calls.map((call) => call.id).sort()).toEqual(["a1", "a2", "b1"]);
+  });
+  it("applies source-level fixed config params, shallow merges loops, reuses unchanged handles and rebuilds on config change, invalid config or removal", async () => {
+    const scope = await setup();
+    await writeFile(scope.sourcePath, sourceText(scope.markerKey, "v1"));
+    const configPath = join(userWakeSourcesDirectory(scope.agentDir), "multi.params.json");
+    const fixed = { tag: "base", nested: { a: 1 }, list: [1] };
+    const fixedLabel = '{"list":[1],"nested":{"a":1},"tag":"base"}';
+    const upLabel = '{"extra":1,"list":[1],"nested":{"a":1},"tag":"up"}';
+    await writeFile(configPath, JSON.stringify(fixed));
+    const loops = new FakeLoopStore();
+    loops.add(undefined, "none");
+    loops.add({ tag: "base", nested: { a: 1 }, list: [1] }, "same");
+    loops.add({ tag: "up", extra: 1 }, "up");
+    let clock = 1_000_000;
+    const runtime = new EventRuntime({
+      loops: loops as never,
+      wakes: wakeDesk,
+      agentDir: scope.agentDir,
+      projectDir: scope.projectDir,
+      now: () => clock,
+    });
+    cleanup.push(() => runtime.shutdown());
+    const turn = { ...scope.scope };
+    await runtime.attach(turn);
+    await runtime.listen({ ...turn, id: "none" });
+    await runtime.listen({ ...turn, id: "same" });
+    await runtime.listen({ ...turn, id: "up" });
+
+    const events = scope.registry().events;
+    expect(events.filter((line) => line === `factory:v1:${fixedLabel}`)).toHaveLength(1);
+    expect(events.filter((line) => line === `watch:v1:${fixedLabel}`)).toHaveLength(1);
+    expect(events.filter((line) => line === `factory:v1:${upLabel}`)).toHaveLength(1);
+    expect(events).not.toContain("factory:v1:none");
+    expect(loops.tasks.get("none")?.params).toBeUndefined();
+    expect(loops.tasks.get("same")?.params).toEqual({ tag: "base", nested: { a: 1 }, list: [1] });
+    expect(loops.tasks.get("up")?.params).toEqual({ tag: "up", extra: 1 });
+
+    const presence = await readWakePresence(scope.agentDir);
+    expect(presence).toHaveLength(2);
+    expect(presence.map((record) => record.params)).toEqual(
+      expect.arrayContaining([fixed, { extra: 1, list: [1], nested: { a: 1 }, tag: "up" }]),
+    );
+    await waitFor("config default state at its effective params path", async () => {
+      const store = new SourceStateStore(
+        sourceStatePath(turn, "multi", canonicalWakeParams(fixed)),
+      );
+      await store.load();
+      return (store.get() as { seen?: number } | undefined)?.seen === 1;
+    });
+
+    scope.registry().emits[fixedLabel]?.({ key: "e1" });
+    await waitFor("default instance wakes both loops", () => loops.calls.length === 2);
+    await settle();
+    expect(loops.calls.map((call) => call.id).sort()).toEqual(["none", "same"]);
+
+    loops.calls.splice(0);
+    const noneTask = loops.tasks.get("none");
+    if (noneTask === undefined) throw new Error("missing none loop");
+    noneTask.dedupeWindow = ["e2"];
+    clock += 31_000;
+    scope.registry().emits[fixedLabel]?.({ key: "e2" });
+    await waitFor("same loop wakes alone", () => loops.calls.length === 1);
+    await settle();
+    expect(loops.calls.map((call) => call.id)).toEqual(["same"]);
+
+    loops.calls.splice(0);
+    clock += 31_000;
+    scope.registry().emits[upLabel]?.({ key: "up-1" });
+    await waitFor("up instance wakes alone", () => loops.calls.length === 1);
+    expect(loops.calls.map((call) => call.id)).toEqual(["up"]);
+
+    // Unchanged source and config reuse the handle: no factory, watch or stop.
+    scope.registry().events.length = 0;
+    const unchanged = await runtime.reload(turn);
+    expect(unchanged.ok).toBe(true);
+    expect(unchanged.changed).toEqual([]);
+    expect(unchanged.unchanged).toEqual(["multi"]);
+    expect(unchanged.failures).toEqual([]);
+    expect(scope.registry().events).toEqual([]);
+    loops.calls.splice(0);
+    clock += 31_000;
+    scope.registry().emits[fixedLabel]?.({ key: "e3" });
+    await waitFor("reused watch still receives events", () => loops.calls.length === 2);
+
+    // A config-only edit rebuilds the active instances with the new fixed params.
+    const changedFixed = { tag: "base", nested: { a: 1 }, list: [1], added: true };
+    const changedDefaultLabel = '{"added":true,"list":[1],"nested":{"a":1},"tag":"base"}';
+    const changedUpLabel = '{"added":true,"extra":1,"list":[1],"nested":{"a":1},"tag":"up"}';
+    await writeFile(configPath, JSON.stringify(changedFixed));
+    scope.registry().events.length = 0;
+    loops.calls.splice(0);
+    const changed = await runtime.reload(turn);
+    expect(changed.ok).toBe(true);
+    expect(changed.changed).toEqual(["multi"]);
+    expect(changed.failures).toEqual([]);
+    expect(scope.registry().events).toContain(`stop:v1:${fixedLabel}`);
+    expect(scope.registry().events).toContain(`stop:v1:${upLabel}`);
+    expect(
+      scope.registry().events.filter((line) => line === `factory:v1:${changedDefaultLabel}`),
+    ).toHaveLength(1);
+    expect(
+      scope.registry().events.filter((line) => line === `watch:v1:${changedDefaultLabel}`),
+    ).toHaveLength(1);
+    expect(
+      scope.registry().events.filter((line) => line === `factory:v1:${changedUpLabel}`),
+    ).toHaveLength(1);
+    expect([...changed.listening].sort()).toEqual(
+      [`multi ${changedDefaultLabel}`, `multi ${changedUpLabel}`].sort(),
+    );
+    const presenceAfterChange = await readWakePresence(scope.agentDir);
+    expect(presenceAfterChange).toHaveLength(2);
+    expect(presenceAfterChange.map((record) => record.params)).toEqual(
+      expect.arrayContaining([
+        changedFixed,
+        { added: true, extra: 1, list: [1], nested: { a: 1 }, tag: "up" },
+      ]),
+    );
+
+    // An invalid config keeps the old handles and watches.
+    await writeFile(configPath, "[]");
+    scope.registry().events.length = 0;
+    loops.calls.splice(0);
+    const invalid = await runtime.reload(turn);
+    expect(invalid.ok).toBe(true);
+    expect(invalid.failures.join("\n")).toContain("invalid-config");
+    expect(invalid.kept).toEqual(
+      expect.arrayContaining([`multi ${changedDefaultLabel}`, `multi ${changedUpLabel}`]),
+    );
+    expect(scope.registry().events).toEqual([]);
+    clock += 31_000;
+    scope.registry().emits[changedDefaultLabel]?.({ key: "still-here" });
+    await waitFor("kept watch wakes after invalid config", () => loops.calls.length === 2);
+    await settle();
+    expect(loops.calls.map((call) => call.id).sort()).toEqual(["none", "same"]);
+
+    // Removing the config returns no-loop-params to the bare source identity.
+    await rm(configPath);
+    scope.registry().events.length = 0;
+    loops.calls.splice(0);
+    const removed = await runtime.reload(turn);
+    expect(removed.ok).toBe(true);
+    expect(removed.changed).toEqual(["multi"]);
+    expect(removed.failures).toEqual([]);
+    const sameRawLabel = '{"list":[1],"nested":{"a":1},"tag":"base"}';
+    const upRawLabel = '{"extra":1,"tag":"up"}';
+    expect([...removed.listening].sort()).toEqual(
+      ["multi", `multi ${sameRawLabel}`, `multi ${upRawLabel}`].sort(),
+    );
+    expect(scope.registry().events).toContain("factory:v1:none");
+    expect(removed.kept).toEqual([]);
+    const presenceAfterRemoval = await readWakePresence(scope.agentDir);
+    expect(presenceAfterRemoval).toHaveLength(3);
+    expect(presenceAfterRemoval.some((record) => record.params === undefined)).toBe(true);
+    expect(loops.tasks.get("same")?.params).toEqual({ tag: "base", nested: { a: 1 }, list: [1] });
+  });
+
+  it("merges old instances into one new watch when a config change makes their effective params converge", async () => {
+    const scope = await setup();
+    await writeFile(scope.sourcePath, sourceText(scope.markerKey, "v1"));
+    const configPath = join(userWakeSourcesDirectory(scope.agentDir), "multi.params.json");
+    await writeFile(configPath, JSON.stringify({ a: 1 }));
+    const loops = new FakeLoopStore();
+    loops.add(undefined, "base");
+    loops.add({ b: 2 }, "extra");
+    let clock = 1_000_000;
+    const runtime = new EventRuntime({
+      loops: loops as never,
+      wakes: wakeDesk,
+      agentDir: scope.agentDir,
+      projectDir: scope.projectDir,
+      now: () => clock,
+    });
+    cleanup.push(() => runtime.shutdown());
+    const turn = { ...scope.scope };
+    await runtime.attach(turn);
+    await runtime.listen({ ...turn, id: "base" });
+    await runtime.listen({ ...turn, id: "extra" });
+
+    const baseLabel = '{"a":1}';
+    const mergedLabel = '{"a":1,"b":2}';
+    const initialPresence = await readWakePresence(scope.agentDir);
+    expect(initialPresence).toHaveLength(2);
+    expect(initialPresence.map((record) => record.params)).toEqual(
+      expect.arrayContaining([{ a: 1 }, { a: 1, b: 2 }]),
+    );
+    const initialEvents = scope.registry().events;
+    expect(initialEvents.filter((line) => line === `factory:v1:${baseLabel}`)).toHaveLength(1);
+    expect(initialEvents.filter((line) => line === `factory:v1:${mergedLabel}`)).toHaveLength(1);
+    expect(initialEvents.filter((line) => line === `watch:v1:${mergedLabel}`)).toHaveLength(1);
+
+    // The new config makes the default loop and the loop with {b:2} share one
+    // effective params set: both old watches collapse into the fresh default.
+    await writeFile(configPath, JSON.stringify({ a: 1, b: 2 }));
+    scope.registry().events.length = 0;
+    loops.calls.splice(0);
+    const reloaded = await runtime.reload(turn);
+    expect(reloaded.ok).toBe(true);
+    expect(reloaded.changed).toEqual(["multi"]);
+    expect(reloaded.failures).toEqual([]);
+    expect([...reloaded.listening]).toEqual([`multi ${mergedLabel}`]);
+    const events = scope.registry().events;
+    expect(events).toContain(`stop:v1:${baseLabel}`);
+    expect(events).toContain(`stop:v1:${mergedLabel}`);
+    expect(events.filter((line) => line === `factory:v1:${mergedLabel}`)).toHaveLength(1);
+    expect(events.filter((line) => line === `watch:v1:${mergedLabel}`)).toHaveLength(1);
+    expect(events).not.toContain(`watch:v1:${baseLabel}`);
+    const presence = await readWakePresence(scope.agentDir);
+    expect(presence).toHaveLength(1);
+    expect(presence[0]?.params).toEqual({ a: 1, b: 2 });
+
+    await waitFor("merged watch loads the surviving instance state", async () => {
+      const store = new SourceStateStore(
+        sourceStatePath(turn, "multi", canonicalWakeParams({ a: 1, b: 2 })),
+      );
+      await store.load();
+      return (store.get() as { seen?: number } | undefined)?.seen === 2;
+    });
+
+    clock += 31_000;
+    scope.registry().emits[mergedLabel]?.({ key: "converged" });
+    await waitFor("one event wakes both converged loops", () => loops.calls.length === 2);
+    await settle();
+    expect(loops.calls.map((call) => call.id).sort()).toEqual(["base", "extra"]);
+  });
+  it("rejects listen when merged config and loop params exceed the limit without subscribing or writing presence", async () => {
+    const scope = await setup();
+    await writeFile(scope.sourcePath, sourceText(scope.markerKey, "v1"));
+    const configPath = join(userWakeSourcesDirectory(scope.agentDir), "multi.params.json");
+    await writeFile(configPath, JSON.stringify({ big: "x".repeat(4000) }));
+    const loops = new FakeLoopStore();
+    loops.add({ extra: "y".repeat(200) }, "too-big");
+    const runtime = new EventRuntime({
+      loops: loops as never,
+      wakes: wakeDesk,
+      agentDir: scope.agentDir,
+      projectDir: scope.projectDir,
+      now: () => 1_000_000,
+    });
+    cleanup.push(() => runtime.shutdown());
+    const turn = { ...scope.scope };
+    await runtime.attach(turn);
+    await expect(runtime.listen({ ...turn, id: "too-big" })).rejects.toThrow(/4096/);
+    expect(loops.tasks.get("too-big")?.listening).toBe(false);
+    expect(await readWakePresence(scope.agentDir)).toEqual([]);
+    expect(scope.registry().events.some((line) => line.startsWith("watch:"))).toBe(false);
+    expect(scope.registry().events.filter((line) => line.startsWith("factory:"))).toHaveLength(1);
   });
 });
 

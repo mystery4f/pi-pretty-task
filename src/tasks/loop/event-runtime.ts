@@ -12,6 +12,7 @@
 
 import {
   boundWakePayload,
+  effectiveWakeParams,
   type LoadedWakeSource,
   loadWakeSources,
   readWakePresence,
@@ -30,7 +31,7 @@ import {
   wakeExclusiveNotice,
   writeWakePresence,
 } from "../../sources/index.js";
-import { canonicalWakeParams, wakeInstanceKey, wakeInstanceLabel } from "../../sources/params.js";
+import { wakeInstanceKey, wakeInstanceLabel } from "../../sources/params.js";
 import type { TaskScope } from "../base/runtime-state.js";
 import {
   LoopInputError,
@@ -55,28 +56,43 @@ interface WatchEntry {
   readonly loopIds: Set<string>;
 }
 
-function identityOf(
+type TaskIdentityResult =
+  | { readonly ok: true; readonly identity: InstanceIdentity }
+  | { readonly ok: false; readonly reason: string };
+
+function identityFromEffective(
   sourceId: string,
-  params: Record<string, unknown> | undefined,
+  effective: {
+    readonly params?: Readonly<Record<string, unknown>>;
+    readonly canonicalParams?: string;
+  },
 ): InstanceIdentity {
-  if (params === undefined) return { key: sourceId, sourceId, label: sourceId };
-  const canonical = canonicalWakeParams(params);
+  const canonical = effective.canonicalParams;
+  if (canonical === undefined) return { key: sourceId, sourceId, label: sourceId };
+  const params = effective.params === undefined ? undefined : { ...effective.params };
   return {
     key: wakeInstanceKey(sourceId, canonical),
     sourceId,
     canonicalParams: canonical,
-    params,
+    ...(params === undefined ? {} : { params }),
     label: wakeInstanceLabel(sourceId, canonical),
   };
 }
 
-function identityForTask(task: {
-  readonly trigger: { readonly source: string };
-  readonly params?: Record<string, unknown>;
-}): InstanceIdentity {
-  return identityOf(task.trigger.source, task.params);
+function identityForTask(
+  task: {
+    readonly trigger: { readonly source: string };
+    readonly params?: Record<string, unknown>;
+  },
+  handle: LoadedWakeSource | undefined,
+): TaskIdentityResult {
+  const effective = effectiveWakeParams(handle?.params, task.params);
+  if (!effective.ok) return { ok: false, reason: effective.reason };
+  return {
+    ok: true,
+    identity: identityFromEffective(task.trigger.source, effective),
+  };
 }
-
 interface SessionRuntime {
   readonly scope: TaskScope;
   snapshot?: WakeSourcesSnapshot;
@@ -195,13 +211,16 @@ export class EventRuntime {
    */
   async attach(scope: TaskScope): Promise<void> {
     const session = this.sessionFor(scope);
-    await this.ensureSnapshot(session);
+    const snapshot = await this.ensureSnapshot(session);
     const views = await this.loops.list(scope);
     for (const view of views) {
       const task = view.task;
       if (task.kind !== "event-loop" || !task.listening) continue;
       try {
-        const identity = identityForTask(task);
+        const handle = snapshot.loaded.find((source) => source.id === task.trigger.source);
+        const resolved = identityForTask(task, handle);
+        if (!resolved.ok) throw new Error(resolved.reason);
+        const identity = resolved.identity;
         await this.subscribe(session, task.id, identity);
         await this.writePresence(session, identity);
         if (task.lastFireAt !== undefined) {
@@ -314,15 +333,23 @@ export class EventRuntime {
         "Only an event loop listens; a scheduled loop fires on its own schedule.",
       );
     }
-    const identity = identityForTask(task);
     const snapshot = await this.ensureSnapshot(session);
-    if (!snapshot.loaded.some((candidate) => candidate.id === identity.sourceId)) {
+    const sourceId = task.trigger.source;
+    const handle = snapshot.loaded.find((candidate) => candidate.id === sourceId);
+    if (handle === undefined) {
       const available = snapshot.loaded.map((candidate) => candidate.id);
       const names = available.length > 0 ? available.join(", ") : "none";
       throw new LoopInputError(
-        `Wake source "${identity.sourceId}" is not loaded in this session; loaded sources: ${names}.`,
+        `Wake source "${sourceId}" is not loaded in this session; loaded sources: ${names}.`,
       );
     }
+    const resolved = identityForTask(task, handle);
+    if (!resolved.ok) {
+      throw new LoopInputError(
+        `Cannot listen to loop "${scope.id}" on wake source "${sourceId}" with effective params: ${resolved.reason}.`,
+      );
+    }
+    const identity = resolved.identity;
     try {
       await this.subscribe(session, scope.id, identity);
     } catch (error) {
@@ -366,16 +393,18 @@ export class EventRuntime {
         "Only an event loop listens; a scheduled loop fires on its own schedule.",
       );
     }
-    const identity = identityForTask(task);
     const updated = await this.loops.setListening({ ...scope }, false);
-    const stopped = await this.removeSubscription(session, scope.id, identity.key);
-    if (stopped) {
-      await removeWakePresence(
-        this.agentDir,
-        identity.sourceId,
-        session.scope.sessionId,
-        identity.canonicalParams,
-      ).catch(() => undefined);
+    const found = this.findWatchForLoop(session, scope.id);
+    if (found !== undefined) {
+      const stopped = await this.removeSubscription(session, scope.id, found.key);
+      if (stopped) {
+        await removeWakePresence(
+          this.agentDir,
+          found.watch.identity.sourceId,
+          session.scope.sessionId,
+          found.watch.identity.canonicalParams,
+        ).catch(() => undefined);
+      }
     }
     return updated;
   }
@@ -388,14 +417,15 @@ export class EventRuntime {
     if (view.task.listening) await this.loops.setListening({ ...scope, id }, false);
     const session = this.sessions.get(sessionKey(scope));
     if (session === undefined) return;
-    const identity = identityForTask(view.task);
-    const stopped = await this.removeSubscription(session, id, identity.key);
+    const found = this.findWatchForLoop(session, id);
+    if (found === undefined) return;
+    const stopped = await this.removeSubscription(session, id, found.key);
     if (stopped) {
       await removeWakePresence(
         this.agentDir,
-        identity.sourceId,
+        found.watch.identity.sourceId,
         session.scope.sessionId,
-        identity.canonicalParams,
+        found.watch.identity.canonicalParams,
       ).catch(() => undefined);
     }
   }
@@ -463,6 +493,7 @@ export class EventRuntime {
         now: this.now,
         log: this.log,
         cacheBust: `${String(this.now())}-${String(++this.reloadSequence)}`,
+        reuse: oldLoadedList,
       });
     } catch (error) {
       const message = errorMessage(error);
@@ -506,44 +537,125 @@ export class EventRuntime {
         handleForId.set(fresh.id, fresh);
         continue;
       }
-      const same = old.layer === fresh.layer && old.file === fresh.file && old.hash === fresh.hash;
+      const same =
+        old.layer === fresh.layer &&
+        old.file === fresh.file &&
+        old.hash === fresh.hash &&
+        old.canonicalParams === fresh.canonicalParams;
       if (same) {
         unchanged.push(fresh.id);
         handleForId.set(fresh.id, old);
-        await fresh.discard();
+        if (fresh !== old) await fresh.discard();
         continue;
       }
       changed.push(fresh.id);
       handleForId.set(fresh.id, fresh);
-      const watches = [...session.watches.values()].filter(
-        (watch) => watch.identity.sourceId === fresh.id,
+      const oldEntries = [...session.watches.entries()].filter(
+        ([, watch]) => watch.identity.sourceId === fresh.id,
       );
-      for (const watch of watches) {
+      const loopOwner = new Map<string, { key: string; watch: WatchEntry }>();
+      for (const [key, watch] of oldEntries) {
+        for (const loopId of watch.loopIds) loopOwner.set(loopId, { key, watch });
+      }
+      const groups = new Map<string, { identity: InstanceIdentity; loopIds: Set<string> }>();
+      const stayOld = new Set<string>();
+      for (const loopId of loopOwner.keys()) {
+        const view = await this.loops.get(session.scope, loopId);
+        const task = view?.task;
+        const owner = loopOwner.get(loopId);
+        if (task === undefined || task.kind !== "event-loop" || !task.listening) continue;
+        const resolved = identityForTask(task, fresh);
+        if (!resolved.ok) {
+          const label = owner?.watch.identity.label ?? fresh.id;
+          const message = `wake source instance ${label} reload failed: ${resolved.reason}`;
+          this.log(message);
+          failures.push(message);
+          kept.push(label);
+          stayOld.add(loopId);
+          continue;
+        }
+        const existing = groups.get(resolved.identity.key);
+        if (existing === undefined) {
+          groups.set(resolved.identity.key, {
+            identity: resolved.identity,
+            loopIds: new Set([loopId]),
+          });
+        } else {
+          existing.loopIds.add(loopId);
+        }
+      }
+      const replacements: Array<{
+        readonly identity: InstanceIdentity;
+        readonly loopIds: Set<string>;
+        readonly replacement: LoadedWakeSource;
+      }> = [];
+      for (const group of groups.values()) {
         let replacement: LoadedWakeSource;
-        if (watch.identity.params === undefined) {
+        if (group.identity.canonicalParams === fresh.canonicalParams) {
           replacement = fresh;
         } else {
           try {
-            replacement = await fresh.spawnInstance(watch.identity.params);
+            replacement = await fresh.spawnInstance(group.identity.params ?? {});
           } catch (error) {
-            const message = `wake source instance ${watch.identity.label} reload failed: ${errorMessage(error)}`;
+            const message = `wake source instance ${group.identity.label} reload failed: ${errorMessage(error)}`;
             this.log(message);
             failures.push(message);
-            kept.push(watch.identity.label);
+            kept.push(group.identity.label);
+            for (const loopId of group.loopIds) stayOld.add(loopId);
             continue;
           }
         }
-        await watch.source.stop().catch(() => undefined);
-        await replacement.reloadState().catch(() => undefined);
-        const next: WatchEntry = {
-          identity: watch.identity,
-          source: replacement,
-          loopIds: watch.loopIds,
-        };
-        session.watches.set(watch.identity.key, next);
-        replacement.start((event) => this.enqueue(session, watch.identity.key, event));
+        replacements.push({ ...group, replacement });
       }
-      await old.stop().catch(() => undefined);
+      await Promise.all(
+        oldEntries.map(([, watch]) => watch.source.flushState().catch(() => undefined)),
+      );
+      for (const group of replacements) {
+        await group.replacement.reloadState().catch(() => undefined);
+      }
+      const retired = new Map<string, WatchEntry>();
+      for (const [key, watch] of oldEntries) {
+        const remaining = new Set<string>();
+        for (const loopId of watch.loopIds) {
+          if (stayOld.has(loopId)) remaining.add(loopId);
+        }
+        const replacementGroup = replacements.find((group) => group.identity.key === key);
+        if (replacementGroup !== undefined) {
+          for (const loopId of remaining) replacementGroup.loopIds.add(loopId);
+          retired.set(key, watch);
+          continue;
+        }
+        if (remaining.size === 0) {
+          session.watches.delete(key);
+          retired.set(key, watch);
+        } else {
+          watch.loopIds.clear();
+          for (const loopId of remaining) watch.loopIds.add(loopId);
+        }
+      }
+      for (const group of replacements) {
+        const watch: WatchEntry = {
+          identity: group.identity,
+          source: group.replacement,
+          loopIds: group.loopIds,
+        };
+        session.watches.set(group.identity.key, watch);
+        group.replacement.start((event) => this.enqueue(session, group.identity.key, event));
+      }
+      for (const [key, watch] of retired) {
+        await watch.source.stop().catch(() => undefined);
+        const stillPresent = session.watches.get(key);
+        if (stillPresent === undefined || stillPresent.identity.key !== watch.identity.key) {
+          await removeWakePresence(
+            this.agentDir,
+            watch.identity.sourceId,
+            session.scope.sessionId,
+            watch.identity.canonicalParams,
+          ).catch(() => undefined);
+        }
+      }
+      const oldStillWatched = [...session.watches.values()].some((watch) => watch.source === old);
+      if (!oldStillWatched) await old.stop().catch(() => undefined);
     }
 
     for (const old of oldLoadedList) {
@@ -610,12 +722,25 @@ export class EventRuntime {
       for (const view of views) {
         const task = view.task;
         if (task.kind !== "event-loop" || !task.listening) continue;
-        const identity = identityForTask(task);
-        if (!session.snapshot.loaded.some((source) => source.id === identity.sourceId)) continue;
+        const handle = session.snapshot.loaded.find((source) => source.id === task.trigger.source);
+        if (handle === undefined) continue;
+        const resolved = identityForTask(task, handle);
+        if (!resolved.ok) {
+          this.log(`could not restore event loop ${task.id}: ${resolved.reason}`);
+          continue;
+        }
+        const identity = resolved.identity;
         try {
           const watch = session.watches.get(identity.key);
           if (watch !== undefined) {
             watch.loopIds.add(task.id);
+            await this.writePresence(session, identity);
+            if (task.lastFireAt !== undefined) {
+              this.lastFireAt.set(loopKey(scope, task.id), task.lastFireAt);
+            }
+            if ((task.pendingWakeCount ?? 0) > 0) {
+              this.scheduleCatchUp(session, task.id, identity.sourceId);
+            }
             continue;
           }
           await this.subscribe(session, task.id, identity);
@@ -695,6 +820,15 @@ export class EventRuntime {
     });
     return session.snapshot;
   }
+  private findWatchForLoop(
+    session: SessionRuntime,
+    loopId: string,
+  ): { readonly key: string; readonly watch: WatchEntry } | undefined {
+    for (const [key, watch] of session.watches) {
+      if (watch.loopIds.has(loopId)) return { key, watch };
+    }
+    return undefined;
+  }
 
   private async subscribe(
     session: SessionRuntime,
@@ -714,7 +848,10 @@ export class EventRuntime {
       );
     }
     let source: LoadedWakeSource;
-    if (identity.canonicalParams === undefined) {
+    if (
+      identity.canonicalParams === undefined ||
+      identity.canonicalParams === handle.canonicalParams
+    ) {
       source = handle;
     } else {
       source = await handle.spawnInstance(identity.params ?? {});
@@ -819,8 +956,10 @@ export class EventRuntime {
     if (view === undefined) return;
     const task = view.task;
     if (task.kind !== "event-loop") return;
-    const taskCanonical = task.params === undefined ? undefined : canonicalWakeParams(task.params);
-    if (taskCanonical !== identity.canonicalParams) return;
+    const handle = session.snapshot?.loaded.find((source) => source.id === task.trigger.source);
+    const effective = effectiveWakeParams(handle?.params, task.params);
+    if (!effective.ok) return;
+    if (effective.canonicalParams !== identity.canonicalParams) return;
     if (!task.listening || task.status !== "running") return;
 
     const ring = WakeDedupeRing.fromJSON(task.dedupeWindow);
