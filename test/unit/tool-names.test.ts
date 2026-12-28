@@ -4,7 +4,7 @@
  * first, and two extensions that both claim `bg_*` cannot coexist: the model calls
  * one name and cannot tell which extension answered.
  *
- * So the set is asserted literally — exactly fifteen prefixed names, no aliases, one
+ * So the set is asserted literally — exactly sixteen prefixed names, no aliases, one
  * name per tool — and the descriptions are checked for a bare spelling that would
  * send the model to a name that is not registered.
  *
@@ -42,6 +42,7 @@ const EXPECTED_TOOL_NAMES = [
   "pretty_task_loop_listen",
   "pretty_task_loop_unlisten",
   "pretty_task_wake_detail",
+  "pretty_task_wake_sources",
 ] as const;
 
 /** The names this package registered before the prefix; none may survive. */
@@ -65,7 +66,7 @@ async function loadHarness() {
 }
 
 describe("the registered tool names", () => {
-  it("registers exactly the fifteen pretty_task_ names and nothing else", async () => {
+  it("registers exactly the sixteen pretty_task_ names and nothing else", async () => {
     const harness = await loadHarness();
 
     expect([...harness.toolNames].sort()).toEqual([...EXPECTED_TOOL_NAMES].sort());

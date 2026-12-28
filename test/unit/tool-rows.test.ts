@@ -35,6 +35,7 @@ const CALLS: ReadonlyArray<[PrettyToolName, Record<string, unknown>, string]> = 
   ["pretty_task_loop_fire", { id: "lp-9f3kd" }, "loop fire"],
   ["pretty_task_loop_delete", { id: "lp-9f3kd" }, "loop delete"],
   ["pretty_task_wake_detail", { source: "mail", key: "msg-1" }, "wake detail"],
+  ["pretty_task_wake_sources", {}, "wake sources"],
 ];
 
 describe("the pretty_task call row", () => {

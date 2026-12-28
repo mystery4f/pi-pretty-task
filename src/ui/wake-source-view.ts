@@ -11,6 +11,7 @@ import { basename } from "node:path";
 import type { WorkspaceDependenciesResult } from "../sources/dependencies.js";
 import { canonicalWakeParams, wakeInstanceKey } from "../sources/params.js";
 import { wakeExclusiveNotice } from "../sources/presence.js";
+import { formatAge } from "../tasks/base/format.js";
 import type { TaskScope } from "../tasks/base/runtime-state.js";
 import type { EventRuntime } from "../tasks/loop/event-runtime.js";
 import type { LoopTasks } from "../tasks/loop/loop-tasks.js";
@@ -94,6 +95,7 @@ export async function readWakeSourceView(
       id,
       ...(entry.id === undefined ? {} : { sourceId: entry.id }),
       ...(entry.file === undefined ? {} : { file: entry.file }),
+      ...(entry.params === undefined ? {} : { params: { ...entry.params } }),
       ...(entry.code === undefined ? {} : { code: entry.code }),
       layer: entry.layer,
       state: sourceState(entry),
@@ -153,4 +155,79 @@ export async function readWakeSourceView(
     });
   });
   return { sources, dependencies: state.dependencies ?? [] };
+}
+
+/** The display name of one row: the loaded source id, or the file-name fallback. */
+export function wakeSourceName(source: PanelWakeSource): string {
+  return source.sourceId ?? source.id;
+}
+
+/** The next step that clears one loader code, when the read model knows one. */
+export function wakeSourceNextSteps(code: string | undefined, file: string | undefined): string[] {
+  if (code === "trust-required" || code === "trust-changed") {
+    return [
+      file === undefined
+        ? "Next: run /pretty-task-trust-source <path>."
+        : `Next: /pretty-task-trust-source ${file}`,
+    ];
+  }
+  if (code === "read-failed") {
+    return ["Next: check the source path and run /pretty-task-reload-sources."];
+  }
+  if (code === "import-failed") {
+    return ["Next: fix the import or dependency error, then run /pretty-task-reload-sources."];
+  }
+  if (code === "invalid-config") {
+    return ["Next: fix the params file, then run /pretty-task-reload-sources."];
+  }
+  if (
+    code === "unsupported-api-version" ||
+    code === "invalid-shape" ||
+    code === "factory-failed" ||
+    code === "duplicate-id"
+  ) {
+    return ["Next: fix the source and run /pretty-task-reload-sources."];
+  }
+  if (code === "id-changed") {
+    return ["Next: run /pretty-task-reload-sources, then retry."];
+  }
+  return [];
+}
+
+/** The next step for one row: its loader code first, otherwise any non-found state. */
+export function nextStepsForSource(source: PanelWakeSource): string[] {
+  const steps = wakeSourceNextSteps(source.code, source.file);
+  if (steps.length > 0) return steps;
+  if (source.state !== "found") {
+    return ["Next: fix the source and run /pretty-task-reload-sources."];
+  }
+  return [];
+}
+
+/** The one detail block `/pretty-task-test-source` and the source-list tool print. */
+export function formatWakeSourceDetail(
+  source: PanelWakeSource,
+  sessionId: string,
+  now: number,
+): string[] {
+  const lines = [
+    `id: ${wakeSourceName(source)}`,
+    `layer: ${source.layer}`,
+    `file: ${source.file ?? "(builtin)"}`,
+    `describe: ${source.describe ?? "(none)"}`,
+    ...(source.params === undefined ? [] : [`params: ${canonicalWakeParams(source.params)}`]),
+    `state: ${wakeSourceStateText(source)}`,
+  ];
+  if (source.code !== undefined) lines.push(`code: ${source.code}`);
+  if (source.reason !== undefined) lines.push(`reason: ${source.reason}`);
+  const status = source.listeners.length > 0 ? "listening" : "idle";
+  lines.push(`listeners: ${status} (${wakeSourceListenerText(source.listeners, sessionId)})`);
+  const lastEvent =
+    source.lastEventAt === undefined
+      ? "never"
+      : `${new Date(source.lastEventAt).toISOString()} (${formatAge(now - source.lastEventAt)} ago)`;
+  lines.push(`last event: ${lastEvent}`);
+  lines.push(`last error: ${source.lastError ?? "none"}`);
+  if (source.exclusiveNotice !== undefined) lines.push(`Notice: ${source.exclusiveNotice}`);
+  return lines;
 }

@@ -26,7 +26,6 @@ import {
   wakeSourceContentHash,
   wakeSourceTrustFile,
 } from "../sources/loader.js";
-import { canonicalWakeParams } from "../sources/params.js";
 import {
   runWakeSourceTrial,
   WAKE_SOURCE_TRIAL_STOP_TIMEOUT_MS,
@@ -40,14 +39,16 @@ import {
   trustSourceFile,
 } from "../sources/trust.js";
 import { ensureScopeWakeSourceWorkspaces } from "../sources/workspace.js";
-import { formatAge, formatDuration } from "../tasks/base/format.js";
+import { formatDuration } from "../tasks/base/format.js";
 import type { TaskScope } from "../tasks/base/runtime-state.js";
 import type { EventRuntime, SourceReloadReport } from "../tasks/loop/event-runtime.js";
 import type { LoopTasks } from "../tasks/loop/loop-tasks.js";
 import type { PanelWakeSource } from "./panel/model.js";
 import {
+  formatWakeSourceDetail,
+  nextStepsForSource,
   readWakeSourceView,
-  wakeSourceListenerText,
+  wakeSourceNextSteps,
   wakeSourceStateText,
 } from "./wake-source-view.js";
 
@@ -322,43 +323,6 @@ function resolveSourceMatches(
   });
 }
 
-function sourceNextSteps(code: string | undefined, file: string | undefined): string[] {
-  if (code === "trust-required" || code === "trust-changed") {
-    return [
-      file === undefined
-        ? "Next: run /pretty-task-trust-source <path>."
-        : `Next: /pretty-task-trust-source ${file}`,
-    ];
-  }
-  if (code === "read-failed") {
-    return ["Next: check the source path and run /pretty-task-reload-sources."];
-  }
-  if (code === "import-failed") {
-    return ["Next: fix the import or dependency error, then run /pretty-task-reload-sources."];
-  }
-  if (
-    code === "unsupported-api-version" ||
-    code === "invalid-shape" ||
-    code === "factory-failed" ||
-    code === "duplicate-id"
-  ) {
-    return ["Next: fix the source and run /pretty-task-reload-sources."];
-  }
-  if (code === "id-changed") {
-    return ["Next: run /pretty-task-reload-sources, then retry."];
-  }
-  return [];
-}
-
-function nextStepsForSource(source: PanelWakeSource): string[] {
-  const steps = sourceNextSteps(source.code, source.file);
-  if (steps.length > 0) return steps;
-  if (source.state !== "found") {
-    return ["Next: fix the source and run /pretty-task-reload-sources."];
-  }
-  return [];
-}
-
 function appendDependencyFailures(
   lines: string[],
   dependencies: readonly WorkspaceDependenciesResult[],
@@ -373,35 +337,12 @@ function appendDependencyFailures(
   }
 }
 
-function formatWakeSourceDetail(source: PanelWakeSource, sessionId: string, now: number): string[] {
-  const lines = [
-    `id: ${sourceName(source)}`,
-    `layer: ${source.layer}`,
-    `file: ${source.file ?? "(builtin)"}`,
-    `describe: ${source.describe ?? "(none)"}`,
-    ...(source.params === undefined ? [] : [`params: ${canonicalWakeParams(source.params)}`]),
-    `state: ${wakeSourceStateText(source)}`,
-  ];
-  if (source.code !== undefined) lines.push(`code: ${source.code}`);
-  if (source.reason !== undefined) lines.push(`reason: ${source.reason}`);
-  const status = source.listeners.length > 0 ? "listening" : "idle";
-  lines.push(`listeners: ${status} (${wakeSourceListenerText(source.listeners, sessionId)})`);
-  const lastEvent =
-    source.lastEventAt === undefined
-      ? "never"
-      : `${new Date(source.lastEventAt).toISOString()} (${formatAge(now - source.lastEventAt)} ago)`;
-  lines.push(`last event: ${lastEvent}`);
-  lines.push(`last error: ${source.lastError ?? "none"}`);
-  if (source.exclusiveNotice !== undefined) lines.push(`Notice: ${source.exclusiveNotice}`);
-  return lines;
-}
-
 /** Render the outcome of one bounded trial as one notification body. */
 export function formatTrialReport(result: WakeSourceTrialResult): string {
   if (!result.ok) {
     return [
       `Could not start trial for wake source "${result.id}": ${result.code}: ${result.reason}`,
-      ...sourceNextSteps(result.code, result.file),
+      ...wakeSourceNextSteps(result.code, result.file),
     ].join("\n");
   }
   const lines = [

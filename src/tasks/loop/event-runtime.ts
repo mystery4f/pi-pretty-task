@@ -166,6 +166,8 @@ export interface WakeSourceListing {
   readonly id?: string;
   readonly layer: WakeSourceLayer;
   readonly file?: string;
+  /** Fixed source-level params (ADR-0065) when a `<stem>.params.json` exists. */
+  readonly params?: Record<string, unknown>;
   readonly status: WakeSourceEntryStatus;
   readonly describe?: string;
   readonly exclusive?: boolean;
@@ -505,6 +507,7 @@ export class EventRuntime {
         ...(entry.id !== undefined ? { id: entry.id } : {}),
         layer: entry.layer,
         ...(entry.file !== undefined ? { file: entry.file } : {}),
+        ...(entry.handle?.params === undefined ? {} : { params: entry.handle.params }),
         status: entry.status,
         ...(entry.describe !== undefined ? { describe: entry.describe } : {}),
         ...(entry.exclusive === true ? { exclusive: true } : {}),

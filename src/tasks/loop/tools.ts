@@ -18,6 +18,11 @@ import { Type } from "typebox";
 import { WAKE_HISTORY_DETAIL_ROWS, type WakeHistoryEntry } from "../../sources/history.js";
 import { canonicalWakeParams } from "../../sources/params.js";
 import { renderToolCall, renderToolResult } from "../../ui/tool-rows.js";
+import {
+  formatWakeSourceDetail,
+  nextStepsForSource,
+  readWakeSourceView,
+} from "../../ui/wake-source-view.js";
 import { fireLabel, formatBytes, formatClockTime, formatDuration } from "../base/format.js";
 import type { TaskScope } from "../base/runtime-state.js";
 import {
@@ -65,7 +70,7 @@ const GuardParameters = Type.Object({
 const CreateParameters = Type.Object({
   schedule: Type.String({
     description:
-      "When to fire: interval shorthand 30s, 10m, 2h (seconds allowed), or a five-field local-time cron like 0 9 * * 1-5 (minute hour day-of-month month day-of-week; * every, 1-5 ranges, 9,17 lists, */15 steps). Weekdays 0-6 start Sunday, 7 is Sunday too. Day-of-month and day-of-week both given fire on either match; one given must match. Six fields refused: use shorthand for second-level.",
+      "When to fire: interval shorthand (30s, 10m, 2h) or a five-field local-time cron like 0 9 * * 1-5 (minute hour day-of-month month day-of-week; * every, 1-5 ranges, 9,17 lists, */15 steps). Weekdays 0-6 start Sunday, 7 too. With both day-of-month and day-of-week, either match fires; one given must match. Six fields refused: use shorthand for second-level.",
   }),
   prompt: Type.Optional(
     Type.String({
@@ -143,7 +148,7 @@ const UpdateParameters = Type.Object({
       ],
       {
         description:
-          "pause stops fires but keeps the record; resume re-arms from now; complete ends the loop; rearm recomputes next fire from now on the unchanged schedule (back onto a slot after a backoff or late resume); clear-signal drops an outstanding signal without waiting for a healthy round, only meaningful on a command loop that declared notifyExitCodes. Omit to change only the schedule or prompt.",
+          "pause stops fires but keeps the record; resume re-arms from now; complete ends the loop; rearm recomputes next fire from now on the same schedule (back onto a slot after a backoff or late resume); clear-signal drops an outstanding signal without a healthy round, only on a command loop with notifyExitCodes. Omit to change only the schedule or prompt.",
       },
     ),
   ),
@@ -156,7 +161,7 @@ const UpdateParameters = Type.Object({
   prompt: Type.Optional(
     Type.String({
       description:
-        "New text for a prompt loop to send on every fire, replacing what its prompt file holds now; create-time text is the fallback seed. Prompt loops only; text cannot be blank. If the file cannot be written the old text stays and the reply says so.",
+        "New text for a prompt loop to send on every fire, replacing its prompt file; create-time text is the fallback seed. Prompt loops only; text cannot be blank. If the file cannot be written the old text stays and the reply says so.",
     }),
   ),
   guard: Type.Optional(
@@ -231,6 +236,8 @@ const WakeDetailParameters = Type.Object({
     }),
   ),
 });
+
+const WakeSourcesParameters = Type.Object({});
 
 function scopeOf(ctx: ExtensionToolContext): TaskScope {
   return { cwd: ctx.cwd, sessionId: ctx.sessionManager.getSessionId() };
@@ -1035,5 +1042,45 @@ export function loopTaskTools(loops: LoopTasks, events?: EventRuntime): ToolDefi
     },
   };
 
-  return [create, createEvent, list, update, fire, listen, unlisten, remove, wakeDetail];
+  const wakeSources: ToolDefinition<typeof WakeSourcesParameters> = {
+    name: "pretty_task_wake_sources",
+    label: "List wake sources",
+    description:
+      "List every wake source discovered for this session with its state, listeners and last event; read-only, including pending, skipped and failed entries.",
+    parameters: WakeSourcesParameters,
+    renderCall: renderToolCall("pretty_task_wake_sources"),
+    renderResult: renderToolResult("pretty_task_wake_sources"),
+    async execute(_toolCallId, _params, _signal, _onUpdate, ctx) {
+      if (events === undefined) {
+        throw new LoopInputError("The event-loop runtime is not available.");
+      }
+      const view = await readWakeSourceView(events, loops, scopeOf(ctx));
+      if (view.sources.length === 0) {
+        return text(
+          "No wake sources discovered for this session. Add a .ts source under the user or project pretty-task sources directory, then run /pretty-task-reload-sources.",
+          { count: 0 },
+        );
+      }
+      const now = Date.now();
+      const lines = [`Wake sources (${String(view.sources.length)}):`];
+      for (const source of view.sources) {
+        lines.push("", ...formatWakeSourceDetail(source, ctx.sessionManager.getSessionId(), now));
+        lines.push(...nextStepsForSource(source));
+      }
+      return text(lines.join("\n"), { count: view.sources.length });
+    },
+  };
+
+  return [
+    create,
+    createEvent,
+    list,
+    update,
+    fire,
+    listen,
+    unlisten,
+    remove,
+    wakeDetail,
+    wakeSources,
+  ];
 }

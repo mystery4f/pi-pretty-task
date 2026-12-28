@@ -67,7 +67,7 @@ export const WAIT_AFTER_RUN_NUDGE =
  * and not part of what the tool does (ADR-0032).
  */
 const TEMPLATE_BASE =
-  "Name of a command template: the project's `.pi/pretty-task.json` wins over the agent's; it fills `command`, `cwd` and `timeoutSeconds` unless this call names them. An unknown name is rejected with the names that do exist.";
+  "Name of a command template: the project's `.pi/pretty-task.json` wins over the agent's; it fills `command`, `cwd` and `timeoutSeconds` unless named here. An unknown name is rejected with the names that do exist.";
 /**
  * The `pretty_task_bg_run` parameters. Two descriptions name the key that lets a
  * waiting command go, so the shape is built per load: a constant would keep saying
@@ -78,7 +78,7 @@ function runParameterShape(release: ShortcutKey) {
     command: Type.Optional(
       Type.String({
         description:
-          "Shell command to run in the background. Omit it to use the command from `template`; a `command` here wins. It runs in the configured shell unless `shell` names another. Output is stored as raw bytes.",
+          "Shell command to run in the background. Omit it to use `template`'s command; a `command` here wins. Runs in the configured shell unless `shell` names another. Output is stored as raw bytes.",
       }),
     ),
     template: Type.Optional(
@@ -123,13 +123,13 @@ function runParameterShape(release: ShortcutKey) {
     after: Type.Optional(
       Type.String({
         description:
-          "Queue this command behind a task or chain instead of starting it now: a task id puts it behind that task, a chain id (`ch-…`) adds it to that queue, even while it runs. The step is recorded `waiting` and starts when the step ahead ends with exit 0; a step that fails leaves the ones behind `skipped`.",
+          "Queue this command behind a task or chain: a task id goes behind that task, a chain id (`ch-…`) joins that queue, even while it runs. The step is recorded `waiting` and starts when the step ahead exits 0; a failing step leaves later ones `skipped`.",
       }),
     ),
     wait: Type.Optional(
       Type.Boolean({
         default: false,
-        description: `Keep this call open until the command ends or \`waitSeconds\` runs out, then answer with its output tail, exit code and kill reason instead of a task id. One answer at the end; nothing streams. Esc ends the wait and leaves the task running; \`${release.keyId}\` moves it to the background, with no exit code. Cannot be combined with \`after\`. Refused for a minute after a detach.`,
+        description: `Keep this call open until the command ends or \`waitSeconds\` runs out, then answer with its output tail, exit code and kill reason instead of a task id. One answer at the end; nothing streams. Esc ends the wait and leaves the task running; \`${release.keyId}\` moves it to the background with no exit code. Never with \`after\`; refused for a minute after a detach.`,
       }),
     ),
     waitSeconds: Type.Optional(

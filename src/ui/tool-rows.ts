@@ -31,7 +31,8 @@ export type PrettyToolName =
   | "pretty_task_loop_listen"
   | "pretty_task_loop_unlisten"
   | "pretty_task_loop_delete"
-  | "pretty_task_wake_detail";
+  | "pretty_task_wake_detail"
+  | "pretty_task_wake_sources";
 
 /** What one call row says before it is painted. */
 interface CallParts {
@@ -213,6 +214,8 @@ function partsFor(tool: PrettyToolName, args: Record<string, unknown>): CallPart
         chips: key === undefined ? [] : [key],
       };
     }
+    case "pretty_task_wake_sources":
+      return { verb: "wake sources", chips: [] };
   }
 }
 
@@ -445,6 +448,15 @@ function resultParts(
         colour: "muted",
         ...(source === undefined ? {} : { id: source }),
         meta,
+        keep: "head",
+      };
+    }
+    case "pretty_task_wake_sources": {
+      const count = valueNumber(details.count);
+      return {
+        label: count === undefined ? "sources" : `${String(count)} sources`,
+        colour: "muted",
+        meta: [],
         keep: "head",
       };
     }
