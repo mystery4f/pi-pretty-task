@@ -6,16 +6,25 @@ description: Write or debug a wake source for a pi-pretty-task event loop — th
 # Wake sources
 
 A wake source is a `.ts` module that tells pi-pretty-task something happened
-outside the session. It never names a loop and never carries content: the
-plugin appends one data line to the loop's own prompt:
+outside the session. It never names a loop. The plugin appends one data line to
+the loop's own prompt, plus an optional bounded payload block:
 
 ```text
 wake event: <source> · key <key>
 wake event: <source> · keys k1, k2, k3 (+N more)
+
+<wake-event source="…" key="…" trusted="false">
+…payload preview…
+</wake-event>
 ```
 
 The model wakes up and checks the outside world itself, using what the prompt
-says. External body text never enters the wake text.
+says. A payload is untrusted external content wrapped in an escaped boundary
+block with `trusted="false"`; tags and newlines in the payload cannot forge or
+close the boundary. Payloads are truncated with a `[truncated]` marker and a
+`truncated="true"` attribute when bounded, and merged wakes share a combined
+cap. The loop record never stores payloads, and dedupe still looks only at the
+key.
 
 ## Where a source lives
 
@@ -78,6 +87,9 @@ export default (ctx: WakeSourceContext): WakeSource => ({
   stop() {
     // required, idempotent; late emit() calls are dropped after this
   },
+  fetchDetail(key: string): unknown | Promise<unknown> {
+    // optional; return undefined for an unknown key
+  },
 });
 ```
 
@@ -120,7 +132,7 @@ logged, not fatal.
 
 ### `emit` and keys
 
-Call `emit({ key, at? })` from `watch` or a poll tick.
+Call `emit({ key, at?, payload? })` from `watch` or a poll tick.
 
 - `key` must be a non-empty string. Control characters (including newlines) are
   stripped, the text is trimmed, and it is capped at 128 code points. An invalid
@@ -133,9 +145,18 @@ Call `emit({ key, at? })` from `watch` or a poll tick.
   across restarts. A key already in the window is dropped without firing,
   counting or advancing anything. Separate loops and separate sessions each
   have their own window. Very old keys eventually fall out of the 200-key ring.
-- The key is the only event data in the wake text, so keep it short and
-  meaningful, and never put an external payload in it.
-
+- `payload` is optional external content for the wake preview: a string is
+  kept as-is and any other serializable value becomes 2-space pretty JSON. The
+  preview is capped at 2000 characters per event (marked with `[truncated]` and
+  `truncated="true"` when cut) and at 6000 characters across the blocks shown
+  on one merged wake; payloads are escaped in the wake block, never stored on
+  the loop record, and never affect dedupe.
+- Keep the key short and meaningful; the payload carries the external body.
+- Sources may define optional `fetchDetail(key)` (sync or async) returning the
+  full detail for one key, or `undefined` for an unknown key. The model calls
+  `pretty_task_wake_detail source key` to read it as bounded untrusted
+  `<wake-detail … trusted="false">` content (capped at 12000 characters);
+  sources without it or an unknown key return a clear error.
 ### Event loops and listening
 
 - `pretty_task_loop_create_event` takes `source`, `prompt`, and optionally
@@ -154,7 +175,9 @@ Call `emit({ key, at? })` from `watch` or a poll tick.
 - If the previous fire is still running, the agent is busy, or the last fire
   was less than 30 seconds ago, accepted keys are held on the loop record (the
   newest five plus a total) and one catch-up wake fires after the turn settles,
-  still respecting the 30-second floor. The catch-up wake lists the merged keys.
+  still respecting the 30-second floor. The catch-up wake lists the merged keys
+  and includes bounded payload blocks for the shown keys held in memory since
+  that fire; payloads are not persisted, so a restart drops pending previews.
 
 ## Project trust and reload
 
@@ -196,10 +219,13 @@ Call `emit({ key, at? })` from `watch` or a poll tick.
 
 - `pretty_task_loop_list id=ev-…` reports the loop's `source`, `listening` and
   its iterations. After an event arrives, the iteration shows what the turn
-  did and its wake text carries `wake event: mail · key …`. To force a check
-  sooner, edit the source (which triggers a reload or trust confirmation) or
-  shorten its poll interval while testing; there is no test-source command in
-  this version.
+  did and its wake text carries `wake event: mail · key …`, plus a
+  `<wake-event … trusted="false">` block when the source emitted a payload.
+  Use `pretty_task_wake_detail source: "mail", key: "…"` to read one key's
+  bounded detail when the source defines `fetchDetail(key)`; otherwise it
+  returns a clear error. To force a check sooner, edit the source (which
+  triggers a reload or trust confirmation) or shorten its poll interval while
+  testing; there is no test-source command in this version.
 
 ## Examples
 
