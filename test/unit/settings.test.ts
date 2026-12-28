@@ -740,6 +740,33 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     ).toThrow(/PI_PRETTY_TASK_SHELL_PATH is set without PI_PRETTY_TASK_SHELL/);
   });
 
+  it("refuses a Windows shellPath that is not an existing file", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const projectDir = join(dir.path, "project");
+    const agentDir = join(dir.path, "agent");
+    const paths = templateConfigPaths(projectDir, agentDir);
+    const probe = (candidate: string) => !candidate.endsWith("bsh.exe");
+
+    await writeJson(paths.agentFile, {
+      settings: { shell: "bash", shellPath: "C:\\Git\\bin\\bsh.exe" },
+    });
+    expect(() =>
+      readSettings({ env: { ...WIN_ENV }, projectDir, agentDir, platform: "win32", probe }),
+    ).toThrow(/settings\.shellPath must be an existing file.*bsh/);
+
+    await writeJson(paths.agentFile, {});
+    expect(() =>
+      readSettings({
+        env: { ...WIN_ENV, [SHELL_ENV]: "bash", [SHELL_PATH_ENV]: "C:\\Git\\bin\\bsh.exe" },
+        projectDir,
+        agentDir,
+        platform: "win32",
+        probe,
+      }),
+    ).toThrow(/PI_PRETTY_TASK_SHELL_PATH must be an existing file.*bsh/);
+  });
+
   it("refuses unknown keys, invalid types, out-of-range values, and foreign-platform shell keys in pretty-task.json", async () => {
     const dir = await makeTempDir();
     cleanup.push(dir.dispose);

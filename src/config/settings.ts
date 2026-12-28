@@ -641,6 +641,11 @@ function parseEnvSettingsLayer(
           `${SHELL_PATH_ENV} must be an absolute path; received ${JSON.stringify(rawPath)}`,
         );
       }
+      if (!probe(rawPath)) {
+        throw new Error(
+          `${SHELL_PATH_ENV} must be an existing file; received ${JSON.stringify(rawPath)}; set ${SHELL_ENV}=cmd to keep cmd.exe instead`,
+        );
+      }
       layer.shellPath = rawPath;
     }
   } else {
@@ -896,6 +901,11 @@ export function parseSettingsObject(
       if (typeof raw.shellPath !== "string" || !windowsPath.isAbsolute(raw.shellPath)) {
         throw new Error(
           `${file}: settings.shellPath must be an absolute path; received ${JSON.stringify(raw.shellPath)}`,
+        );
+      }
+      if (!probe(raw.shellPath)) {
+        throw new Error(
+          `${file}: settings.shellPath must be an existing file; received ${JSON.stringify(raw.shellPath)}; set settings.shell to "cmd" to keep cmd.exe instead`,
         );
       }
       layer.shellPath = raw.shellPath;

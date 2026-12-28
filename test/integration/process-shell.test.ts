@@ -290,9 +290,22 @@ describe("the shell policy of a Windows command", () => {
     const policy = resolveShellPolicy({
       platform: "win32",
       env: { [SHELL_ENV]: "bash", [SHELL_PATH_ENV]: "D:\\Git\\bin\\bash.exe" },
-      probe: nothing,
+      probe: () => true,
     });
     expect(policy).toEqual({ name: "bash", executable: "D:\\Git\\bin\\bash.exe" });
+  });
+
+  it("rejects a Windows shell path that is not an existing file", () => {
+    const message = thrownMessage(() =>
+      resolveShellPolicy({
+        platform: "win32",
+        env: { [SHELL_ENV]: "bash", [SHELL_PATH_ENV]: "D:\\Git\\bin\\bsh.exe" },
+        probe: nothing,
+      }),
+    );
+    expect(message).toContain(SHELL_PATH_ENV);
+    expect(message).toContain("existing file");
+    expect(message).toContain("bsh.exe");
   });
 
   it("rejects a shell path without its shell key", () => {
@@ -477,7 +490,7 @@ describe("one call's shell override", () => {
 
   it("reuses the configured path when the override names the same shell", () => {
     const env = { [SHELL_ENV]: "bash", [SHELL_PATH_ENV]: "D:\\Git\\bin\\bash.exe" };
-    const configured = resolveShellPolicy({ platform: "win32", env, probe: nothing });
+    const configured = resolveShellPolicy({ platform: "win32", env, probe: () => true });
     const override = selectShell(configured, "bash", { platform: "win32", env, probe: nothing });
     expect(override.executable).toBe("D:\\Git\\bin\\bash.exe");
   });
@@ -488,7 +501,7 @@ describe("one call's shell override", () => {
       [SHELL_PATH_ENV]: "D:\\Git\\bin\\bash.exe",
       ComSpec: "C:\\Windows\\system32\\cmd.exe",
     };
-    const configured = resolveShellPolicy({ platform: "win32", env, probe: nothing });
+    const configured = resolveShellPolicy({ platform: "win32", env, probe: () => true });
     const override = selectShell(configured, "cmd", { platform: "win32", env, probe: nothing });
     expect(override.executable).toBe("C:\\Windows\\system32\\cmd.exe");
   });

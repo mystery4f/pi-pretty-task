@@ -262,7 +262,7 @@ function findWindowsBash(
   const searched = report.join("; ");
   throw new Error(
     `${key}=bash${explicit ? "" : " (the default on Windows)"} needs bash.exe; searched ${searched}; ` +
-      `set ${key}=cmd to keep cmd.exe, or ${SHELL_PATH_ENV} to the bash.exe to use`,
+      `set ${key}=cmd to keep cmd.exe, or ${SHELL_PATH_ENV} to the bash.exe to use; the same keys in pretty-task.json are settings.shell and settings.shellPath`,
   );
 }
 
@@ -361,6 +361,9 @@ function resolveNamed(
 ): ShellPolicy {
   if (name === "cmd") return { name, executable: path ?? comSpec(env) };
   if (platform === "win32") {
+    if (path !== undefined && !probe(path)) {
+      throw new Error(errorMessage(SHELL_PATH_ENV, "must be an existing file", path));
+    }
     return {
       name: "bash",
       executable: path ?? findWindowsBash(SHELL_ENV, env, probe, run, explicit),
