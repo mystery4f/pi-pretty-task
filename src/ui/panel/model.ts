@@ -214,6 +214,12 @@ export interface PanelSource {
 export type PanelWakeSourceState = "found" | "pending" | "skipped" | "failed";
 
 /** One wake source as the panel lists it: discovery, listeners and last fire. */
+/** Live bus state for one source instance (ADR-0064). */
+export interface PanelWakeBusInfo {
+  readonly subscribers: number;
+  readonly exclusive: boolean;
+  readonly holder?: string;
+}
 export interface PanelWakeSource {
   readonly id: string;
   /** Loaded module id when the entry exposed one; `id` falls back to the file name. */
@@ -236,6 +242,8 @@ export interface PanelWakeSource {
   readonly listeners: readonly string[];
   readonly lastEventAt?: number;
   readonly lastError?: string;
+  /** Live shared-bus status when the wake bus is on; absent when the bus is off or unreachable. */
+  readonly bus?: PanelWakeBusInfo;
 }
 
 /**
@@ -278,6 +286,7 @@ export type SettingsTab =
   | "notify"
   | "shell"
   | "shortcuts"
+  | "wakebus"
   | "panel"
   | "templates";
 

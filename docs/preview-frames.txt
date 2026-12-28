@@ -201,7 +201,7 @@
 │ SETTINGS · target: project (/home/mystery/work/storefront/.pi/pretty-task.json)                        │
 │ precedence: env > project (.pi/pretty-task.json) > agent (pretty-task.json) > default                  │
 │                                                                                                        │
-│ All   Process   Notifications   Shell   Shortcuts   Panel                                              │
+│ All   Process   Notifications   Shell   Shortcuts   Wake bus   Panel                                   │
 │ >                                                                                                      │
 │ Output cap                         20971520 (20.0 MiB)                                                 │
 │ Max running tasks                  6                                                                   │

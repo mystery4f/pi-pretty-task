@@ -128,7 +128,7 @@ The factory runs synchronously and does no I/O: `ctx.log`, `ctx.notify`,
 from the factory is refused. The loader validates the source before stopping
 the old version, so a broken replacement leaves the old source watching.
 
-`exclusive?: boolean` declares that this source must not run in two sessions at once: a fixed local listening port, an external service that allows only one session or connection, or a local device/file lock. Ordinary outbound polling, WebSocket and IMAP sources do not declare it — client IPs and local ports are normally ephemeral — and the plugin never infers exclusivity from an IP, port or network shape. The declaration is only a hint: the plugin shows a notice in the panel, in `pretty_task_loop_listen`'s result, and in `/pretty-task-test-source` (including `--listen`) when another session is already listening to the same exclusive source; it never blocks listening, writes no lock, and keeps presence unchanged. Multiple loops in one session do not conflict with each other.
+`exclusive?: boolean` declares that this source must not run in two sessions at once: a fixed local listening port, an external service that allows only one session or connection, or a local device/file lock. Ordinary outbound polling, WebSocket and IMAP sources do not declare it — client IPs and local ports are normally ephemeral — and the plugin never infers exclusivity from an IP, port or network shape. With the wake bus off (the default), the declaration is only a hint: the plugin shows a notice in the panel, in `pretty_task_loop_listen`'s result, and in `/pretty-task-test-source` (including `--listen`) when another session is already listening to the same exclusive source; it never blocks listening, writes no lock, and keeps presence unchanged. With `settings.wakeBus.enabled` on, the bus makes it a real claim: the first subscribing session owns the watch, later sessions are refused with `exclusive-claimed` and their loop stays not listening until the holder unlistens or its connection closes. Multiple loops in one session do not conflict with each other.
 `watch(emit, signal)` is lazy: it starts only when the first event loop in this
 session calls `pretty_task_loop_listen` for this source instance, and loops
 sharing the same canonical effective `params` share one watch. A distinct
@@ -153,7 +153,7 @@ tick are logged, not fatal (a rejection after stop is treated as cancellation).
 | `ctx.apiVersion` | Contract version, `1` |
 | `ctx.now()` | Current time, epoch milliseconds |
 | `ctx.log(message)` | Plugin log line |
-| `ctx.notify(message)` | One-line notice to the user |
+| `ctx.notify(message)` | One-line notice to the user; over the wake bus it is broadcast to every subscribing session of that source instance |
 | `ctx.poll(intervalMs, tick)` | Fixed-cadence timer owned by the plugin |
 | `ctx.dir` | Absolute directory of this source file |
 | `ctx.params` | This instance's effective canonical params object (deeply frozen): source `<stem>.params.json` defaults shallow-merged with the loop's own `params` (loop keys win); `undefined` only for the parameterless instance (no config file and no loop params) |
@@ -168,7 +168,7 @@ tick are logged, not fatal (a rejection after stop is treated as cancellation).
   parameterless instance (only with no config file and no loop params, the same
   path as before) and `(sessionId, sourceId, canonicalParams)` for a params
   instance (the effective params, including config defaults), persisted
-  atomically under the session's `.pi/tasks/<session>/sources/` directory.
+  atomically under the session's `.pi/tasks/<session>/sources/` directory (bus off); with `wakeBus.enabled` on, the bus keeps machine-instance state under `<agentDir>/pretty-task/bus/state/...` (see Wake bus mode below).
   `get()` is
   `undefined` on a cold start. `set()` is synchronous in memory but queues a
   coalesced disk write; the value must be JSON-serializable or `set()` throws
@@ -176,6 +176,19 @@ tick are logged, not fatal (a rejection after stop is treated as cancellation).
   was last seen.
 - `ctx.state` is the source's own cursor ("do not report what I already saw");
   the plugin's dedupe window is a second guard ("the source repeated itself").
+
+## Machine-wide wake bus mode
+
+`settings.wakeBus.enabled` defaults to `false`; while off, every session loads and watches sources locally as above. With it on and after `/reload`, one lazily started bus process per `agentDir` holds one `watch()` per source instance and fans events out to subscribing sessions. Each session keeps its own subscription, its own cursor file `<cwd>/.pi/tasks/<sessionId>/sources/bus-cursors.json`, and its own per-loop 200-key dedupe ring — an event deduped in one session still wakes another. A shared source has no listen lock; an `exclusive: true` source is claimed by the first session and refused to others with `exclusive-claimed`, releasing on the holder's last unlisten/loop end/disconnect. The bus exits 30 seconds after the last client disconnects.
+
+Source code that must behave in both modes:
+
+- `ctx.state`: off — per session under `.pi/tasks/<session>/sources/`; on — machine-instance scoped under `<agentDir>/pretty-task/bus/state/{user,project-<hash>}/<source>[.<paramsHash>].json`. Old per-session state files are not migrated but remain usable when the bus is off again.
+- `process.cwd()`: not the session's working directory in bus mode; resolve paths from `ctx.dir` or `ctx.params`.
+- Credentials: the bus inherits the environment of the session that first starts it; put secrets in a credentials file beside the source read via `ctx.dir`, or in the user login environment — never in `params`.
+- `ctx.notify`: broadcast to every subscribing session of that instance (each shows it once); `ctx.log` writes `<agentDir>/pretty-task/bus/bus.log`.
+- Reload: a valid new implementation replaces the watch for all subscribing sessions and keeps state; an untrusted/broken replacement keeps the old watch running and reports the error.
+- Event history remains inspection-only; in bus mode the bus is the sole writer, merging each session's reported loop outcomes by key.
 
 ### `emit` and keys
 

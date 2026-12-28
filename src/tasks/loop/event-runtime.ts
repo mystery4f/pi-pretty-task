@@ -10,8 +10,10 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
+import { readSessionBusCursors, writeSessionBusCursors } from "../../sources/bus/session-cursor.js";
 import {
   boundWakePayload,
+  canonicalizeBusInstance,
   effectiveWakeParams,
   type LoadedWakeSource,
   loadWakeSources,
@@ -20,6 +22,12 @@ import {
   sanitizeWakeKey,
   serializeWakePayload,
   WAKE_DETAIL_MAX_CHARS,
+  WakeBusClient,
+  WakeBusClientError,
+  type WakeBusCursor,
+  type WakeBusInstanceRef,
+  type WakeBusStatusSnapshot,
+  type WakeBusSubscriptionHandle,
   WakeDedupeRing,
   type WakeEmitDiscard,
   type WakeEvent,
@@ -55,10 +63,25 @@ interface InstanceIdentity {
   readonly label: string;
 }
 
+interface BusWatch {
+  readonly handle: WakeBusSubscriptionHandle;
+  readonly instanceKey: string;
+  readonly location: WakeBusInstanceRef;
+}
+
+interface BusEventMeta {
+  readonly client: WakeBusClient;
+  readonly instanceKey: string;
+  readonly epoch: string;
+  readonly seq: number;
+}
+
 interface WatchEntry {
   readonly identity: InstanceIdentity;
   readonly source: LoadedWakeSource;
   readonly loopIds: Set<string>;
+  bus?: BusWatch;
+  localStarted?: boolean;
 }
 
 type TaskIdentityResult =
@@ -104,6 +127,10 @@ interface SessionRuntime {
   readonly watches: Map<string, WatchEntry>;
   closed: boolean;
   readonly pendingPayloads: Map<string, Map<string, WakeEvent>>;
+  bus?: WakeBusClient;
+  busCursors?: Map<string, WakeBusCursor>;
+  busStart?: Promise<void>;
+  cursorWrite?: Promise<void>;
 }
 
 interface HistoryDraft {
@@ -121,6 +148,10 @@ export interface EventRuntimeOptions {
   readonly log?: (message: string) => void;
   /** Test seam replacing disk discovery; defaults to the real loader. */
   readonly loadSources?: typeof loadWakeSources;
+  /** ADR-0064: share file-backed watch sources through the machine bus. */
+  readonly wakeBusEnabled?: boolean;
+  /** ADR-0064: a source's ctx.notify shown once to this session. */
+  readonly notify?: (message: string) => void;
 }
 
 /** One on-demand detail lookup returned to pretty_task_wake_detail. */
@@ -146,6 +177,8 @@ export interface WakeSourcesState {
   readonly sources: readonly WakeSourceListing[];
   readonly listeners: readonly WakePresenceRecord[];
   readonly dependencies: readonly WorkspaceDependenciesResult[];
+  /** ADR-0064 live bus status rows; absent when the bus is off. */
+  readonly busStatuses?: readonly WakeBusStatusSnapshot[];
 }
 
 function sessionKey(scope: TaskScope): string {
@@ -191,6 +224,7 @@ export class EventRuntime {
   private readonly projectDir: string | undefined;
   private readonly now: () => number;
   private readonly log: (message: string) => void;
+  private readonly notify: (message: string) => void;
   private readonly loadSources: typeof loadWakeSources;
   private readonly history: WakeHistoryStore;
   private readonly sessions = new Map<string, SessionRuntime>();
@@ -203,9 +237,11 @@ export class EventRuntime {
     readonly instanceKey: string;
     readonly sourceId: string;
     readonly event: WakeEvent;
+    readonly bus?: BusEventMeta;
   }> = [];
   private queued = false;
   private reloadSequence = 0;
+  private readonly wakeBusEnabled: boolean;
 
   constructor(options: EventRuntimeOptions) {
     this.loops = options.loops;
@@ -214,8 +250,10 @@ export class EventRuntime {
     this.projectDir = options.projectDir;
     this.now = options.now ?? Date.now;
     this.log = options.log ?? (() => undefined);
+    this.notify = options.notify ?? this.log;
     this.loadSources = options.loadSources ?? loadWakeSources;
     this.history = new WakeHistoryStore(options.agentDir, { log: this.log });
+    this.wakeBusEnabled = options.wakeBusEnabled === true;
   }
 
   /**
@@ -250,11 +288,218 @@ export class EventRuntime {
     await readWakePresence(this.agentDir, { prune: true }).catch(() => []);
   }
 
+  private busLog(message: string): void {
+    this.log(`wake bus: ${message}`);
+  }
+
+  private async ensureBus(session: SessionRuntime): Promise<WakeBusClient | undefined> {
+    if (!this.wakeBusEnabled) return undefined;
+    if (session.bus === undefined) {
+      const client = new WakeBusClient({
+        agentDir: this.agentDir,
+        sessionId: session.scope.sessionId,
+        projectDir: this.projectDir ?? session.scope.cwd,
+        now: this.now,
+        log: (message) => this.busLog(message),
+        callbacks: {
+          onConnected: (reconnected) => {
+            if (reconnected) this.busLog("reconnected; subscriptions restored");
+          },
+          onDisconnected: (message) => {
+            this.busLog(`disconnected${message === undefined ? "" : `: ${message}`}`);
+          },
+          onFallback: () => {
+            void this.handleBusFallback(session).catch((error) => {
+              this.busLog(`fallback failed: ${errorMessage(error)}`);
+            });
+          },
+        },
+      });
+      session.bus = client;
+    }
+    const client = session.bus;
+    if (client.connected) return client;
+    if (session.busStart === undefined) {
+      session.busStart = client
+        .start()
+        .then((mode) => {
+          if (mode !== "connected") this.busLog(`unavailable (${mode})`);
+        })
+        .catch((error) => {
+          this.busLog(`start failed: ${errorMessage(error)}`);
+        })
+        .finally(() => {
+          session.busStart = undefined;
+        });
+    }
+    await session.busStart;
+    return client.connected ? client : undefined;
+  }
+
+  private async ensureBusCursors(session: SessionRuntime): Promise<Map<string, WakeBusCursor>> {
+    if (session.busCursors === undefined) {
+      session.busCursors = await readSessionBusCursors(session.scope.cwd, session.scope.sessionId);
+    }
+    return session.busCursors;
+  }
+
+  private async persistBusCursors(session: SessionRuntime): Promise<void> {
+    const cursors = session.busCursors;
+    if (cursors === undefined) return;
+    const snapshot = new Map(cursors);
+    const write = (session.cursorWrite ?? Promise.resolve())
+      .then(() => writeSessionBusCursors(session.scope.cwd, session.scope.sessionId, snapshot))
+      .catch((error) => {
+        this.busLog(`could not save session cursors: ${errorMessage(error)}`);
+      });
+    session.cursorWrite = write;
+    await write;
+  }
+
+  private busLocationFor(
+    session: SessionRuntime,
+    identity: InstanceIdentity,
+    source: LoadedWakeSource,
+  ): WakeBusInstanceRef | undefined {
+    if (source.file === undefined) return undefined;
+    if (source.layer !== "user" && source.layer !== "project") return undefined;
+    const layer: "user" | "project" = source.layer;
+    const location: WakeBusInstanceRef = {
+      layer,
+      file: source.file,
+      sourceId: identity.sourceId,
+      ...(layer === "project" ? { projectRoot: this.projectDir ?? session.scope.cwd } : {}),
+      ...(identity.canonicalParams !== undefined ? { params: identity.params ?? {} } : {}),
+    };
+    return location;
+  }
+
+  private async startBusWatch(session: SessionRuntime, watch: WatchEntry): Promise<void> {
+    const client = await this.ensureBus(session);
+    if (client === undefined) {
+      throw new WakeBusClientError("disconnected", "the wake bus is unavailable");
+    }
+    const location = this.busLocationFor(session, watch.identity, watch.source);
+    if (location === undefined) {
+      throw new WakeBusClientError(
+        "invalid-request",
+        "wake source has no file path that the wake bus can watch",
+      );
+    }
+    const cursors = await this.ensureBusCursors(session);
+    const canonical = canonicalizeBusInstance(location);
+    const lookupKey = canonical.ok ? canonical.instance.instanceKey : watch.identity.key;
+    const cursor = cursors.get(lookupKey);
+    const handle = await client.subscribe(location, {
+      ...(cursor === undefined ? {} : { cursor }),
+      handlers: {
+        onEvent: (event) => {
+          if (session.watches.get(watch.identity.key) !== watch) return;
+          this.enqueue(session, watch.identity.key, event.sourceId, event.event, {
+            client,
+            instanceKey: event.instanceKey,
+            epoch: event.epoch,
+            seq: event.seq,
+          });
+        },
+        onBaseline: (result) => {
+          if (!result.baseline) return;
+          if (cursor !== undefined && cursor.epoch !== result.epoch) {
+            this.busLog(
+              `session cursor for ${watch.identity.label} moved from epoch ${cursor.epoch.slice(0, 12)} to ${result.epoch.slice(0, 12)}; starting at head seq ${String(result.headSeq)}`,
+            );
+          }
+          if (session.busCursors === undefined) session.busCursors = new Map();
+          session.busCursors.set(result.instanceKey, {
+            epoch: result.epoch,
+            seq: result.headSeq,
+          });
+          void this.persistBusCursors(session);
+        },
+        onStatus: (status) => {
+          const message = status.message === undefined ? "" : `: ${status.message}`;
+          this.busLog(`subscription status ${status.kind} for ${watch.identity.label}${message}`);
+          if (status.kind === "notify" && status.message !== undefined) {
+            this.notify(status.message);
+          }
+        },
+      },
+    });
+    if (session.watches.get(watch.identity.key) !== watch) {
+      await handle.unsubscribe().catch(() => undefined);
+      return;
+    }
+    watch.bus = { handle, instanceKey: handle.instanceKey, location };
+  }
+
+  private startLocalWatch(session: SessionRuntime, watch: WatchEntry): void {
+    if (watch.bus !== undefined || watch.localStarted === true) return;
+    watch.localStarted = true;
+    try {
+      watch.source.start(
+        (event) => this.enqueue(session, watch.identity.key, watch.identity.sourceId, event),
+        (discard) => this.recordDiscard(watch.identity.sourceId, discard),
+      );
+    } catch (error) {
+      watch.localStarted = false;
+      throw error;
+    }
+  }
+
+  private async stopWatch(watch: WatchEntry): Promise<void> {
+    const bus = watch.bus;
+    watch.bus = undefined;
+    if (bus !== undefined) {
+      await bus.handle.unsubscribe().catch(() => undefined);
+    }
+    if (watch.localStarted === true) {
+      watch.localStarted = false;
+      await watch.source.stop().catch(() => undefined);
+    }
+  }
+
+  private async handleBusFallback(session: SessionRuntime): Promise<void> {
+    if (!this.wakeBusEnabled) return;
+    let degraded = false;
+    for (const watch of [...session.watches.values()]) {
+      if (watch.bus === undefined) continue;
+      if (watch.source.exclusive === true) continue;
+      const bus = watch.bus;
+      watch.bus = undefined;
+      await bus.handle.unsubscribe().catch(() => undefined);
+      try {
+        this.startLocalWatch(session, watch);
+        degraded = true;
+      } catch (error) {
+        this.busLog(`local fallback failed for ${watch.identity.label}: ${errorMessage(error)}`);
+      }
+    }
+    if (degraded) {
+      this.busLog("shared wake sources fell back to session-local watches");
+    }
+  }
+
   /** The panel's view of source discovery and live listeners, without handles. */
   async wakeSources(scope: TaskScope): Promise<WakeSourcesState> {
     const session = this.sessionFor(scope);
     const snapshot = await this.ensureSnapshot(session);
     const listeners = await readWakePresence(this.agentDir, { prune: true }).catch(() => []);
+    let busStatuses: readonly WakeBusStatusSnapshot[] | undefined;
+    if (this.wakeBusEnabled) {
+      const client =
+        session.bus?.connected === true
+          ? session.bus
+          : session.watches.size > 0
+            ? await this.ensureBus(session)
+            : undefined;
+      if (client?.connected === true) {
+        try {
+          busStatuses = await client.status();
+        } catch (error) {
+          this.busLog(`status failed: ${errorMessage(error)}`);
+        }
+      }
+    }
     return {
       sources: snapshot.entries.map((entry) => ({
         ...(entry.id !== undefined ? { id: entry.id } : {}),
@@ -268,6 +513,7 @@ export class EventRuntime {
       })),
       listeners: listeners.map((record) => ({ ...record })),
       dependencies: snapshot.dependencies ?? [],
+      ...(busStatuses === undefined ? {} : { busStatuses }),
     };
   }
   /** Wait for this source's history queue and read its sidecar file (ADR-0063). */
@@ -316,6 +562,37 @@ export class EventRuntime {
     }
     if (!handle.hasDetail()) {
       throw new LoopInputError(`Wake source "${sourceId}" does not support fetchDetail(key).`);
+    }
+    if (
+      this.wakeBusEnabled &&
+      handle.file !== undefined &&
+      (handle.layer === "user" || handle.layer === "project")
+    ) {
+      const client = await this.ensureBus(session);
+      if (client?.connected === true) {
+        try {
+          const detail = await client.fetchDetail(sourceId, key, {
+            layer: handle.layer,
+            file: handle.file,
+            sourceId,
+            ...(handle.layer === "project"
+              ? { projectRoot: this.projectDir ?? session.scope.cwd }
+              : {}),
+          });
+          return {
+            source: sourceId,
+            key,
+            payload: detail.text,
+            truncated: detail.truncated,
+          };
+        } catch (error) {
+          if (!(error instanceof WakeBusClientError && error.code === "disconnected")) {
+            throw new LoopInputError(
+              `Wake source "${sourceId}" failed to fetch detail for key "${key}": ${errorMessage(error)}.`,
+            );
+          }
+        }
+      }
     }
     let value: unknown;
     try {
@@ -566,6 +843,7 @@ export class EventRuntime {
     const kept: string[] = [];
     const keptSourceIds: string[] = [];
     const handleForId = new Map<string, LoadedWakeSource>();
+    const freshIdsToDrop = new Set<string>();
 
     for (const fresh of snapshot.loaded) {
       const old = oldLoadedById.get(fresh.id);
@@ -585,11 +863,41 @@ export class EventRuntime {
         if (fresh !== old) await fresh.discard();
         continue;
       }
-      changed.push(fresh.id);
       handleForId.set(fresh.id, fresh);
       const oldEntries = [...session.watches.entries()].filter(
         ([, watch]) => watch.identity.sourceId === fresh.id,
       );
+      const busEntries = oldEntries.filter(([, watch]) => watch.bus !== undefined);
+      if (busEntries.length > 0) {
+        const client = await this.ensureBus(session);
+        let reloadError: string | undefined;
+        if (client?.connected !== true) {
+          reloadError = "the wake bus is unavailable";
+        } else {
+          for (const [, watch] of busEntries) {
+            if (watch.bus === undefined) continue;
+            try {
+              await client.reload(watch.bus.location);
+            } catch (error) {
+              reloadError = errorMessage(error);
+              break;
+            }
+          }
+        }
+        if (reloadError !== undefined) {
+          const label = oldEntries[0]?.[1].identity.label ?? fresh.id;
+          const message = `wake source instance ${label} reload failed: ${reloadError}`;
+          this.log(message);
+          failures.push(message);
+          for (const [, watch] of oldEntries) kept.push(watch.identity.label);
+          freshIdsToDrop.add(fresh.id);
+          keptSourceIds.push(fresh.id);
+          handleForId.set(fresh.id, old);
+          if (fresh !== old) await fresh.discard();
+          continue;
+        }
+      }
+      changed.push(fresh.id);
       const loopOwner = new Map<string, { key: string; watch: WatchEntry }>();
       for (const [key, watch] of oldEntries) {
         for (const loopId of watch.loopIds) loopOwner.set(loopId, { key, watch });
@@ -644,11 +952,16 @@ export class EventRuntime {
         }
         replacements.push({ ...group, replacement });
       }
+      const hadBus = oldEntries.some(([, watch]) => watch.bus !== undefined);
       await Promise.all(
-        oldEntries.map(([, watch]) => watch.source.flushState().catch(() => undefined)),
+        oldEntries
+          .filter(([, watch]) => watch.bus === undefined)
+          .map(([, watch]) => watch.source.flushState().catch(() => undefined)),
       );
-      for (const group of replacements) {
-        await group.replacement.reloadState().catch(() => undefined);
+      if (!hadBus) {
+        for (const group of replacements) {
+          await group.replacement.reloadState().catch(() => undefined);
+        }
       }
       const retired = new Map<string, WatchEntry>();
       for (const [key, watch] of oldEntries) {
@@ -677,13 +990,36 @@ export class EventRuntime {
           loopIds: group.loopIds,
         };
         session.watches.set(group.identity.key, watch);
-        group.replacement.start(
-          (event) => this.enqueue(session, group.identity.key, group.identity.sourceId, event),
-          (discard) => this.recordDiscard(group.identity.sourceId, discard),
-        );
+        if (hadBus) {
+          const client = await this.ensureBus(session);
+          if (client !== undefined) {
+            try {
+              await this.startBusWatch(session, watch);
+              continue;
+            } catch (error) {
+              if (group.replacement.exclusive === true) {
+                this.log(
+                  `wake bus reload subscribe failed for ${group.identity.label}: ${errorMessage(error)}`,
+                );
+                session.watches.delete(group.identity.key);
+                continue;
+              }
+              this.log(
+                `wake bus subscribe failed for ${group.identity.label}: ${errorMessage(error)}; falling back to a local watch`,
+              );
+            }
+          } else if (group.replacement.exclusive === true) {
+            this.log(
+              `wake bus reload subscribe failed for ${group.identity.label}: the wake bus is unavailable`,
+            );
+            session.watches.delete(group.identity.key);
+            continue;
+          }
+        }
+        this.startLocalWatch(session, watch);
       }
       for (const [key, watch] of retired) {
-        await watch.source.stop().catch(() => undefined);
+        await this.stopWatch(watch);
         const stillPresent = session.watches.get(key);
         if (stillPresent === undefined || stillPresent.identity.key !== watch.identity.key) {
           await removeWakePresence(
@@ -718,7 +1054,7 @@ export class EventRuntime {
       );
       for (const watch of watches) {
         session.watches.delete(watch.identity.key);
-        await watch.source.stop().catch(() => undefined);
+        await this.stopWatch(watch);
         await removeWakePresence(
           this.agentDir,
           old.id,
@@ -729,11 +1065,13 @@ export class EventRuntime {
       await old.stop().catch(() => undefined);
     }
 
-    const entries = snapshot.entries.map((entry) => {
-      if (entry.status !== "loaded" || entry.id === undefined) return entry;
+    const entries = snapshot.entries.flatMap((entry) => {
+      if (entry.status === "loaded" && entry.id !== undefined && freshIdsToDrop.has(entry.id))
+        return [];
+      if (entry.status !== "loaded" || entry.id === undefined) return [entry];
       const handle = handleForId.get(entry.id);
-      if (handle === undefined || entry.handle === handle) return entry;
-      return { ...entry, handle };
+      if (handle === undefined || entry.handle === handle) return [entry];
+      return [{ ...entry, handle }];
     });
     const loaded: LoadedWakeSource[] = [];
     for (const source of snapshot.loaded) {
@@ -824,7 +1162,7 @@ export class EventRuntime {
     for (const session of this.sessions.values()) {
       session.closed = true;
       for (const watch of session.watches.values()) {
-        await watch.source.stop().catch(() => undefined);
+        await this.stopWatch(watch);
         await removeWakePresence(
           this.agentDir,
           watch.identity.sourceId,
@@ -835,7 +1173,12 @@ export class EventRuntime {
       session.watches.clear();
       session.pendingPayloads.clear();
       session.snapshot = undefined;
+      const client = session.bus;
+      session.bus = undefined;
+      if (client !== undefined) await client.stop().catch(() => undefined);
+      await session.cursorWrite?.catch(() => undefined);
     }
+    this.sessions.clear();
     this.sessions.clear();
   }
 
@@ -898,9 +1241,69 @@ export class EventRuntime {
     }
     const watch: WatchEntry = { identity, source, loopIds: new Set([loopId]) };
     session.watches.set(identity.key, watch);
-    source.start(
-      (event) => this.enqueue(session, identity.key, identity.sourceId, event),
-      (discard) => this.recordDiscard(identity.sourceId, discard),
+    const location = this.wakeBusEnabled
+      ? this.busLocationFor(session, identity, source)
+      : undefined;
+    if (location !== undefined) {
+      const client = await this.ensureBus(session);
+      if (client !== undefined) {
+        try {
+          await this.startBusWatch(session, watch);
+          return;
+        } catch (error) {
+          if (
+            source.exclusive === true ||
+            (error instanceof WakeBusClientError && error.code === "exclusive-claimed")
+          ) {
+            session.watches.delete(identity.key);
+            throw this.busListenError(identity, source, error);
+          }
+          this.log(
+            `wake bus subscribe failed for ${identity.label}: ${errorMessage(error)}; falling back to a local watch`,
+          );
+        }
+      } else if (source.exclusive === true) {
+        session.watches.delete(identity.key);
+        throw this.busListenError(
+          identity,
+          source,
+          new WakeBusClientError("disconnected", "the wake bus is unavailable"),
+        );
+      }
+    }
+    if (watch.bus === undefined) {
+      try {
+        this.startLocalWatch(session, watch);
+      } catch (error) {
+        session.watches.delete(identity.key);
+        throw error;
+      }
+    }
+  }
+
+  private busListenError(
+    identity: InstanceIdentity,
+    source: LoadedWakeSource,
+    error: unknown,
+  ): LoopInputError {
+    if (error instanceof WakeBusClientError && error.code === "exclusive-claimed") {
+      const holder = error.holder;
+      const sessionId =
+        typeof holder === "object" && holder !== null && "sessionId" in holder
+          ? (holder as { readonly sessionId?: unknown }).sessionId
+          : undefined;
+      const who =
+        typeof sessionId === "string" && sessionId.length > 0
+          ? `session @${sessionId.slice(0, 6)}`
+          : "another session";
+      return new LoopInputError(
+        `Exclusive wake source instance ${identity.label} is already claimed by ${who}; wait for that session to stop listening, then listen again.`,
+      );
+    }
+    const kind =
+      source.exclusive === true ? "exclusive wake source instance" : "wake source instance";
+    return new LoopInputError(
+      `Could not listen to ${kind} ${identity.label}: ${errorMessage(error)}.`,
     );
   }
 
@@ -923,7 +1326,7 @@ export class EventRuntime {
     if (watch.loopIds.size > 0) return false;
     session.watches.delete(instanceKey);
     if (session.watches.size === 0) session.snapshot = undefined;
-    await watch.source.stop().catch(() => undefined);
+    await this.stopWatch(watch);
     return true;
   }
 
@@ -945,8 +1348,15 @@ export class EventRuntime {
     instanceKey: string,
     sourceId: string,
     event: WakeEvent,
+    bus?: BusEventMeta,
   ): void {
-    this.queue.push({ session, instanceKey, sourceId, event });
+    this.queue.push({
+      session,
+      instanceKey,
+      sourceId,
+      event,
+      ...(bus === undefined ? {} : { bus }),
+    });
     if (this.queued) return;
     this.queued = true;
     queueMicrotask(() => {
@@ -965,6 +1375,7 @@ export class EventRuntime {
       readonly instanceKey: string;
       readonly sourceId: string;
       readonly event: WakeEvent;
+      readonly bus?: BusEventMeta;
     }>,
   ): Promise<void> {
     const entries: HistoryDraft[] = batch.map((item) => ({
@@ -973,7 +1384,27 @@ export class EventRuntime {
       key: item.event.key,
       outcomes: [],
     }));
+    const busReports: Promise<void>[] = [];
     const addOutcome = (index: number, loopId: string, outcome: WakeHistoryOutcome): void => {
+      const item = batch[index];
+      if (item?.bus !== undefined) {
+        busReports.push(
+          item.bus.client
+            .reportOutcome({
+              sourceId: item.sourceId,
+              key: item.event.key,
+              at: item.event.at,
+              loopId,
+              outcome,
+            })
+            .catch((error) => {
+              this.busLog(
+                `could not report outcome for ${item.sourceId}/${item.event.key}: ${errorMessage(error)}`,
+              );
+            }),
+        );
+        return;
+      }
       entries[index]?.outcomes.push({ loopId, outcome });
     };
     const groups = new Map<
@@ -1019,7 +1450,41 @@ export class EventRuntime {
         }
       }
     } finally {
+      await Promise.allSettled(busReports);
       this.flushHistory(entries);
+      await this.advanceBusCursors(batch);
+    }
+  }
+  private async advanceBusCursors(
+    batch: ReadonlyArray<{
+      readonly session: SessionRuntime;
+      readonly bus?: BusEventMeta;
+    }>,
+  ): Promise<void> {
+    const advances = new Map<SessionRuntime, Map<string, WakeBusCursor>>();
+    for (const item of batch) {
+      if (item.bus === undefined || item.session.closed) continue;
+      let updates = advances.get(item.session);
+      if (updates === undefined) {
+        updates = new Map();
+        advances.set(item.session, updates);
+      }
+      const current =
+        updates.get(item.bus.instanceKey) ?? item.session.busCursors?.get(item.bus.instanceKey);
+      let next: WakeBusCursor;
+      if (current === undefined) {
+        next = { epoch: item.bus.epoch, seq: item.bus.seq };
+      } else if (current.epoch === item.bus.epoch) {
+        next = { epoch: current.epoch, seq: Math.max(current.seq, item.bus.seq) };
+      } else {
+        next = { epoch: item.bus.epoch, seq: item.bus.seq };
+      }
+      updates.set(item.bus.instanceKey, next);
+    }
+    for (const [session, updates] of advances) {
+      if (session.busCursors === undefined) session.busCursors = new Map();
+      for (const [key, cursor] of updates) session.busCursors.set(key, cursor);
+      await this.persistBusCursors(session);
     }
   }
 
@@ -1185,7 +1650,27 @@ export class EventRuntime {
       task.lastEventAt ?? now,
       storedEvents,
     );
-    this.history.markPending(sourceId, loopId, keys, total <= 1 ? "woke" : "merged");
+    const watch = this.findWatchForLoop(session, loopId)?.watch;
+    const outcome = total <= 1 ? "woke" : "merged";
+    if (watch?.bus !== undefined && session.bus !== undefined) {
+      for (const pendingKey of keys) {
+        await session.bus
+          .reportOutcome({
+            sourceId,
+            key: pendingKey,
+            at: this.now(),
+            loopId,
+            outcome,
+          })
+          .catch((error) => {
+            this.busLog(
+              `could not report catch-up outcome for ${sourceId}/${pendingKey}: ${errorMessage(error)}`,
+            );
+          });
+      }
+    } else {
+      this.history.markPending(sourceId, loopId, keys, outcome);
+    }
   }
 
   private async deliver(

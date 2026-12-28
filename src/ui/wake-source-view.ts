@@ -126,6 +126,25 @@ export async function readWakeSourceView(
       const activity = stats.get(activityKey);
       return {
         ...base,
+        ...(() => {
+          const bus = state.busStatuses?.find(
+            (status) =>
+              status.sourceId === id &&
+              (group.params === undefined
+                ? status.canonicalParams === undefined
+                : status.canonicalParams === canonicalWakeParams(group.params)) &&
+              (entry.file === undefined || status.file === entry.file),
+          );
+          return bus === undefined
+            ? {}
+            : {
+                bus: {
+                  subscribers: bus.subscribers,
+                  exclusive: bus.exclusive,
+                  ...(bus.claim === undefined ? {} : { holder: bus.claim.sessionId }),
+                },
+              };
+        })(),
         ...(group.params === undefined ? {} : { params: group.params }),
         listeners: group.listeners,
         ...(activity?.lastEventAt === undefined ? {} : { lastEventAt: activity.lastEventAt }),

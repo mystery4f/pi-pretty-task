@@ -189,6 +189,56 @@ export class WakeHistoryStore {
     });
   }
 
+  /**
+   * Bus-mode outcome report (ADR-0064): merge one loop's outcome into the
+   * newest entry with the same key and timestamp, or append a new entry when
+   * the event's first report arrives. Entries rolled off stay rolled off; a
+   * later transition for them is not backfilled.
+   */
+  recordOutcome(
+    sourceId: string,
+    report: {
+      readonly at: number;
+      readonly key: string;
+      readonly loopId: string;
+      readonly outcome: WakeHistoryOutcome;
+    },
+  ): void {
+    this.enqueue(sourceId, (current) => {
+      for (let index = current.length - 1; index >= 0; index--) {
+        const entry = current[index];
+        if (entry === undefined || entry.key !== report.key || entry.at !== report.at) continue;
+        const existing = entry.outcomes.find((item) => item.loopId === report.loopId);
+        if (existing === undefined) {
+          current[index] = {
+            ...entry,
+            outcomes: [...entry.outcomes, { loopId: report.loopId, outcome: report.outcome }],
+          };
+          return;
+        }
+        if (existing.outcome === report.outcome) return;
+        if (
+          existing.outcome === "pending" &&
+          (report.outcome === "woke" || report.outcome === "merged")
+        ) {
+          current[index] = {
+            ...entry,
+            outcomes: entry.outcomes.map((item) =>
+              item.loopId === report.loopId ? { ...item, outcome: report.outcome } : item,
+            ),
+          };
+        }
+        return;
+      }
+      current.push({
+        at: report.at,
+        source: sourceId,
+        key: report.key,
+        outcomes: [{ loopId: report.loopId, outcome: report.outcome }],
+      });
+    });
+  }
+
   /** Drain this source's queue, then read its history; errors read as empty. */
   async read(sourceId: string): Promise<readonly WakeHistoryEntry[]> {
     for (;;) {

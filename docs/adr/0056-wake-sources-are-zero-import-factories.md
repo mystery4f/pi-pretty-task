@@ -12,6 +12,7 @@
 > 延后项 `/pretty-task-test-source` 已由 [ADR-0061](0061-test-source-is-read-only-and-trials-in-isolation.md) 落地（2026-12-28）。
 >
 > 部分被 [ADR-0059](0059-per-loop-params-select-a-source-instance.md) 补全（2026-12-28）：延后项「按 loop 透传 `params`」定稿为按 `(sourceId, canonical params)` 的独立源实例；`ctx` 增加可选 `params`，`ctx.state` 隔离键含实例身份（无参数仍是 `(sessionId, sourceId)`）。
+> 部分被 [ADR-0064](0064-machine-wide-wake-source-event-bus.md) 修订（2026-12-28）：`settings.wakeBus.enabled` 开启时，多个会话共享每个实例唯一一次 `watch()`，`ctx.state` 改为机器实例级按 scope/params 隔离，事件历史由总线唯一写者合并；关闭总线时本文行为不变。
 > 部分被 [ADR-0062](0062-exclusive-wake-source-is-a-hint-not-a-lock.md) 取代（2026-12-28）：源可声明自己独占（可选 `exclusive` 布尔字段），面板、listen 与测试路径只做冲突提示，不设锁、不拒绝监听；presence 形状与无锁行为不变。
 
 ## 背景

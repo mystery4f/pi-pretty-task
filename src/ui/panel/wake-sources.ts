@@ -13,14 +13,25 @@ function sourceLine(panel: PanelView, source: PanelView["wakeSources"][number]):
   const paramsText = source.params === undefined ? "" : ` ${canonicalWakeParams(source.params)}`;
   const name = source.id.length > 0 ? `${source.id}${paramsText}` : "(unnamed)";
   const status = source.listeners.length > 0 ? "listening" : "idle";
-  const exclusive = source.exclusive ? " · exclusive" : "";
+  const exclusiveText =
+    source.bus?.exclusive === true
+      ? source.bus.holder === undefined
+        ? " · exclusive free"
+        : ` · exclusive @${source.bus.holder.slice(0, 6)}`
+      : source.exclusive
+        ? " · exclusive"
+        : "";
+  const busText =
+    source.bus === undefined || source.bus.exclusive
+      ? ""
+      : ` · bus ${String(source.bus.subscribers)}`;
   const listeners = wakeSourceListenerText(source.listeners, panel.source.sessionId);
   const lastEvent =
     source.lastEventAt === undefined
       ? "never"
       : `${formatAge(panel.now() - source.lastEventAt)} ago`;
   const lastError = source.lastError ?? "none";
-  return ` ${name} [${source.layer}] ${wakeSourceStateText(source)} · ${status}${exclusive} · listeners ${listeners} · event ${lastEvent} · error ${lastError}`;
+  return ` ${name} [${source.layer}] ${wakeSourceStateText(source)} · ${status}${exclusiveText}${busText} · listeners ${listeners} · event ${lastEvent} · error ${lastError}`;
 }
 
 /** Rows the source area takes from the list body; zero when it has nothing to show. */
