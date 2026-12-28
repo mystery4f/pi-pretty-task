@@ -522,7 +522,12 @@ export function createExtension(
           targetScope === "project"
             ? before.templatePaths.projectFile
             : before.templatePaths.agentFile;
-        await writeSettingsFile(filePath, patch, { platform: before.platform });
+        await writeSettingsFile(filePath, patch, {
+          platform: before.platform,
+          env: options.env ?? process.env,
+          projectDir: options.projectDir ?? cwd,
+          agentDir: options.agentDir,
+        });
         settings = readCurrentSettings(cwd);
         processTasks.updateSettings({
           outputCapBytes: settings.outputCapBytes,

@@ -767,6 +767,31 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
     ).toThrow(/PI_PRETTY_TASK_SHELL_PATH must be an existing file.*bsh/);
   });
 
+  it("refuses a shell the next load cannot resolve, leaving the file untouched", async () => {
+    const dir = await makeTempDir();
+    cleanup.push(dir.dispose);
+    const projectDir = join(dir.path, "project");
+    const agentDir = join(dir.path, "agent");
+    const paths = templateConfigPaths(projectDir, agentDir);
+    await writeJson(paths.projectFile, { settings: { outputCapBytes: 4096 } });
+    const before = await readFile(paths.projectFile, "utf8");
+    await expect(
+      writeSettingsFile(
+        paths.projectFile,
+        { shell: "bash" },
+        {
+          platform: "win32",
+          probe: () => false,
+          run: () => undefined,
+          env: { PATH: "C:\\nowhere" },
+          projectDir,
+          agentDir,
+        },
+      ),
+    ).rejects.toThrow(/needs bash\.exe/);
+    expect(await readFile(paths.projectFile, "utf8")).toBe(before);
+  });
+
   it("refuses unknown keys, invalid types, out-of-range values, and foreign-platform shell keys in pretty-task.json", async () => {
     const dir = await makeTempDir();
     cleanup.push(dir.dispose);

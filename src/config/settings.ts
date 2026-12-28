@@ -371,6 +371,11 @@ export interface SettingsOptions {
   readonly platform?: NodeJS.Platform;
   readonly probe?: ExecutableProbe;
   readonly run?: CommandRunner;
+  /**
+   * Use this validated layer instead of reading `filePath` from disk: lets a save
+   * check the settings the next load would resolve before the file changes.
+   */
+  readonly layerOverride?: { readonly filePath: string; readonly layer: SettingsFileLayer };
 }
 
 const SCALAR_KEYS = [
@@ -407,8 +412,12 @@ export function readSettings(options: SettingsOptions = {}): Settings {
   const warnings: string[] = [];
   const warn: SettingsWarning = (message) => warnings.push(message);
   const envLayer = parseEnvSettingsLayer(env, platform, probe);
-  const projectLayer = readSettingsFileLayer(templatePaths.projectFile, platform, probe, warn);
-  const agentLayer = readSettingsFileLayer(templatePaths.agentFile, platform, probe, warn);
+  const readLayer = (file: string): SettingsFileLayer =>
+    options.layerOverride?.filePath === file
+      ? options.layerOverride.layer
+      : readSettingsFileLayer(file, platform, probe, warn);
+  const projectLayer = readLayer(templatePaths.projectFile);
+  const agentLayer = readLayer(templatePaths.agentFile);
   const defaultLayer = defaultSettingsLayer(platform);
 
   const orderedLayers: ReadonlyArray<readonly [SettingSource, SettingsFileLayer]> = [
@@ -963,10 +972,24 @@ export function parseSettingsObject(
  * removing `shell` or `posixShell` also removes its paired `*ShellPath` from the
  * same file so the file never violates the same-layer pairing rule.
  */
+export interface WriteSettingsFileOptions {
+  readonly platform?: NodeJS.Platform;
+  readonly probe?: ExecutableProbe;
+  readonly run?: CommandRunner;
+  /**
+   * The environment and directories the next load reads. With `env` the candidate
+   * settings are resolved before writing, so a value the next load would refuse (no
+   * shell it can run) throws here and the file keeps its previous content.
+   */
+  readonly env?: NodeJS.ProcessEnv;
+  readonly projectDir?: string;
+  readonly agentDir?: string;
+}
+
 export async function writeSettingsFile(
   filePath: string,
   patch: SettingsPatch,
-  options: { readonly platform?: NodeJS.Platform; readonly probe?: ExecutableProbe } = {},
+  options: WriteSettingsFileOptions = {},
 ): Promise<SettingsFileLayer> {
   const platform = options.platform ?? process.platform;
   const probe = options.probe ?? defaultProbe(platform);
@@ -993,8 +1016,20 @@ export async function writeSettingsFile(
       currentSettings[key] = value;
     }
   }
-
   const validated = parseSettingsObject(currentSettings, filePath, platform, probe);
+  if (options.env !== undefined) {
+    // Resolve the settings the next load would see, with this candidate layer in
+    // place of the file, so a value that fails that load never reaches the disk.
+    readSettings({
+      env: options.env,
+      ...(options.projectDir !== undefined ? { projectDir: options.projectDir } : {}),
+      ...(options.agentDir !== undefined ? { agentDir: options.agentDir } : {}),
+      platform,
+      probe,
+      ...(options.run !== undefined ? { run: options.run } : {}),
+      layerOverride: { filePath, layer: validated },
+    });
+  }
   const nextDoc = withSection(doc, "settings", { ...validated } as Record<string, unknown>);
   await writeConfigDocument(filePath, nextDoc);
   return validated;
