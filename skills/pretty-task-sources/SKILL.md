@@ -60,9 +60,38 @@ loser is skipped and announced, never silently overridden. One file that fails
 to load is skipped with a reason and leaves the other sources and the extension
 running.
 
-Keep a source's own configuration beside it (`ctx.dir` is its directory). Do not
+Keep a source's own configuration beside it (`ctx.dir` is its directory), and
+fixed default params in a sibling `<stem>.params.json` (see below). Do not
 put a password in a project-level source or its directory — that tree is easy to
 commit. Credentials belong in environment variables or a user-level location.
+
+## Source-level params config
+
+A wake source `.ts` file may have a sibling `<stem>.params.json` holding fixed default params for that source (`mail.ts` → `mail.params.json`; dots in the stem are kept, e.g. `github.issues.ts` → `github.issues.params.json`). It applies to file-backed sources only (built-in sources have no config), and a config file with no matching `.ts` is ignored. Plain `<stem>.json` is not read.
+
+The file is one top-level plain JSON object — the object is the defaults, with no wrapper key. It must be strict UTF-8 JSON (optional BOM; no comments or trailing commas), values are pure JSON, and the canonical sorted-key serialization is at most 4096 UTF-8 bytes; `{}` is valid. Example:
+
+```json
+{
+  "owner": "acme",
+  "repo": "default-repo",
+  "filters": { "state": "open" }
+}
+```
+
+On source load the fixed defaults merge shallowly with each loop's own `params`:
+
+```json
+{
+  "owner": "acme",
+  "repo": "api",
+  "filters": { "milestone": "v2" }
+}
+```
+
+That is the effective params for a loop with `params: {"repo":"api","filters":{"milestone":"v2"}}` against the config above: only top-level keys merge; loop keys win and nested objects/arrays replace the config value whole (no deep merge). With a config file the effective params are always an object (even if both sides are `{}`), passed as the deeply frozen canonical `ctx.params` and used for instance identity; the merged result must also fit 4096 bytes or `listen` fails with a teaching error. Without a config file, behavior is unchanged: loop `params` as given, or `undefined` and the old parameterless instance when the loop has none. Loop records store only the loop's own `params`, never the source defaults; lists and the panel show loop `params` on the loop row while listener/presence rows show the effective params.
+
+Validation and reload: config is read in the same single-source check as the source, after project trust for a project source (an untrusted source stays pending and its config is not read) and before import/factory. A missing file is normal. A read failure, bad JSON, wrong top-level shape, invalid values or a value over 4096 bytes skips only that source as `invalid-config`, with the config file path in the reason; other sources keep loading. The file is not watched: edit it and run `/pretty-task-reload-sources` or `/reload`. Editing config alone does not change the source's trust hash, but counts as a changed source on reload and rebuilds active source instances with the new effective params (loop records stay untouched). A bad config on reload keeps the previous source and its instances running and reports the failure. Never put credentials in `.params.json` or loop `params`: both are stored/displayed; use environment variables or a credentials file beside the source read in `watch()` via `ctx.dir` (keep credentials out of project trees).
 
 ## The contract
 
@@ -102,9 +131,14 @@ the old version, so a broken replacement leaves the old source watching.
 `exclusive?: boolean` declares that this source must not run in two sessions at once: a fixed local listening port, an external service that allows only one session or connection, or a local device/file lock. Ordinary outbound polling, WebSocket and IMAP sources do not declare it — client IPs and local ports are normally ephemeral — and the plugin never infers exclusivity from an IP, port or network shape. The declaration is only a hint: the plugin shows a notice in the panel, in `pretty_task_loop_listen`'s result, and in `/pretty-task-test-source` (including `--listen`) when another session is already listening to the same exclusive source; it never blocks listening, writes no lock, and keeps presence unchanged. Multiple loops in one session do not conflict with each other.
 `watch(emit, signal)` is lazy: it starts only when the first event loop in this
 session calls `pretty_task_loop_listen` for this source instance, and loops
-sharing the same canonical `params` (or all grabbing the parameterless `sourceId`)
-share one watch. A distinct `params` object gets its own factory call with
-`ctx.params`, its own watch, `stop()`, state and presence entry. `stop()` runs
+sharing the same canonical effective `params` share one watch. A distinct
+effective `params` object gets its own factory call with `ctx.params`, its own
+watch, `stop()`, state and presence entry. When the source has a
+`<stem>.params.json` config, the discovery factory call receives the frozen
+fixed defaults as `ctx.params` and doubles as the default instance reused by
+loops whose effective params equal those defaults; without a config file (and
+without loop params) the discovery call keeps `ctx.params === undefined` and is
+the old parameterless instance. `stop()` runs
 when the last listening loop of that instance unlistens, the loop ends, or the
 session closes or reloads; the plugin aborts `signal` right
 before `stop()`, so pass it to `fetch`/SDK calls or listen for `"abort"`. `stop()`
@@ -122,7 +156,7 @@ tick are logged, not fatal (a rejection after stop is treated as cancellation).
 | `ctx.notify(message)` | One-line notice to the user |
 | `ctx.poll(intervalMs, tick)` | Fixed-cadence timer owned by the plugin |
 | `ctx.dir` | Absolute directory of this source file |
-| `ctx.params` | This instance's canonical params object (deeply frozen), or `undefined` for the parameterless instance; set on every factory call for a params instance |
+| `ctx.params` | This instance's effective canonical params object (deeply frozen): source `<stem>.params.json` defaults shallow-merged with the loop's own `params` (loop keys win); `undefined` only for the parameterless instance (no config file and no loop params) |
 | `ctx.state.get()` / `ctx.state.set(value)` | This source instance's persisted cursor |
 
 - `ctx.poll(intervalMs, tick)` schedules the next tick from the previous tick's
@@ -131,9 +165,11 @@ tick are logged, not fatal (a rejection after stop is treated as cancellation).
   Timers are cleared on stop and reload and do not keep the process alive. Use
   it instead of your own `setInterval`.
 - `ctx.state` is isolated per source instance: `(sessionId, sourceId)` for the
-  parameterless instance (the same path as before) and `(sessionId, sourceId,
-  canonicalParams)` for a params instance, persisted atomically under the
-  session's `.pi/tasks/<session>/sources/` directory. `get()` is
+  parameterless instance (only with no config file and no loop params, the same
+  path as before) and `(sessionId, sourceId, canonicalParams)` for a params
+  instance (the effective params, including config defaults), persisted
+  atomically under the session's `.pi/tasks/<session>/sources/` directory.
+  `get()` is
   `undefined` on a cold start. `set()` is synchronous in memory but queues a
   coalesced disk write; the value must be JSON-serializable or `set()` throws
   before changing anything. Use it as a cursor — which mail id or PR timestamp
@@ -173,10 +209,14 @@ Call `emit({ key, at?, payload? })` from `watch` or a poll tick.
 - `pretty_task_loop_create_event` takes `source`, `prompt`, and optionally
   `name`, `guard`, `maxFires`, `expiresIn`, and `params`. `params` is a
   top-level JSON object, canonicalized with sorted keys (max 4096 UTF-8 bytes)
-  and fixed at creation — `pretty_task_loop_update` cannot change it. Distinct
-  canonical params are separate source instances: each calls the factory with
-  `ctx.params`, gets its own watch, stop, state path and presence entry; `{}`
-  differs from omitting `params`. Never put credentials in `params`: they are
+  and fixed at creation — `pretty_task_loop_update` cannot change it. The
+  loop's `params` are merged shallowly with any source-level `<stem>.params.json`
+  defaults (loop keys win; nested objects/arrays replaced whole) to form the
+  effective params; distinct canonical effective params are separate source
+  instances: each calls the factory with `ctx.params`, gets its own watch,
+  stop, state path and presence entry; `{}` differs from omitting `params`,
+  and the parameterless instance only exists with no config file and no loop
+  params. Never put credentials in `params`: they are
   stored in the loop record, printed by lists and the panel, and written into
   presence files. It creates an `ev-…` loop that is not listening yet; a
   schedule or command argument is refused.
@@ -189,7 +229,7 @@ Call `emit({ key, at?, payload? })` from `watch` or a poll tick.
 - Listening is per session and there is no machine-level lock: two sessions can
   listen to the same read-only source and each keeps its own state and dedupe
   window. Presence files under `<agentDir>/pretty-task/presence/` record the
-  source id and, for a params instance, its canonical params; each instance has
+  source id and, for a params instance, its canonical effective params; each instance has
   its own file, and a reader prunes records whose process is
   gone.
 - `exclusive: true` is a hint, not a lock: when another session is already listening to the same exclusive source, the panel row gets a warning line, `pretty_task_loop_listen` appends `Notice: …` to its success text, and `/pretty-task-test-source` prints the same notice (both read-only and `--listen`). Listening still proceeds, presence is unchanged, and the notice is skipped for loops in the same session.
@@ -219,11 +259,18 @@ Call `emit({ key, at?, payload? })` from `watch` or a poll tick.
   replacement fails keeps the old handle running (`Kept previous version`),
   unchanged handles are reused, removed ones stop, and conflicts, failures and
   pending trust are printed.
+- A source's `<stem>.params.json` is re-read on the same loads and reloads; it
+  is not watched and is not part of the trust hash, so editing only the config
+  does not put a project source back to `pending confirmation`. A reload whose
+  config changed treats the source as changed and rebuilds active source
+  instances with the new effective params (loop records are unchanged); a
+  malformed config skips the source on initial load or keeps the old source and
+  running instances on reload and reports the failure.
 
 ## Verify a source
 
 - Open `/pretty-task-tasks`: the **Wake sources** area above the rows lists
-  every discovered source instance (id plus canonical params when present) with
+  every discovered source instance (id plus effective canonical params when present) with
   its layer, state (`found`, `pending confirmation`, `skipped: reason`,
   `load failed: reason`), listeners, last event time and last
   error. A source that is not listed is in the wrong directory, not `.ts`, or
@@ -261,6 +308,7 @@ Call `emit({ key, at?, payload? })` from `watch` or a poll tick.
   source (plus the exclusive conflict notice, when present, in both the startup warning and the final report), lists emitted keys (up to 50, duplicates kept; log/notify up to 20 each),
   and calls `stop()` once with a 5-second wait. Use it to see emitted keys without
   arming a real loop; a timeout or early-returning promise still runs cleanup.
+  The isolated trial uses the source's `<stem>.params.json` defaults as its effective `ctx.params` (no loop params); an invalid config refuses the trial with the same `invalid-config` reason.
 
 ## Examples
 
@@ -401,10 +449,17 @@ export default (ctx: WakeSourceContext): WakeSource => ({
 - **Forgetting `listen`** — loading a source never starts it; create the event
   loop and call `pretty_task_loop_listen`. Conversely `unlisten` stops the
   source instance only when no other loop in the session listens to it.
-- **Secrets in `params`** — params are ordinary record data: `loop_list`, the
-  panel and presence files show them. Keep tokens in environment variables (or
-  read them inside `watch()`); use params only for non-secret configuration
-  such as a repository or folder name.
+- **Secrets in `params` or `.params.json`** — params are ordinary record data:
+  `loop_list`, the panel and presence files show them, and the source config
+  file is plain text often committed. Keep tokens in environment variables (or
+  read them inside `watch()` from a credentials file via `ctx.dir`); use params
+  and source config only for non-secret configuration such as a repository or
+  folder name.
+- **Source config is not watched** — editing `<stem>.params.json` does not apply
+  live; run `/pretty-task-reload-sources` (or `/reload`). A malformed config
+  skips the source with `invalid-config` and the config path in the reason; fix
+  it and reload. Only top-level keys shallow-merge — a loop's nested object
+  replaces the config's nested object whole.
 - **Own timers** — `setInterval` outlives `stop()` and keeps the process alive;
   `ctx.poll` handles overlap skip, failure backoff and timer cleanup.
 - **Untrusted or edited project source** — a project source never runs before

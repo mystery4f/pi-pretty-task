@@ -25,16 +25,20 @@ _Avoid_: prompt path, prompt template, template file
 _Avoid_: shell loop, cron job, monitor
 
 **Event loop task**:
-`kind: "event-loop"` 的 Task。不排档期：收到 Wake event 才唤醒 LLM 跑一轮，把 loop 的 prompt 送进会话，末尾附一行纯数据 `wake event: <source> · key <id>`（合并多条时 `keys k1, k2, k3 (+N more)`）；事件带 payload 时在数据行后追加 `<wake-event source="..." key="..." trusted="false">` 边界块（截断加标记）。创建时可带 `params` JSON 对象选择源实例（非机密配置；同 `id` 不同参数是不同 Wake source instance，ADR-0059）；新建后要显式 `listen`；上一发没结束时到达的事件挂起合并（最多 5 个 key 加总数），当前发结束后补一次唤醒，仍守 30 秒最小间隔。guard、Prompt file、Iteration 与 Llm loop task 共用同一套。
+`kind: "event-loop"` 的 Task。不排档期：收到 Wake event 才唤醒 LLM 跑一轮，把 loop 的 prompt 送进会话，末尾附一行纯数据 `wake event: <source> · key <id>`（合并多条时 `keys k1, k2, k3 (+N more)`）；事件带 payload 时在数据行后追加 `<wake-event source="..." key="..." trusted="false">` 边界块（截断加标记）。创建时可带 `params` JSON 对象给出本 loop 自己的参数（非机密配置；与源文件旁可选 `<stem>.params.json` 的固定默认值按顶层浅合并，loop 同名键胜出，合成生效参数来选择源实例，同 `id` 不同生效参数是不同 Wake source instance，ADR-0059 / ADR-0065）；新建后要显式 `listen`；上一发没结束时到达的事件挂起合并（最多 5 个 key 加总数），当前发结束后补一次唤醒，仍守 30 秒最小间隔。guard、Prompt file、Iteration 与 Llm loop task 共用同一套。
 _Avoid_: trigger loop, signal loop, watcher, event listener
 
 **Wake source**:
-使用者写的一个 `.ts` 文件，放在 `pretty-task/sources/` 约定目录里（用户级或项目级），把外部世界发生的事报给插件；插件只提供基座与 `ctx` 入口，不内置具体源。导出 `(ctx) => ({ id, describe?, exclusive?, watch(emit, signal?), stop() })`（`exclusive?: boolean` 仅在占用固定本地端口、外部单会话/单连接限制或本机设备/文件锁时声明 `true`；普通出站轮询、WebSocket、IMAP 不声明，插件也不按 IP/端口推断；缺省为共享），工厂阶段不碰 I/O，副作用全在 `watch()` 里；`signal` 可选，停止（最后 unlisten、reload、会话退出）时插件先 abort 它，源仍须实现幂等 `stop()`。工厂按 loop 的 `params` 分实例被调用：`ctx.params` 是规范化参数对象（无参数为 `undefined`），同一文件不同参数各是一个 Wake source instance。源按 TypeScript 工作区加载（Node 原生类型剥离，只收可擦除语法），工作区自带 `package.json` 与生成的 `tsconfig.json`，允许第三方依赖，reload 检查配置并自动安装依赖。项目级源要显式信任后才加载；同一 `id` 按内置 > 用户级 > 项目级取一个，其余跳过并通知。
+使用者写的一个 `.ts` 文件，放在 `pretty-task/sources/` 约定目录里（用户级或项目级），把外部世界发生的事报给插件；插件只提供基座与 `ctx` 入口，不内置具体源。导出 `(ctx) => ({ id, describe?, exclusive?, watch(emit, signal?), stop() })`（`exclusive?: boolean` 仅在占用固定本地端口、外部单会话/单连接限制或本机设备/文件锁时声明 `true`；普通出站轮询、WebSocket、IMAP 不声明，插件也不按 IP/端口推断；缺省为共享），工厂阶段不碰 I/O，副作用全在 `watch()` 里；`signal` 可选，停止（最后 unlisten、reload、会话退出）时插件先 abort 它，源仍须实现幂等 `stop()`。源文件旁可选一个 `<stem>.params.json` 提供固定默认参数；工厂按生效参数分实例被调用：`ctx.params` 是规范化并深冻结的生效参数对象（源默认值与 loop 参数按顶层浅合并，loop 同名键胜出；无配置文件且 loop 无参数时为 `undefined`），同一文件不同生效参数各是一个 Wake source instance。源按 TypeScript 工作区加载（Node 原生类型剥离，只收可擦除语法），工作区自带 `package.json` 与生成的 `tsconfig.json`，允许第三方依赖，reload 检查配置并自动安装依赖。项目级源要显式信任后才加载；同一 `id` 按内置 > 用户级 > 项目级取一个，其余跳过并通知。
 _Avoid_: trigger, watcher, connector, plugin, integration
 
 **Wake source instance**:
-同一 `id` 的唤醒源按 loop 参数分出的独立实例：`(sourceId, canonical params)` 相同的一组 loop 共享它，无参数是单独一种身份（保留旧的 watch 键与 state 路径）；每个不同参数各有自己的工厂调用、`watch()`、`ctx.state` 隔离键与监听引用计数，互不可见；事件去重仍按 loop 各自独立（ADR-0059）。参数按递归键排序的 JSON 规范化后比较，只放非机密配置——令牌、密码放环境变量或 `ctx.dir`，不进 `params`（会落盘并被列表与面板显示）。
+同一 `id` 的唤醒源按生效参数分出的独立实例：`(sourceId, canonical params)` 相同的一组 loop 共享它（这里的 `params` 是源级固定默认值与 loop 自己的 `params` 顶层浅合并后的生效参数，ADR-0065），无配置文件且无 loop 参数是单独一种身份（保留旧的 watch 键、state 路径与 `ctx.params === undefined`）；每个不同生效参数各有自己的工厂调用、`watch()`、`ctx.state` 隔离键与监听引用计数，互不可见；事件去重仍按 loop 各自独立（ADR-0059）。生效参数按递归键排序的 JSON 规范化后比较；loop 记录只存 loop 自己的 `params`，不写回源默认值。参数与源配置文件都只放非机密配置——令牌、密码放环境变量或 `ctx.dir` 旁的凭据文件，不进 `params` 或 `.params.json`（会落盘、进 presence 并被列表与面板显示）。
 _Avoid_: clone, connection, watcher, trigger
+
+**Source params config**:
+源文件同目录下可选的 `<stem>.params.json`（如 `mail.ts` 旁 `mail.params.json`，只适用于用户级/项目级 `.ts` 文件）：顶层普通 JSON 对象，对象本身就是该源的固定默认参数（无包装层；UTF-8，可带开头 BOM；纯 JSON 值，递归键排序规范化后不超过 4096 字节，空对象 `{}` 合法）。在源加载时读取，与 loop 自己的 `params` 按顶层浅合并（loop 同名键胜出，嵌套对象与数组整体替换）得到生效参数；配置文件存在时生效参数总是对象（`{}` 与无配置分开），没有配置文件时行为不变。配置在项目源信任检查后、import/工厂之前读取校验；文件缺失正常，读取/解析/形状/超限错误只跳过该源并以 `invalid-config` 报告配置路径原因，不影响其它源。只在显式 reload 时重新读取；只改配置不算改源码、不失效源码信任，但归为 `changed` 重建活动实例；配置非法或实例失败时保留旧实例。配置文件是数据不是代码，禁止放凭据。
+_Avoid_: defaults file, config.ts, source config module
 
 **Wake event**:
 Wake source 报出的一件事，`{ key, at, payload? }`。`key` 是同一件事永远相同的标识，由插件用每个 loop 记录里最近 200 个 key 的窗口去重；payload 可选，是不可信外部内容的限长预览（字符串原样、其它值格式化 JSON，超长截断并标记，不落盘、不进去重键）。
@@ -45,7 +49,7 @@ _Avoid_: signal, notification, payload
 _Avoid_: cached body, full payload
 
 **Listening**:
-Event loop task 的会话级开关：`listen` 是「这个 loop 要收这个源的事件」（幂等），`unlisten` 引用计数，某个源实例的第一个监听者才让它 `watch()`、最后一个 `unlisten` 才 `stop()`（同源不同参数各算各的，ADR-0059）。记录里的 `listening` 只存意图，重启据此恢复；多会话各听各的，没有机器级锁，只留按实例记的 presence 供面板显示谁在听。源可声明 `exclusive: true`；另一个会话已在听同一源时，面板、listen 结果和 `/pretty-task-test-source` 只显示 `Notice:` 提示，不设锁、不拒绝监听，presence 也不变（ADR-0062）。
+Event loop task 的会话级开关：`listen` 是「这个 loop 要收这个源的事件」（幂等），`unlisten` 引用计数，某个源实例的第一个监听者才让它 `watch()`、最后一个 `unlisten` 才 `stop()`（同源不同生效参数各算各的，ADR-0059 / ADR-0065）。记录里的 `listening` 只存意图，重启据此恢复；多会话各听各的，没有机器级锁，只留按实例记的 presence 供面板显示谁在听。源可声明 `exclusive: true`；另一个会话已在听同一源时，面板、listen 结果和 `/pretty-task-test-source` 只显示 `Notice:` 提示，不设锁、不拒绝监听，presence 也不变（ADR-0062）。
 _Avoid_: armed, subscribed, watching
 
 **Fire**:
