@@ -540,11 +540,12 @@ export class EventRuntime {
     ]);
   }
 
-  /** Resolve one key's full detail from this session's loaded source. */
+  /** Resolve one key's full detail from the source instance used by this session or a loop. */
   async fetchWakeDetail(
     scope: TaskScope,
     sourceId: string,
     rawKey: string,
+    loopId?: string,
   ): Promise<WakeDetailResult> {
     const session = this.sessionFor(scope);
     const snapshot = await this.ensureSnapshot(session);
@@ -560,66 +561,133 @@ export class EventRuntime {
     if (key === undefined) {
       throw new LoopInputError("Wake detail key must be a non-empty string.");
     }
-    if (!handle.hasDetail()) {
-      throw new LoopInputError(`Wake source "${sourceId}" does not support fetchDetail(key).`);
-    }
-    if (
-      this.wakeBusEnabled &&
-      handle.file !== undefined &&
-      (handle.layer === "user" || handle.layer === "project")
-    ) {
-      const client = await this.ensureBus(session);
-      if (client?.connected === true) {
+    let source = handle;
+    let identity: InstanceIdentity | undefined;
+    let temporary = false;
+    if (loopId !== undefined) {
+      const view = await this.loops.get(scope, loopId);
+      if (view === undefined || view.task.kind !== "event-loop") {
+        throw new LoopInputError(`Event loop "${loopId}" was not found.`);
+      }
+      if (view.task.trigger.source !== sourceId) {
+        throw new LoopInputError(
+          `Event loop "${loopId}" listens to wake source "${view.task.trigger.source}", not "${sourceId}".`,
+        );
+      }
+      const resolved = identityForTask(view.task, handle);
+      if (!resolved.ok) {
+        throw new LoopInputError(
+          `Cannot fetch wake detail for loop "${loopId}": ${resolved.reason}.`,
+        );
+      }
+      identity = resolved.identity;
+      const watch = this.findWatchForLoop(session, loopId)?.watch;
+      if (watch !== undefined && watch.identity.key === identity.key) {
+        source = watch.source;
+      } else if (
+        identity.canonicalParams !== undefined &&
+        identity.canonicalParams !== handle.canonicalParams
+      ) {
         try {
-          const detail = await client.fetchDetail(sourceId, key, {
-            layer: handle.layer,
-            file: handle.file,
-            sourceId,
-            ...(handle.layer === "project"
-              ? { projectRoot: this.projectDir ?? session.scope.cwd }
-              : {}),
-          });
-          return {
-            source: sourceId,
-            key,
-            payload: detail.text,
-            truncated: detail.truncated,
-          };
+          source = await handle.spawnInstance(identity.params ?? {});
+          temporary = true;
         } catch (error) {
-          if (!(error instanceof WakeBusClientError && error.code === "disconnected")) {
-            throw new LoopInputError(
-              `Wake source "${sourceId}" failed to fetch detail for key "${key}": ${errorMessage(error)}.`,
-            );
-          }
+          throw new LoopInputError(
+            `Wake source "${sourceId}" could not build the instance for loop "${loopId}": ${errorMessage(error)}.`,
+          );
+        }
+      }
+    } else {
+      const watches = [...session.watches.values()].filter(
+        (watch) => watch.identity.sourceId === sourceId,
+      );
+      if (watches.length > 1) {
+        const labels = [...new Set(watches.map((watch) => watch.identity.label))].sort().join(", ");
+        throw new LoopInputError(
+          `Wake source "${sourceId}" has multiple active instances (${labels}); pass loopId to choose one.`,
+        );
+      }
+      if (watches.length === 1) {
+        const watch = watches[0];
+        if (watch !== undefined) {
+          source = watch.source;
+          identity = watch.identity;
         }
       }
     }
-    let value: unknown;
     try {
-      value = await handle.fetchDetail(key);
-    } catch (error) {
-      throw new LoopInputError(
-        `Wake source "${sourceId}" failed to fetch detail for key "${key}": ${errorMessage(error)}.`,
-      );
+      if (!source.hasDetail()) {
+        throw new LoopInputError(`Wake source "${sourceId}" does not support fetchDetail(key).`);
+      }
+      if (
+        this.wakeBusEnabled &&
+        source.file !== undefined &&
+        (source.layer === "user" || source.layer === "project")
+      ) {
+        const client = await this.ensureBus(session);
+        if (client?.connected === true) {
+          try {
+            const fallbackLocation: WakeBusInstanceRef = {
+              layer: source.layer,
+              file: source.file,
+              sourceId,
+              ...(source.layer === "project"
+                ? { projectRoot: this.projectDir ?? session.scope.cwd }
+                : {}),
+            };
+            const detail = await client.fetchDetail(
+              sourceId,
+              key,
+              identity === undefined
+                ? fallbackLocation
+                : (this.busLocationFor(session, identity, source) ?? fallbackLocation),
+            );
+            return {
+              source: sourceId,
+              key,
+              payload: detail.text,
+              truncated: detail.truncated,
+            };
+          } catch (error) {
+            if (!(error instanceof WakeBusClientError && error.code === "disconnected")) {
+              throw new LoopInputError(
+                `Wake source "${sourceId}" failed to fetch detail for key "${key}": ${errorMessage(error)}.`,
+              );
+            }
+          }
+        }
+      }
+      let value: unknown;
+      try {
+        value = await source.fetchDetail(key);
+      } catch (error) {
+        throw new LoopInputError(
+          `Wake source "${sourceId}" failed to fetch detail for key "${key}": ${errorMessage(error)}.`,
+        );
+      }
+      if (value === undefined) {
+        throw new LoopInputError(
+          `Wake source "${sourceId}" has no detail for unknown key "${key}".`,
+        );
+      }
+      let serialized: string | undefined;
+      try {
+        serialized = serializeWakePayload(value);
+      } catch (error) {
+        throw new LoopInputError(
+          `Wake source "${sourceId}" returned detail for key "${key}" that could not be serialized: ${errorMessage(error)}.`,
+        );
+      }
+      if (serialized === undefined) {
+        throw new LoopInputError(
+          `Wake source "${sourceId}" returned detail for key "${key}" with no serializable text.`,
+        );
+      }
+      const bounded = boundWakePayload(serialized, WAKE_DETAIL_MAX_CHARS);
+      return { source: sourceId, key, payload: bounded.text, truncated: bounded.truncated };
+    } finally {
+      if (temporary) await source.discard().catch(() => undefined);
     }
-    if (value === undefined) {
-      throw new LoopInputError(`Wake source "${sourceId}" has no detail for unknown key "${key}".`);
-    }
-    let serialized: string | undefined;
-    try {
-      serialized = serializeWakePayload(value);
-    } catch (error) {
-      throw new LoopInputError(
-        `Wake source "${sourceId}" returned detail for key "${key}" that could not be serialized: ${errorMessage(error)}.`,
-      );
-    }
-    if (serialized === undefined) {
-      throw new LoopInputError(
-        `Wake source "${sourceId}" returned detail for key "${key}" with no serializable text.`,
-      );
-    }
-    const bounded = boundWakePayload(serialized, WAKE_DETAIL_MAX_CHARS);
-    return { source: sourceId, key, payload: bounded.text, truncated: bounded.truncated };
   }
 
   /**

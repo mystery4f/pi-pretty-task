@@ -72,6 +72,9 @@ export default (ctx) => {
   reg.events.push("factory:${version}:" + label);
   return {
     id: "multi",
+    fetchDetail(key) {
+      return "detail:" + label + ":" + key;
+    },
     watch(emit) {
       reg.events.push("watch:${version}:" + label);
       reg.emits[label] = emit;
@@ -330,6 +333,16 @@ describe("per-loop params event runtime", () => {
     await runtime.listen({ ...turn, id: "none" });
     await runtime.listen({ ...turn, id: "same" });
     await runtime.listen({ ...turn, id: "up" });
+
+    await expect(runtime.fetchWakeDetail(turn, "multi", "k")).rejects.toThrow(
+      /multiple active instances/,
+    );
+    expect((await runtime.fetchWakeDetail(turn, "multi", "k", "up")).payload).toBe(
+      `detail:${upLabel}:k`,
+    );
+    expect((await runtime.fetchWakeDetail(turn, "multi", "k", "same")).payload).toBe(
+      `detail:${fixedLabel}:k`,
+    );
 
     const events = scope.registry().events;
     expect(events.filter((line) => line === `factory:v1:${fixedLabel}`)).toHaveLength(1);
@@ -597,5 +610,37 @@ describe("create_event params tool and record", () => {
       turn,
     );
     expect((plain.details as { params?: unknown }).params).toBeUndefined();
+  });
+
+  it("prefers the sole active watch instance for fetchWakeDetail", async () => {
+    const scope = await setup();
+    await writeFile(scope.sourcePath, sourceText(scope.markerKey, "v1"));
+    const loops = new FakeLoopStore();
+    loops.add({ tag: "loop" }, "only");
+    const clock = 1_000_000;
+    const runtime = new EventRuntime({
+      loops: loops as never,
+      wakes: wakeDesk,
+      agentDir: scope.agentDir,
+      projectDir: scope.projectDir,
+      now: () => clock,
+    });
+    cleanup.push(() => runtime.shutdown());
+    const turn = { ...scope.scope };
+    await runtime.attach(turn);
+    await runtime.listen({ ...turn, id: "only" });
+
+    expect(await runtime.fetchWakeDetail(turn, "multi", "k1")).toEqual({
+      source: "multi",
+      key: "k1",
+      payload: 'detail:{"tag":"loop"}:k1',
+      truncated: false,
+    });
+    expect((await runtime.fetchWakeDetail(turn, "multi", "k1", "only")).payload).toBe(
+      'detail:{"tag":"loop"}:k1',
+    );
+    await expect(runtime.fetchWakeDetail(turn, "multi", "k1", "missing")).rejects.toThrow(
+      /Event loop "missing" was not found/,
+    );
   });
 });

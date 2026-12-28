@@ -205,7 +205,7 @@ Three skills ship with the package and are offered by name: `pretty-task-unatten
 | `pretty_task_loop_create_event` | An event loop: wakes when its wake source reports an event; optional non-secret `params` selects a source instance |
 | `pretty_task_loop_listen` | Start this session's watch for an event loop's source instance; with the wake bus enabled an exclusive-source conflict is refused (`exclusive-claimed`), otherwise it adds a non-blocking `Notice:` |
 | `pretty_task_loop_unlisten` | Stop this session's watch for that source instance without deleting the loop |
-| `pretty_task_wake_detail` | One event key's full bounded detail from a loaded wake source, wrapped as untrusted `trusted="false"` content |
+| `pretty_task_wake_detail` | One event key's full bounded detail from a loaded wake source, wrapped as untrusted `trusted="false"` content; optional `loopId` selects the source instance when several loops share the source |
 
 | Command | What it does |
 |---|---|
