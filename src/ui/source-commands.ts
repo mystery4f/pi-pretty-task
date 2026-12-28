@@ -14,6 +14,8 @@ import { readFile } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import { WAKE_SOURCE_EXTENSION } from "../sources/contract.js";
+import { formatDependencyResult } from "../sources/dependencies.js";
 import {
   projectWakeSourcesDirectory,
   scanWakeSourceFiles,
@@ -27,6 +29,7 @@ import {
   trustPathFor,
   trustSourceFile,
 } from "../sources/trust.js";
+import { ensureScopeWakeSourceWorkspaces } from "../sources/workspace.js";
 import type { TaskScope } from "../tasks/base/runtime-state.js";
 import type { EventRuntime, SourceReloadReport } from "../tasks/loop/event-runtime.js";
 
@@ -83,6 +86,10 @@ export function formatReloadReport(report: SourceReloadReport): string {
   if (report.pending.length > 0) {
     lines.push(`Pending trust:\n  ${report.pending.join("\n  ")}`);
   }
+  for (const dependency of report.dependencies) {
+    const line = formatDependencyResult(dependency);
+    if (line !== undefined) lines.push(line);
+  }
   return lines.join("\n");
 }
 
@@ -91,7 +98,8 @@ function reportWarns(report: SourceReloadReport): boolean {
     !report.ok ||
     report.conflicts.length > 0 ||
     report.failures.length > 0 ||
-    report.pending.length > 0
+    report.pending.length > 0 ||
+    report.dependencies.some((result) => !result.ok)
   );
 }
 
@@ -130,10 +138,10 @@ async function chooseTrustTarget(
         message: `Not a project wake source: ${candidate}. Project sources live in ${options.sourcesDirectory}.`,
       };
     }
-    if (!candidate.endsWith(".mjs")) {
+    if (!candidate.endsWith(WAKE_SOURCE_EXTENSION)) {
       return {
         kind: "message",
-        message: `A wake source must be a .mjs file: ${candidate}.`,
+        message: `A wake source must be a ${WAKE_SOURCE_EXTENSION} file: ${candidate}.`,
       };
     }
     return { kind: "file", path: candidate };
@@ -224,8 +232,17 @@ export function registerSourceCommands(pi: ExtensionAPI, options: SourceCommandO
     description:
       "Rescan and reload wake source files, keeping the previous sources when the new set fails",
     handler: async (_args, ctx) => {
-      const report = await options.events.reload(scopeOf(ctx));
-      ctx.ui.notify(formatReloadReport(report), reportWarns(report) ? "warning" : "info");
+      const scope = scopeOf(ctx);
+      const configUpdates = await ensureScopeWakeSourceWorkspaces({
+        agentDir: options.agentDir,
+        projectDir: options.projectDir ?? scope.cwd,
+      });
+      const report = await options.events.reload(scope);
+      const lines = [
+        ...configUpdates.map((update) => `Workspace config ${update.action}: ${update.file}`),
+        formatReloadReport(report),
+      ];
+      ctx.ui.notify(lines.join("\n"), reportWarns(report) ? "warning" : "info");
     },
   });
   pi.registerCommand(TRUST_SOURCE_COMMAND, {

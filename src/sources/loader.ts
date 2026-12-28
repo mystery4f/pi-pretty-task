@@ -1,12 +1,12 @@
 /**
  * Wake-source discovery and loading (ADR-0056).
  *
- * User sources under `<agentDir>/pretty-task/sources/*.mjs` load automatically;
- * project sources under `<projectDir>/.pi/pretty-task/sources/*.mjs` stay
+ * User sources under `<agentDir>/pretty-task/sources/*.ts` load automatically;
+ * project sources under `<projectDir>/.pi/pretty-task/sources/*.ts` stay
  * `pending` until the user trusts that exact file content in the user-level
  * trust list. Trust is checked before the project file is imported, so an
- * untrusted file is never executed. Each file is validated (zero-import,
- * apiVersion, factory shape), its factory runs with the guarded context, and
+ * untrusted file is never executed. Each file is validated (apiVersion, factory
+ * shape), its factory runs with the guarded context, and
  * its state is bound only after the source is accepted.
  *
  * One bad file never takes down the others: it becomes a `skipped` entry with a
@@ -25,10 +25,16 @@ import { WakeSourceContextController, type WakeSourceTimers } from "./context.js
 import {
   checkSourceApiVersion,
   checkSourceShape,
-  validateZeroImportSource,
+  WAKE_SOURCE_EXTENSION,
   type WakeSource,
   type WakeSourceLayer,
 } from "./contract.js";
+import {
+  ensureWorkspaceDependencies,
+  formatDependencyResult,
+  type NpmInstallRunner,
+  type WorkspaceDependenciesResult,
+} from "./dependencies.js";
 import { LoadedWakeSource } from "./handle.js";
 import { SourceStateStore, sourceStatePath } from "./state.js";
 import {
@@ -37,12 +43,11 @@ import {
   SOURCE_TRUST_FILE,
   sourceContentHash,
 } from "./trust.js";
-
-/** Directory under the agent dir that holds user-level wake sources. */
-const USER_SOURCES_SEGMENT = "pretty-task";
-
-/** Directory under the project root that holds project-level wake sources. */
-const PROJECT_SOURCES_SEGMENT = join(".pi", "pretty-task", "sources");
+import {
+  ensureWakeSourceWorkspace,
+  projectWakeSourceWorkspaceDirectory,
+  userWakeSourceWorkspaceDirectory,
+} from "./workspace.js";
 
 export type WakeSourceEntryStatus = "loaded" | "pending" | "skipped";
 
@@ -64,6 +69,7 @@ export interface WakeSourcesSnapshot {
   readonly pending: readonly WakeSourceEntry[];
   readonly skipped: readonly WakeSourceEntry[];
   readonly notices: readonly string[];
+  readonly dependencies: readonly WorkspaceDependenciesResult[];
 }
 
 export interface BuiltinWakeSource {
@@ -91,6 +97,8 @@ export interface WakeSourcesLoadOptions {
   readonly readTextFile?: (file: string) => Promise<string>;
   /** Timestamp token appended as `?t=` so a reload gets past the ESM module cache. */
   readonly cacheBust?: string;
+  /** Dependency installer seam (tests); defaults to running `npm install`. */
+  readonly runNpmInstall?: NpmInstallRunner;
 }
 
 /** Resolve the user agent dir from `$PI_CODING_AGENT_DIR` or the home default. */
@@ -100,17 +108,17 @@ export function resolveAgentDir(env?: NodeJS.ProcessEnv): string {
 
 /** User-level source directory (`<agentDir>/pretty-task/sources`). */
 export function userWakeSourcesDirectory(agentDir: string): string {
-  return join(agentDir, USER_SOURCES_SEGMENT, "sources");
+  return join(userWakeSourceWorkspaceDirectory(agentDir), "sources");
 }
 
 /** Project-level source directory (`<projectDir>/.pi/pretty-task/sources`). */
 export function projectWakeSourcesDirectory(projectDir: string): string {
-  return join(projectDir, PROJECT_SOURCES_SEGMENT);
+  return join(projectWakeSourceWorkspaceDirectory(projectDir), "sources");
 }
 
 /** The user-level trust list that gates project sources. */
 export function wakeSourceTrustFile(agentDir: string): string {
-  return join(agentDir, USER_SOURCES_SEGMENT, SOURCE_TRUST_FILE);
+  return join(userWakeSourceWorkspaceDirectory(agentDir), SOURCE_TRUST_FILE);
 }
 
 /** SHA-256 content hash of one source file, recorded in the trust list. */
@@ -118,12 +126,12 @@ export function wakeSourceContentHash(content: string): string {
   return sourceContentHash(content);
 }
 
-/** Non-recursive listing of `.mjs` files in one source directory, sorted. */
+/** Non-recursive listing of `.ts` files in one source directory, sorted. */
 export async function scanWakeSourceFiles(directory: string): Promise<string[]> {
   try {
     const entries = await readdir(directory, { withFileTypes: true });
     return entries
-      .filter((entry) => entry.isFile() && entry.name.endsWith(".mjs"))
+      .filter((entry) => entry.isFile() && entry.name.endsWith(WAKE_SOURCE_EXTENSION))
       .map((entry) => join(directory, entry.name))
       .sort();
   } catch (error) {
@@ -234,10 +242,6 @@ export async function loadWakeSources(
         };
       }
     }
-    const zeroImportProblem = validateZeroImportSource(text);
-    if (zeroImportProblem !== undefined) {
-      return { layer, file, hash, code: "not-zero-import", reason: zeroImportProblem };
-    }
     let imported: unknown;
     try {
       const query = new URLSearchParams({ v: hash.slice(0, 16) });
@@ -284,9 +288,34 @@ export async function loadWakeSources(
     return { layer, file, hash, source: shape.source, context, describe: shape.source.describe };
   };
 
+  const dependencies: WorkspaceDependenciesResult[] = [];
+  for (const update of await ensureWakeSourceWorkspace(
+    userWakeSourceWorkspaceDirectory(agentDir),
+  )) {
+    log(`wake source workspace config ${update.action}: ${update.file}`);
+  }
+  const userDependencies = await ensureWorkspaceDependencies(
+    userWakeSourceWorkspaceDirectory(agentDir),
+    options.runNpmInstall,
+  );
+  dependencies.push(userDependencies);
+  const userDependencyLine = formatDependencyResult(userDependencies);
+  if (userDependencyLine !== undefined) log(userDependencyLine);
   for (const file of await scanWakeSourceFiles(userWakeSourcesDirectory(agentDir))) {
     candidates.push(await loadFile("user", file));
   }
+  for (const update of await ensureWakeSourceWorkspace(
+    projectWakeSourceWorkspaceDirectory(options.projectDir),
+  )) {
+    log(`wake source workspace config ${update.action}: ${update.file}`);
+  }
+  const projectDependencies = await ensureWorkspaceDependencies(
+    projectWakeSourceWorkspaceDirectory(options.projectDir),
+    options.runNpmInstall,
+  );
+  dependencies.push(projectDependencies);
+  const projectDependencyLine = formatDependencyResult(projectDependencies);
+  if (projectDependencyLine !== undefined) log(projectDependencyLine);
   for (const file of await scanWakeSourceFiles(projectWakeSourcesDirectory(options.projectDir))) {
     candidates.push(await loadFile("project", file));
   }
@@ -365,5 +394,5 @@ export async function loadWakeSources(
     loaded.push(handle);
   }
 
-  return { entries, loaded, pending, skipped, notices };
+  return { entries, loaded, pending, skipped, notices, dependencies };
 }

@@ -40,6 +40,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./wake-source": {
+      "types": "./dist/sources/contract.d.ts",
+      "import": "./dist/sources/contract.js"
     }
   },
   "files": [

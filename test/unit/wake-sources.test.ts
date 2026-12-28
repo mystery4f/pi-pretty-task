@@ -1,21 +1,23 @@
 /**
  * Wake-source loading, trust gating, context/poll and state behaviour.
- * Uses real `.mjs` fixtures written into a temporary project and agent dir.
+ * Uses real `.ts` fixtures written into a temporary project and agent dir.
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  ensureWakeSourceWorkspace,
   loadWakeSources,
   projectWakeSourcesDirectory,
   SourceStateStore,
   sourceStatePath,
   trustSourceFile,
   userWakeSourcesDirectory,
+  WAKE_SOURCE_TSCONFIG_MARKER,
   type WakeSource,
   type WakeSourceTimers,
   wakeSourceTrustFile,
@@ -73,14 +75,14 @@ describe("wake source loader", () => {
   it("auto-loads user sources, keeps project sources pending until trusted, and re-checks hash", async () => {
     const scope = await makeScope();
     try {
-      await writeFile(userFile(scope.agentDir, "user-ok.mjs"), userSource("u1"));
+      await writeFile(userFile(scope.agentDir, "user-ok.ts"), userSource("u1"));
       await writeFile(userFile(scope.agentDir, "ignore.txt"), "ignored");
       await mkdir(join(userWakeSourcesDirectory(scope.agentDir), "nested"), { recursive: true });
       await writeFile(
-        join(userWakeSourcesDirectory(scope.agentDir), "nested", "deep.mjs"),
+        join(userWakeSourcesDirectory(scope.agentDir), "nested", "deep.ts"),
         userSource("deep"),
       );
-      const projectPath = projectFile(scope.projectDir, "proj.mjs");
+      const projectPath = projectFile(scope.projectDir, "proj.ts");
       await writeFile(projectPath, userSource("p1"));
       const imported: string[] = [];
       const importModule = async (url: string) => {
@@ -99,7 +101,7 @@ describe("wake source loader", () => {
       expect(first.pending[0]?.code).toBe("trust-required");
       expect(first.skipped).toEqual([]);
       // Untrusted project source must not be imported.
-      expect(imported.some((url) => url.includes("proj.mjs"))).toBe(false);
+      expect(imported.some((url) => url.includes("proj.ts"))).toBe(false);
       await Promise.all(first.loaded.map((source) => source.stop()));
 
       const trustFile = wakeSourceTrustFile(scope.agentDir);
@@ -132,21 +134,21 @@ describe("wake source loader", () => {
   it("skips only the bad source with a reason and keeps the valid ones", async () => {
     const scope = await makeScope();
     try {
-      await writeFile(userFile(scope.agentDir, "syntax.mjs"), "export default (ctx) => {\n");
-      await writeFile(userFile(scope.agentDir, "nodefault.mjs"), "export const id = 'x';\n");
+      await writeFile(userFile(scope.agentDir, "syntax.ts"), "export default (ctx) => {\n");
+      await writeFile(userFile(scope.agentDir, "nodefault.ts"), "export const id = 'x';\n");
       await writeFile(
-        userFile(scope.agentDir, "imports.mjs"),
-        `import { readFileSync } from "node:fs";\nexport default () => ({ id: "bad", watch() {}, stop() {} });\n`,
+        userFile(scope.agentDir, "missing-dep.ts"),
+        `import { x } from "not-installed-package";\nexport default () => ({ id: "bad", watch() { void x; }, stop() {} });\n`,
       );
       await writeFile(
-        userFile(scope.agentDir, "factory-throws.mjs"),
+        userFile(scope.agentDir, "factory-throws.ts"),
         `export default () => { throw new Error("boom"); };\n`,
       );
       await writeFile(
-        userFile(scope.agentDir, "factory-io.mjs"),
+        userFile(scope.agentDir, "factory-io.ts"),
         `export default (ctx) => { ctx.log("too early"); return { id: "io", watch() {}, stop() {} }; };\n`,
       );
-      await writeFile(userFile(scope.agentDir, "valid.mjs"), userSource("valid"));
+      await writeFile(userFile(scope.agentDir, "valid.ts"), userSource("valid"));
 
       const snapshot = await loadWakeSources({
         agentDir: scope.agentDir,
@@ -158,11 +160,11 @@ describe("wake source loader", () => {
         (entry) => `${entry.file?.split(/[\\/]/).pop()}:${entry.code}`,
       );
       expect(codes).toEqual([
-        "factory-io.mjs:factory-failed",
-        "factory-throws.mjs:factory-failed",
-        "imports.mjs:not-zero-import",
-        "nodefault.mjs:invalid-shape",
-        "syntax.mjs:import-failed",
+        "factory-io.ts:factory-failed",
+        "factory-throws.ts:factory-failed",
+        "missing-dep.ts:import-failed",
+        "nodefault.ts:invalid-shape",
+        "syntax.ts:import-failed",
       ]);
       for (const entry of snapshot.skipped) expect(entry.reason).toBeTruthy();
       expect(snapshot.notices).toHaveLength(5);
@@ -175,8 +177,8 @@ describe("wake source loader", () => {
   it("resolves id conflicts by builtin > user > project and notifies", async () => {
     const scope = await makeScope();
     try {
-      await writeFile(userFile(scope.agentDir, "user.mjs"), userSource("same", "user"));
-      const projectPath = projectFile(scope.projectDir, "proj.mjs");
+      await writeFile(userFile(scope.agentDir, "user.ts"), userSource("same", "user"));
+      const projectPath = projectFile(scope.projectDir, "proj.ts");
       await writeFile(projectPath, userSource("same", "project"));
       await trustSourceFile(wakeSourceTrustFile(scope.agentDir), projectPath);
       const builtinSource: WakeSource = {
@@ -218,6 +220,103 @@ describe("wake source loader", () => {
       await scope.root.dispose();
     }
   });
+  it("loads a TypeScript source importing a workspace dependency and scaffolds package.json", async () => {
+    const scope = await makeScope();
+    try {
+      const workspaceDir = join(scope.agentDir, "pretty-task");
+      const depDir = join(workspaceDir, "node_modules", "fake-dep");
+      await mkdir(depDir, { recursive: true });
+      await writeFile(
+        join(depDir, "package.json"),
+        JSON.stringify({
+          name: "fake-dep",
+          version: "1.0.0",
+          type: "module",
+          exports: "./index.js",
+        }),
+      );
+      await writeFile(join(depDir, "index.js"), "export const answer = 21;\n");
+      await writeFile(
+        userFile(scope.agentDir, "typed.ts"),
+        [
+          'import { answer } from "fake-dep";',
+          'import type { WakeSource, WakeSourceContext } from "pi-pretty-task/wake-source";',
+          "export default (ctx: WakeSourceContext): WakeSource => ({",
+          '  id: "typed",',
+          "  watch(emit) {",
+          "    const doubled: number = answer * 2;",
+          `    emit({ key: \`answer-\${doubled}\` });`,
+          "  },",
+          "  stop() {},",
+          "});",
+          "",
+        ].join("\n"),
+      );
+
+      const snapshot = await loadWakeSources({
+        agentDir: scope.agentDir,
+        projectDir: scope.projectDir,
+        sessionId: "s1",
+      });
+      expect(snapshot.loaded.map((source) => source.id)).toEqual(["typed"]);
+      const events: string[] = [];
+      snapshot.loaded[0]?.start((event) => events.push(event.key));
+      expect(events).toEqual(["answer-42"]);
+      await snapshot.loaded[0]?.stop();
+
+      const manifest = JSON.parse(
+        await readFile(join(workspaceDir, "package.json"), "utf8"),
+      ) as Record<string, unknown>;
+      expect(manifest).toEqual({
+        private: true,
+        type: "module",
+        devDependencies: { "@types/node": "^24.0.0" },
+      });
+      const tsconfig = JSON.parse(await readFile(join(workspaceDir, "tsconfig.json"), "utf8")) as {
+        compilerOptions?: { paths?: Record<string, string[]> };
+      };
+      expect(tsconfig.compilerOptions?.paths?.["pi-pretty-task/wake-source"]?.[0]).toContain(
+        "contract.ts",
+      );
+      await expect(readFile(join(workspaceDir, "wake-source.d.ts"), "utf8")).rejects.toThrow();
+    } finally {
+      await scope.root.dispose();
+    }
+  });
+
+  it("refreshes a plugin-generated tsconfig when the plugin path changes and leaves a user tsconfig alone", async () => {
+    const scope = await makeScope();
+    try {
+      const workspaceDir = join(scope.agentDir, "pretty-task");
+      await mkdir(workspaceDir, { recursive: true });
+      await writeFile(
+        join(workspaceDir, "tsconfig.json"),
+        JSON.stringify({
+          "//": WAKE_SOURCE_TSCONFIG_MARKER,
+          compilerOptions: { paths: { "pi-pretty-task/wake-source": ["./old/contract.ts"] } },
+        }),
+      );
+      await ensureWakeSourceWorkspace(workspaceDir);
+      const refreshed = JSON.parse(await readFile(join(workspaceDir, "tsconfig.json"), "utf8")) as {
+        compilerOptions?: { paths?: Record<string, string[]> };
+      };
+      const mapped = refreshed.compilerOptions?.paths?.["pi-pretty-task/wake-source"]?.[0] ?? "";
+      expect(mapped).toContain("contract.ts");
+      expect(mapped).not.toContain("./old/contract.ts");
+
+      await writeFile(
+        join(workspaceDir, "tsconfig.json"),
+        JSON.stringify({ compilerOptions: { strict: false } }),
+      );
+      await ensureWakeSourceWorkspace(workspaceDir);
+      const custom = JSON.parse(
+        await readFile(join(workspaceDir, "tsconfig.json"), "utf8"),
+      ) as unknown;
+      expect(custom).toEqual({ compilerOptions: { strict: false } });
+    } finally {
+      await scope.root.dispose();
+    }
+  });
 });
 
 describe("wake source context and poll", () => {
@@ -225,7 +324,7 @@ describe("wake source context and poll", () => {
     const scope = await makeScope();
     try {
       await writeFile(
-        userFile(scope.agentDir, "watcher.mjs"),
+        userFile(scope.agentDir, "watcher.ts"),
         `export default (ctx) => ({
           id: "watcher",
           watch(emit) {
@@ -349,7 +448,7 @@ describe("wake source state", () => {
     const scope = await makeScope();
     try {
       await writeFile(
-        userFile(scope.agentDir, "stateful.mjs"),
+        userFile(scope.agentDir, "stateful.ts"),
         `export default (ctx) => ({
           id: "stateful",
           watch(emit) {

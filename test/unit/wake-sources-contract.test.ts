@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 import {
   normalizeWakeEvent,
   sanitizeWakeKey,
-  validateZeroImportSource,
   WAKE_DEDUPE_LIMIT,
   WakeDedupeRing,
   type WakeEvent,
@@ -79,17 +78,5 @@ describe("wake event pure helpers", () => {
     expect(normalizeWakeEvent({ key: "hello", at: Number.NaN }, 1000)).toBeUndefined();
     expect(normalizeWakeEvent({ key: "\n" }, 1000)).toBeUndefined();
     expect(normalizeWakeEvent(null, 1000)).toBeUndefined();
-  });
-
-  it("detects imports and re-exports but ignores comments and strings", () => {
-    expect(validateZeroImportSource("export default () => ({});\n")).toBeUndefined();
-    expect(
-      validateZeroImportSource('// import fs from "node:fs"\nconst s = "import x from y";\n'),
-    ).toBeUndefined();
-    expect(
-      validateZeroImportSource('import fs from "node:fs";\nexport default () => ({});'),
-    ).toMatch(/zero-import/);
-    expect(validateZeroImportSource("const fs = require('fs');")).toMatch(/require/);
-    expect(validateZeroImportSource('export { x } from "./x.js";')).toMatch(/export-from/);
   });
 });

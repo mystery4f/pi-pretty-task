@@ -29,14 +29,14 @@ describe("EventRuntime.wakeSources", () => {
           {
             id: "presence",
             layer: "user",
-            file: "/home/me/.pi/sources/presence.mjs",
+            file: "/home/me/.pi/sources/presence.ts",
             status: "loaded",
             describe: "tab presence",
             handle: { watch: () => undefined },
           },
           {
             layer: "project",
-            file: "/work/.pi/sources/browser.mjs",
+            file: "/work/.pi/sources/browser.ts",
             status: "pending",
             reason: "untrusted source",
             code: "trust-required",
@@ -70,13 +70,13 @@ describe("EventRuntime.wakeSources", () => {
         {
           id: "presence",
           layer: "user",
-          file: "/home/me/.pi/sources/presence.mjs",
+          file: "/home/me/.pi/sources/presence.ts",
           status: "loaded",
           describe: "tab presence",
         },
         {
           layer: "project",
-          file: "/work/.pi/sources/browser.mjs",
+          file: "/work/.pi/sources/browser.ts",
           status: "pending",
           code: "trust-required",
           reason: "untrusted source",

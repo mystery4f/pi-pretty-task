@@ -1,13 +1,13 @@
 ---
 name: pretty-task-sources
-description: Write or debug a wake source for a pi-pretty-task event loop — the zero-import .mjs factory, ctx contract, emit keys, state cursors, polling, the project trust gate, and how to verify through reload, the panel and loop list. Use when the user wants an event loop woken by mail, a pull request, a file or another outside event, or asks why a source is skipped, pending confirmation, or never waking its loop.
+description: Write or debug a wake source for a pi-pretty-task event loop — the TypeScript module factory, third-party imports, ctx contract, emit keys, state cursors, polling, the project trust gate, dependency auto-install, and how to verify through reload, the panel and loop list. Use when the user wants an event loop woken by mail, a pull request, a file or another outside event, or asks why a source is skipped, pending confirmation, or never waking its loop.
 ---
 
 # Wake sources
 
-A wake source is a zero-import `.mjs` file that tells pi-pretty-task something
-happened outside the session. It never names a loop and never carries content:
-the plugin appends one data line to the loop's own prompt:
+A wake source is a `.ts` module that tells pi-pretty-task something happened
+outside the session. It never names a loop and never carries content: the
+plugin appends one data line to the loop's own prompt:
 
 ```text
 wake event: <source> · key <key>
@@ -19,12 +19,32 @@ says. External body text never enters the wake text.
 
 ## Where a source lives
 
-Two directories, scanned once at session start, non-recursive, `.mjs` only:
+Two work directories, scanned once at session start, non-recursive, `.ts` only:
 
-- `<agentDir>/pretty-task/sources/*.mjs` — user level; loaded automatically
+- `<agentDir>/pretty-task/sources/*.ts` — user level; loaded automatically
   (`<agentDir>` is `$PI_CODING_AGENT_DIR`, default `~/.pi/agent`).
-- `<project>/.pi/pretty-task/sources/*.mjs` — project level; never executed
+- `<project>/.pi/pretty-task/sources/*.ts` — project level; never executed
   until the user explicitly trusts that exact file content.
+
+Each work directory (`<agentDir>/pretty-task/` and
+`<project>/.pi/pretty-task/`) also holds a `package.json` and a
+`tsconfig.json`:
+
+- A missing `package.json` is created with `type: "module"` and
+  `@types/node`; declare any third-party packages a source imports under
+  `dependencies` (or `devDependencies`) there. Existing `package.json` files
+  are never overwritten.
+- A generated `tsconfig.json` (marked with a `//` key) maps
+  `pi-pretty-task/wake-source` to the plugin's type declarations and includes
+  `sources/**/*.ts`, so the editor resolves types without extra setup. The
+  plugin refreshes its own marked tsconfig when its install path changes and
+  leaves a user-authored tsconfig alone. Delete the file to stop refreshing it.
+- On `/pretty-task-reload-sources`, `/reload`, and session start, the plugin
+  checks both work directories: it creates/refreshes these config files and
+  runs `npm install` when the declared dependencies changed or a declared
+  package is missing under `node_modules/`. A one-time `npm install` for a
+  brand-new scaffold is skipped; install failures are shown as a warning and
+  retried on the next reload, without failing the source load.
 
 One id resolves to one source: built-in beats user beats project; a duplicate
 loser is skipped and announced, never silently overridden. One file that fails
@@ -37,19 +57,22 @@ commit. Credentials belong in environment variables or a user-level location.
 
 ## The contract
 
-The module default-exports a factory function `(ctx) => source`. The file must
-contain no `import` declaration, no dynamic `import(...)`, no `require(...)` and
-no `export ... from`; the scan strips comments and strings first, so `import.meta`
-is refused as well. Reach for globals that need no import — `fetch`, `URL`,
-`JSON`, `AbortController`, `process.env`, and
-`process.getBuiltinModule("node:fs")` when a source must read a local file.
+The module default-exports a factory function `(ctx) => source`. Node runs the
+`.ts` file directly (type stripping, Node >= 22.19), so use erasable TypeScript
+syntax: type annotations, interfaces and `import type` are fine; `enum`,
+`namespace`, parameter properties and `import =` are refused unless transformed.
+A source may import third-party packages declared in the work directory's
+`package.json`; type-only imports from `pi-pretty-task/wake-source` resolve to
+the plugin's declarations in the editor and are stripped before execution.
 
-```js
-export default (ctx) => ({
+```ts
+import type { WakeEmit, WakeSource, WakeSourceContext } from "pi-pretty-task/wake-source";
+
+export default (ctx: WakeSourceContext): WakeSource => ({
   id: "mail", // required, non-empty string
   describe: "New mail in the inbox", // optional
   apiVersion: 1, // optional; this plugin supports 1
-  watch(emit) {
+  watch(emit: WakeEmit) {
     // all I/O and timers start here
   },
   stop() {
@@ -144,17 +167,21 @@ Call `emit({ key, at? })` from `watch` or a poll tick.
   name inside the project's source directory it trusts that file, updates the
   hash, reloads sources and prints the reload report.
 - `/pretty-task-reload-sources` rescans both directories without `/reload` and
-  imports through a cache-busted URL. It loads and validates the new set first:
-  a changed source whose replacement fails keeps the old handle running
-  (`Kept previous version`), unchanged handles are reused, removed ones stop,
-  and conflicts, failures and pending trust are printed.
+  imports through a cache-busted URL. Before reloading it checks both work
+  directories for workspace config (reporting `Workspace config created/updated:
+  <file>`) and the loader checks/installs declared dependencies (reporting
+  `Workspace dependencies installed: <dir>` or a warning with the npm failure
+  detail). It loads and validates the new set first: a changed source whose
+  replacement fails keeps the old handle running (`Kept previous version`),
+  unchanged handles are reused, removed ones stop, and conflicts, failures and
+  pending trust are printed.
 
 ## Verify a source
 
 - Open `/pretty-task-tasks`: the **Wake sources** area above the rows lists
   every discovered source with its layer, state (`found`, `pending confirmation`,
   `skipped: reason`, `load failed: reason`), listeners, last event time and last
-  error. A source that is not listed is in the wrong directory, not `.mjs`, or
+  error. A source that is not listed is in the wrong directory, not `.ts`, or
   outside the scanned files.
 - After editing a user-level source, run `/pretty-task-reload-sources`. After
   writing or editing a project-level source, run `/pretty-task-trust-source`
@@ -182,32 +209,39 @@ Credentials come from the environment; the cursor lives in `ctx.state`. The
 cold-start branch records the current inbox as baseline instead of waking for
 mail that was already there. `stop()` aborts an in-flight fetch.
 
-```js
-// ~/.pi/agent/pretty-task/sources/mail.mjs
-export default (ctx) => {
-  let inflight;
+```ts
+// ~/.pi/agent/pretty-task/sources/mail.ts
+import type { WakeEmit, WakeSource, WakeSourceContext } from "pi-pretty-task/wake-source";
+
+interface MailBody {
+  messages?: Array<{ id?: unknown }>;
+}
+
+export default (ctx: WakeSourceContext): WakeSource => {
+  let inflight: AbortController | undefined;
   return {
     id: "mail",
     describe: "New mail in the inbox API",
     apiVersion: 1,
-    watch(emit) {
+    watch(emit: WakeEmit) {
       const url = process.env.MAIL_API_URL;
       const token = process.env.MAIL_API_TOKEN;
       if (!url || !token) {
         ctx.log("mail source: MAIL_API_URL and MAIL_API_TOKEN are required");
         return;
       }
-      const cursor = ctx.state.get()?.seen;
-      let seen = Array.isArray(cursor) ? cursor : null;
+      const cursor = ctx.state.get() as { seen?: unknown } | undefined;
+      const seenValue = cursor?.seen;
+      let seen: string[] | null = Array.isArray(seenValue) ? seenValue.map(String) : null;
 
       const check = async () => {
         const response = await fetch(`${url}/messages?unread=1`, {
           headers: { Authorization: `Bearer ${token}` },
-          signal: inflight.signal,
+          signal: inflight?.signal,
         });
         if (!response.ok) throw new Error(`mail API returned ${response.status}`);
-        const body = await response.json();
-        const ids = body.messages.map((message) => String(message.id)).sort();
+        const body = (await response.json()) as MailBody;
+        const ids = (body.messages ?? []).map((message) => String(message.id)).sort();
         if (seen === null) {
           seen = ids;
           ctx.state.set({ seen });
@@ -236,13 +270,20 @@ The key combines the PR number and `updated_at`, so one wake fires for each new
 update and the same update never fires twice. A failed request throws out of the
 tick, which the plugin logs and retries with backoff.
 
-```js
-// ~/.pi/agent/pretty-task/sources/pr-review.mjs
-export default (ctx) => ({
+```ts
+// ~/.pi/agent/pretty-task/sources/pr-review.ts
+import type { WakeEmit, WakeSource, WakeSourceContext } from "pi-pretty-task/wake-source";
+
+interface PullRequest {
+  number: number;
+  updated_at: string;
+}
+
+export default (ctx: WakeSourceContext): WakeSource => ({
   id: "pr-review",
   describe: "An open pull request in the watched repository changed",
   apiVersion: 1,
-  watch(emit) {
+  watch(emit: WakeEmit) {
     const repo = process.env.PR_REPO; // "owner/name"
     const token = process.env.GITHUB_TOKEN;
     if (!repo || !token) {
@@ -260,12 +301,13 @@ export default (ctx) => ({
         },
       );
       if (!response.ok) throw new Error(`GitHub API returned ${response.status}`);
-      const prs = await response.json();
+      const prs = (await response.json()) as PullRequest[];
       const snapshot = prs.map((pr) => `${pr.number}@${pr.updated_at}`);
-      const previous = ctx.state.get()?.seen;
+      const cursor = ctx.state.get() as { seen?: unknown } | undefined;
+      const previous = cursor?.seen;
       ctx.state.set({ seen: snapshot });
       if (!Array.isArray(previous)) return; // cold start: baseline only
-      const known = new Set(previous);
+      const known = new Set(previous.map(String));
       for (const entry of snapshot) {
         if (!known.has(entry)) emit({ key: `pr-${entry}` });
       }
@@ -284,9 +326,14 @@ export default (ctx) => ({
   inside watch()`; a promise from the factory is refused with `factory must
   return the source synchronously`. Module top-level I/O is also load-time work:
   keep it inside `watch()`.
-- **Imports** — `import`, `import(...)`, `require(...)`, `export ... from` and
-  even `import.meta` are rejected before the module runs. Use `fetch`,
-  `process.env`, `URL`, `process.getBuiltinModule(...)`.
+- **Non-erasable TypeScript** — Node strips types without transforming them;
+  avoid `enum`, `namespace`, parameter properties and `import =`, and use
+  `import type` for types from `pi-pretty-task/wake-source`.
+- **Undeclared dependency** — a third-party import resolves only from
+  `node_modules/` under the work directory; add it to that directory's
+  `package.json` (`dependencies` or `devDependencies`) so the next
+  `/pretty-task-reload-sources` or `/reload` installs it. If npm fails, the
+  warning appears in the reload report and the next reload retries.
 - **Bad keys** — a constant key fires once per loop lifetime and then the ring
   swallows every later event; a fresh timestamp/UUID per poll fires for the same
   event on every poll; a payload pasted into the key leaks external text and may

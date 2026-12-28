@@ -1,10 +1,12 @@
 /**
- * The wake-source contract (ADR-0056): a zero-import `.mjs` module exports one
- * factory `(ctx) => ({ id, describe?, watch(emit), stop() })`. The factory holds
- * no side effects; all I/O happens inside `watch()`, so a reload can load and
- * validate the new source before stopping the old one.
+ * The wake-source contract (ADR-0056): a `.ts` module exports one factory
+ * `(ctx) => ({ id, describe?, watch(emit), stop() })`. A source may import
+ * third-party packages declared in the `package.json` beside its `sources/`
+ * directory. The factory holds no side effects; all I/O happens inside
+ * `watch()`, so a reload can load and validate the new source before stopping
+ * the old one.
  *
- * Everything here is pure: text checks, shape checks and the key cleaning that
+ * Everything here is pure: shape checks and the key cleaning that
  * keeps an external key from carrying control characters into the wake text.
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
@@ -14,7 +16,7 @@
 export const WAKE_SOURCE_API_VERSION = 1;
 
 /** The only file extension a discovered wake source may carry. */
-export const WAKE_SOURCE_EXTENSION = ".mjs";
+export const WAKE_SOURCE_EXTENSION = ".ts";
 
 /** Longest key the dedupe window and the wake text carry. */
 export const WAKE_EVENT_KEY_MAX_LENGTH = 128;
@@ -70,7 +72,7 @@ export interface WakeSource {
   stop(): void | Promise<void>;
 }
 
-/** The module shape a `.mjs` file (or a reserved built-in) must expose. */
+/** The module shape a `.ts` file (or a reserved built-in) must expose. */
 export interface WakeSourceModule {
   readonly default?: unknown;
   readonly apiVersion?: unknown;
@@ -127,66 +129,6 @@ export function normalizeWakeEvent(input: unknown, now: number): WakeEvent | und
     at = input.at;
   }
   return { key, at };
-}
-
-/**
- * Blank out comments and string literals so a source scan only sees code, not
- * the word `import` inside a message or a comment.
- */
-function stripCommentsAndStrings(source: string): string {
-  let out = "";
-  let index = 0;
-  while (index < source.length) {
-    const char = source[index];
-    const next = source[index + 1];
-    if (char === "/" && next === "/") {
-      while (index < source.length && source[index] !== "\n") index += 1;
-      out += " ";
-      continue;
-    }
-    if (char === "/" && next === "*") {
-      index += 2;
-      while (index < source.length && !(source[index] === "*" && source[index + 1] === "/")) {
-        index += 1;
-      }
-      index += 2;
-      out += " ";
-      continue;
-    }
-    if (char === '"' || char === "'" || char === "`") {
-      const quote = char;
-      index += 1;
-      while (index < source.length && source[index] !== quote) {
-        if (source[index] === "\\") index += 1;
-        index += 1;
-      }
-      index += 1;
-      out += '""';
-      continue;
-    }
-    out += char ?? "";
-    index += 1;
-  }
-  return out;
-}
-
-/**
- * Why a source file is not zero-import, or `undefined` when it is. An `import`
- * declaration, dynamic `import(...)`, `require(...)` or re-export all count as
- * bringing in another module, which the zero-import contract forbids.
- */
-export function validateZeroImportSource(sourceText: string): string | undefined {
-  const code = stripCommentsAndStrings(sourceText);
-  if (/(^|[^A-Za-z0-9_$.])import\b/.test(code)) {
-    return "wake sources must be zero-import .mjs files (found import)";
-  }
-  if (/(^|[^A-Za-z0-9_$.])require\s*\(/.test(code)) {
-    return "wake sources must be zero-import .mjs files (found require)";
-  }
-  if (/(^|[^A-Za-z0-9_$.])export\b[^;]*\bfrom\b/.test(code)) {
-    return "wake sources must be zero-import .mjs files (found export-from)";
-  }
-  return undefined;
 }
 
 /** Why an `apiVersion` field is unusable, or `undefined` when it is fine. */

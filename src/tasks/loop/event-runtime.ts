@@ -22,6 +22,7 @@ import {
   type WakeSourceEntryStatus,
   type WakeSourceLayer,
   type WakeSourcesSnapshot,
+  type WorkspaceDependenciesResult,
   writeWakePresence,
 } from "../../sources/index.js";
 import type { TaskScope } from "../base/runtime-state.js";
@@ -94,6 +95,7 @@ export interface SourceReloadReport {
   readonly failures: readonly string[];
   readonly pending: readonly string[];
   readonly notices: readonly string[];
+  readonly dependencies: readonly WorkspaceDependenciesResult[];
   readonly listening: readonly string[];
 }
 
@@ -329,6 +331,7 @@ export class EventRuntime {
         failures: [message],
         pending: (previous?.pending ?? []).map(describeSourceEntry),
         notices: [],
+        dependencies: [],
         listening: [...session.watches.keys()],
       };
     }
@@ -421,6 +424,7 @@ export class EventRuntime {
       pending: snapshot.pending,
       skipped: snapshot.skipped,
       notices: snapshot.notices,
+      dependencies: snapshot.dependencies,
     };
 
     try {
@@ -459,6 +463,7 @@ export class EventRuntime {
       failures,
       pending,
       notices: [...snapshot.notices],
+      dependencies: [...snapshot.dependencies],
       listening: [...session.watches.keys()],
     };
   }

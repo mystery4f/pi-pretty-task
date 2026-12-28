@@ -6,6 +6,8 @@
 
 本文部分取代 ADR-0031（公开子路径 `pi-pretty-task/sources`、`TriggerSource` / `TriggerSignal` / `pollSource`、`loopId`）与 ADR-0036（单机租约与心跳、`lastSignalKey`、`trigger.key`、忙时跳过）。是经过两轮 grill（六问定稿 + 网页评审五条微调）后的最终设计，第一版尚未实现。
 
+> 部分被 [ADR-0057](0057-wake-sources-are-typescript-workspaces.md) 取代（2026-12-28）：源改为可装第三方依赖的 `.ts` 工作区，删除零 import 校验与 `.mjs` 限制，reload 自动补配置并安装依赖；其余决策不变。
+
 ## 背景
 
 ADR-0031 把源接口冻结成 `pi-pretty-task/sources` 子路径导出的类型，并要求使用者写 `.mjs` 时 import 插件包。这带来三个问题：编辑器（VSCode / WebStorm / Zed）对零配置的 `.mjs` 找不到模块会报错；接口一发布就锁死，形状变一点就是破坏性变更；源需要知道 `loopId`，可「一条事件唤醒哪些 loop」应当是监听侧的决定，不该由源点名。

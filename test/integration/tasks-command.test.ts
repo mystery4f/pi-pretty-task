@@ -345,7 +345,7 @@ describe("/pretty-task-tasks command", () => {
     const agentDir = join(dir.path, "agent-settings");
     await mkdir(userWakeSourcesDirectory(agentDir), { recursive: true });
     await writeFile(
-      join(userWakeSourcesDirectory(agentDir), "presence.mjs"),
+      join(userWakeSourcesDirectory(agentDir), "presence.ts"),
       `export default () => ({
   id: "presence",
   describe: "tab presence",

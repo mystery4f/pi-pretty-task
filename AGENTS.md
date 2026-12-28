@@ -30,6 +30,7 @@ src/tasks/base/         Task supertype: kind-tagged record, store, atomic writes
 src/tasks/process/      spawn, process-tree kill, output files, exit codes
 src/tasks/loop/         interval scheduling, pump, fire → sendMessage, iteration recording
 src/ui/                 /pretty-task-tasks overlay (both kinds), detail view, message renderers
+src/sources/            wake-source workspace config/deps, loader, contract, presence
 docs/                   scope + ADRs + reviews (prose docs in Chinese)
 test/unit/              tests whose subject never leaves the process, and spawns nothing
 test/integration/       tests that spawn a real child and stop a real tree
