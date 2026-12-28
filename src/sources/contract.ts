@@ -5,9 +5,11 @@
  * directory. The factory holds no side effects; all I/O happens inside
  * `watch()`, so a reload can load and validate the new source before stopping
  * the old one.
- * The loader calls a file's factory once at discovery (`ctx.params === undefined`)
- * and again for each distinct canonical `params` set a loop listens with
- * (ADR-0059); every instance gets its own `ctx`, watch and state.
+ * The loader calls a file's factory once at discovery (with the fixed params
+ * from `<stem>.params.json` beside the source when present, else
+ * `ctx.params === undefined`) and again for each distinct canonical effective
+ * params set a loop listens with (ADR-0059, ADR-0065); every instance gets its
+ * own `ctx`, watch and state.
  *
  * Everything here is pure: shape checks and the key cleaning that
  * keeps an external key from carrying control characters into the wake text.
@@ -82,9 +84,14 @@ export interface WakeSourceContext {
   readonly dir: string;
   readonly state: WakeSourceState;
   /**
-   * Canonical, deeply frozen selector passed by a loop with params (ADR-0059);
-   * `undefined` for the no-params instance. Never put credentials here: params
-   * travel through the loop record, presence files and the panel.
+   * Effective params for this instance: `<stem>.params.json` beside the source
+   * supplies fixed defaults, shallow-merged with the loop's own params (loop
+   * keys win; nested values are replaced whole; ADR-0065). Canonical and deeply
+   * frozen; `undefined` only when neither a config file nor the loop supplies
+   * params. The config is data only and WAKE_SOURCE_API_VERSION stays 1. Never
+   * put credentials here: params travel through the loop record, presence
+   * files, instance labels and the panel; use env vars or a credentials file
+   * beside the source via `ctx.dir`.
    */
   readonly params?: Readonly<Record<string, unknown>>;
 }

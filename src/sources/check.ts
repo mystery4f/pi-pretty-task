@@ -10,8 +10,10 @@ import { readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { readWakeParamsConfig } from "./config.js";
 import { WakeSourceContextController, type WakeSourceTimers } from "./context.js";
 import { checkSourceApiVersion, checkSourceShape, type WakeSource } from "./contract.js";
+import type { LoadedWakeSource } from "./handle.js";
 import { checkSourceTrust, sourceContentHash } from "./trust.js";
 
 export interface WakeSourceFileCheckOptions {
@@ -25,8 +27,17 @@ export interface WakeSourceFileCheckOptions {
   readonly readTextFile: (file: string) => Promise<string>;
   readonly timers?: WakeSourceTimers;
   readonly cacheBust?: string;
+  /** Reuse a previous load's handle when the file hash and config params still match. */
+  readonly reuse?: (fingerprint: WakeSourceReuseFingerprint) => LoadedWakeSource | undefined;
 }
 
+/** Identity of one checked file and config, used to reuse an unchanged handle (ADR-0065). */
+export interface WakeSourceReuseFingerprint {
+  readonly layer: "user" | "project";
+  readonly file: string;
+  readonly hash: string;
+  readonly canonicalParams?: string;
+}
 export interface WakeSourceFileCheckResult {
   readonly hash?: string;
   readonly source?: WakeSource;
@@ -36,6 +47,11 @@ export interface WakeSourceFileCheckResult {
   readonly dir?: string;
   readonly code?: string;
   readonly reason?: string;
+  /** Fixed source-level config params (ADR-0065); absent when no config file. */
+  readonly params?: Record<string, unknown>;
+  readonly canonicalParams?: string;
+  /** Previous handle reused when the source file and config did not change. */
+  readonly reused?: LoadedWakeSource;
 }
 
 function errorMessage(error: unknown): string {
@@ -71,6 +87,24 @@ export async function checkWakeSourceFile(
       return { hash, code: "trust-changed", reason: "source changed since it was trusted" };
     }
   }
+  const configResult = await readWakeParamsConfig(file, options.readTextFile);
+  if (!configResult.ok) {
+    return { hash, code: "invalid-config", reason: configResult.reason };
+  }
+  const config = configResult.config;
+  const configFields =
+    config === undefined
+      ? {}
+      : { params: { ...config.params }, canonicalParams: config.canonicalParams };
+  const reused = options.reuse?.({
+    layer,
+    file,
+    hash,
+    ...(config === undefined ? {} : { canonicalParams: config.canonicalParams }),
+  });
+  if (reused !== undefined) {
+    return { hash, reused, ...configFields };
+  }
   let imported: unknown;
   try {
     const query = new URLSearchParams({ v: hash.slice(0, 16) });
@@ -98,6 +132,7 @@ export async function checkWakeSourceFile(
     log: options.log,
     notify: options.notify,
     ...(options.timers === undefined ? {} : { timers: options.timers }),
+    ...(config === undefined ? {} : { params: { ...config.params } }),
   });
   let produced: unknown;
   try {
@@ -118,5 +153,8 @@ export async function checkWakeSourceFile(
     factory: factory as (ctx: unknown) => unknown,
     dir: dirname(file),
     ...(shape.source.describe === undefined ? {} : { describe: shape.source.describe }),
+    ...(config === undefined
+      ? {}
+      : { params: { ...config.params }, canonicalParams: config.canonicalParams }),
   };
 }
