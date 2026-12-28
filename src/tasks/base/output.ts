@@ -59,6 +59,13 @@ export async function readOutputTail(
     const length = size - start;
     const buffer = Buffer.alloc(length);
     if (length > 0) await handle.read(buffer, 0, length, start);
+    // The byte before the slice tells whether its first line was cut mid-way.
+    let startsAtLineStart = start === 0;
+    if (start > 0) {
+      const before = Buffer.alloc(1);
+      await handle.read(before, 0, 1, start - 1);
+      startsAtLineStart = before[0] === 0x0a;
+    }
 
     // The file keeps the raw bytes; a reader gets one line ending, because a
     // Windows shell writes CRLF while everything else here writes LF.
@@ -66,10 +73,11 @@ export async function readOutputTail(
       .replace(/\r\n/g, "\n")
       .split("\n");
     let truncated = start > 0;
-    // A tail that begins in the middle of a line would render as garbage.
-    if (truncated) all.shift();
     // A trailing newline leaves an empty last element that was never a line.
     if (all.length > 0 && all.at(-1) === "") all.pop();
+    // A tail that begins in the middle of a line would render as garbage: drop the
+    // partial first line, unless it is all the tail holds (one over-long line).
+    if (truncated && !startsAtLineStart && all.length > 1) all.shift();
     if (all.length > wanted) {
       all.splice(0, all.length - wanted);
       truncated = true;

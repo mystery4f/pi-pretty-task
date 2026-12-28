@@ -100,6 +100,27 @@ describe("readOutputTail", () => {
     const path = await tempFile("alpha\r\nbeta\r\n");
     expect((await readOutputTail(path, { lines: 10 })).text).toBe("alpha\nbeta");
   });
+
+  it("keeps a single over-long line instead of returning an empty tail", async () => {
+    const path = await tempFile("x".repeat(50));
+    const tail = await readOutputTail(path, { lines: 10, maxBytes: 10 });
+    expect(tail.truncated).toBe(true);
+    expect(tail.lines).toBe(1);
+    expect(tail.text).toBe("x".repeat(10));
+
+    const withNewline = await tempFile(`${"y".repeat(40)}\n`);
+    const wrapped = await readOutputTail(withNewline, { lines: 10, maxBytes: 10 });
+    expect(wrapped.truncated).toBe(true);
+    expect(wrapped.lines).toBe(1);
+    expect(wrapped.text).toBe("y".repeat(9));
+  });
+
+  it("keeps the first line when the byte budget starts exactly at a line boundary", async () => {
+    const path = await tempFile("alpha\nbeta\ngamma\n");
+    const tail = await readOutputTail(path, { lines: 10, maxBytes: 6 });
+    expect(tail.truncated).toBe(true);
+    expect(tail.text).toBe("gamma");
+  });
 });
 
 describe("format", () => {
