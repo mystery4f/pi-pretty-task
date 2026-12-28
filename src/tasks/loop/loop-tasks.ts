@@ -17,7 +17,7 @@
  */
 
 import { resolve } from "node:path";
-
+import type { WakeEvent } from "../../sources/contract.js";
 import { endRecord } from "../base/lifecycle.js";
 import { loopPromptPath, sessionTaskDirectory, type TaskScope } from "../base/runtime-state.js";
 import type {
@@ -52,7 +52,7 @@ import {
   resolveSchedule,
   type ScheduleProblem,
 } from "./schedule.js";
-import { appendWakeEventLine, formatWakeEventLine } from "./wake-event.js";
+import { appendWakeEventLine, formatWakeEventBlocks, formatWakeEventLine } from "./wake-event.js";
 
 /**
  * A guard argument as it arrives, both shapes' keys optional: validation is what
@@ -667,6 +667,8 @@ export class LoopTasks {
       readonly total: number;
       readonly window: readonly string[];
       readonly lastEventAt: number;
+      /** Payload previews for this delivery only; never stored on the loop record. */
+      readonly events?: readonly WakeEvent[];
     },
   ): Promise<LoopTaskView | undefined> {
     this.ownScope(input);
@@ -690,10 +692,12 @@ export class LoopTasks {
     task.updatedAt = at;
     const final = task.maxFires !== undefined && task.fires >= task.maxFires;
     if (final) endRecord(task, at, "completed");
-    const prompt = appendWakeEventLine(
+    const basePrompt = appendWakeEventLine(
       read.text,
       formatWakeEventLine(input.source, input.keys, input.total),
     );
+    const blocks = formatWakeEventBlocks(input.source, input.keys, input.total, input.events ?? []);
+    const prompt = blocks.length > 0 ? `${basePrompt}\n${blocks}` : basePrompt;
     await this.sessions.persist(session);
     await this.onFire?.({
       task,

@@ -11,10 +11,14 @@
  */
 
 import {
+  boundWakePayload,
   type LoadedWakeSource,
   loadWakeSources,
   readWakePresence,
   removeWakePresence,
+  sanitizeWakeKey,
+  serializeWakePayload,
+  WAKE_DETAIL_MAX_CHARS,
   WakeDedupeRing,
   type WakeEvent,
   type WakePresenceRecord,
@@ -45,6 +49,7 @@ interface SessionRuntime {
   snapshot?: WakeSourcesSnapshot;
   readonly watches: Map<string, WatchEntry>;
   closed: boolean;
+  readonly pendingPayloads: Map<string, Map<string, WakeEvent>>;
 }
 
 export interface EventRuntimeOptions {
@@ -56,6 +61,14 @@ export interface EventRuntimeOptions {
   readonly log?: (message: string) => void;
   /** Test seam replacing disk discovery; defaults to the real loader. */
   readonly loadSources?: typeof loadWakeSources;
+}
+
+/** One on-demand detail lookup returned to pretty_task_wake_detail. */
+export interface WakeDetailResult {
+  readonly source: string;
+  readonly key: string;
+  readonly payload: string;
+  readonly truncated: boolean;
 }
 
 export interface WakeSourceListing {
@@ -185,6 +198,57 @@ export class EventRuntime {
       })),
       listeners: listeners.map((record) => ({ ...record })),
     };
+  }
+
+  /** Resolve one key's full detail from this session's loaded source. */
+  async fetchWakeDetail(
+    scope: TaskScope,
+    sourceId: string,
+    rawKey: string,
+  ): Promise<WakeDetailResult> {
+    const session = this.sessionFor(scope);
+    const snapshot = await this.ensureSnapshot(session);
+    const handle = snapshot.loaded.find((candidate) => candidate.id === sourceId);
+    if (handle === undefined) {
+      const available = snapshot.loaded.map((candidate) => candidate.id);
+      const names = available.length > 0 ? available.join(", ") : "none";
+      throw new LoopInputError(
+        `Wake source "${sourceId}" is not loaded in this session; loaded sources: ${names}.`,
+      );
+    }
+    const key = sanitizeWakeKey(rawKey);
+    if (key === undefined) {
+      throw new LoopInputError("Wake detail key must be a non-empty string.");
+    }
+    if (!handle.hasDetail()) {
+      throw new LoopInputError(`Wake source "${sourceId}" does not support fetchDetail(key).`);
+    }
+    let value: unknown;
+    try {
+      value = await handle.fetchDetail(key);
+    } catch (error) {
+      throw new LoopInputError(
+        `Wake source "${sourceId}" failed to fetch detail for key "${key}": ${errorMessage(error)}.`,
+      );
+    }
+    if (value === undefined) {
+      throw new LoopInputError(`Wake source "${sourceId}" has no detail for unknown key "${key}".`);
+    }
+    let serialized: string | undefined;
+    try {
+      serialized = serializeWakePayload(value);
+    } catch (error) {
+      throw new LoopInputError(
+        `Wake source "${sourceId}" returned detail for key "${key}" that could not be serialized: ${errorMessage(error)}.`,
+      );
+    }
+    if (serialized === undefined) {
+      throw new LoopInputError(
+        `Wake source "${sourceId}" returned detail for key "${key}" with no serializable text.`,
+      );
+    }
+    const bounded = boundWakePayload(serialized, WAKE_DETAIL_MAX_CHARS);
+    return { source: sourceId, key, payload: bounded.text, truncated: bounded.truncated };
   }
 
   /** Explicit listen: idempotent, ref-counted, starts the source watch on first listener. */
@@ -483,6 +547,7 @@ export class EventRuntime {
         );
       }
       session.watches.clear();
+      session.pendingPayloads.clear();
       session.snapshot = undefined;
     }
     this.sessions.clear();
@@ -492,7 +557,7 @@ export class EventRuntime {
     const key = sessionKey(scope);
     let session = this.sessions.get(key);
     if (session === undefined) {
-      session = { scope, watches: new Map(), closed: false };
+      session = { scope, watches: new Map(), pendingPayloads: new Map(), closed: false };
       this.sessions.set(key, session);
     }
     return session;
@@ -541,6 +606,7 @@ export class EventRuntime {
     sourceId: string,
   ): Promise<boolean> {
     const key = loopKey(session.scope, loopId);
+    session.pendingPayloads.delete(loopId);
     const timer = this.timers.get(key);
     if (timer !== undefined) {
       clearTimeout(timer);
@@ -644,6 +710,17 @@ export class EventRuntime {
         { keys: task.pendingWakeKeys ?? [], count: task.pendingWakeCount ?? 0 },
         keys,
       );
+      const payloads = new Map(session.pendingPayloads.get(loopId) ?? []);
+      for (const event of accepted) {
+        if (event.payload !== undefined) payloads.set(event.key, event);
+      }
+      const keptPayloads = new Map<string, WakeEvent>();
+      for (const pendingKey of merged.keys) {
+        const payloadEvent = payloads.get(pendingKey);
+        if (payloadEvent !== undefined) keptPayloads.set(pendingKey, payloadEvent);
+      }
+      if (keptPayloads.size > 0) session.pendingPayloads.set(loopId, keptPayloads);
+      else session.pendingPayloads.delete(loopId);
       await this.loops.recordEventSuspend({
         ...session.scope,
         id: loopId,
@@ -655,7 +732,7 @@ export class EventRuntime {
       this.scheduleCatchUp(session, loopId, sourceId);
       return;
     }
-    await this.deliver(session, loopId, sourceId, keys, keys.length, window, eventAt);
+    await this.deliver(session, loopId, sourceId, keys, keys.length, window, eventAt, accepted);
   }
   private scheduleCatchUp(session: SessionRuntime, loopId: string, _sourceId: string): void {
     const key = loopKey(session.scope, loopId);
@@ -694,6 +771,7 @@ export class EventRuntime {
       this.scheduleCatchUp(session, loopId, sourceId);
       return;
     }
+    const storedEvents = [...(session.pendingPayloads.get(loopId)?.values() ?? [])];
     await this.deliver(
       session,
       loopId,
@@ -702,6 +780,7 @@ export class EventRuntime {
       total,
       task.dedupeWindow ?? [],
       task.lastEventAt ?? now,
+      storedEvents,
     );
   }
 
@@ -713,8 +792,10 @@ export class EventRuntime {
     total: number,
     window: readonly string[],
     lastEventAt: number,
+    events: readonly WakeEvent[] = [],
   ): Promise<void> {
     const key = loopKey(session.scope, loopId);
+    session.pendingPayloads.delete(loopId);
     this.inFlight.add(key);
     this.lastFireAt.set(key, this.now());
     try {
@@ -726,6 +807,7 @@ export class EventRuntime {
         total,
         window,
         lastEventAt,
+        events,
       });
       await this.wakes.flush();
       if (
