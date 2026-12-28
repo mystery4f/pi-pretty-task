@@ -228,7 +228,20 @@ Call `emit({ key, at?, payload? })` from `watch` or a poll tick.
   bounded detail when the source defines `fetchDetail(key)`; otherwise it
   returns a clear error. To force a check sooner, edit the source (which
   triggers a reload or trust confirmation) or shorten its poll interval while
-  testing; there is no test-source command in this version.
+  testing.
+- `/pretty-task-test-source <id>` shows one source read-only from the same view as
+  the panel: id, layer, file, describe, state with code and reason, listeners, last
+  event, last error, and the next step for pending, skipped or failed entries.
+  An unknown id lists discovered ids and unloaded filenames; read-only never imports
+  a pending source and never starts `watch()`, though the first read of a session
+  may load sources and install workspace dependencies.
+- Add `--listen <seconds>` (an integer from 1 to 600) to run `watch()` in a fresh
+  temporary context with in-memory state and no real cursor, dedupe window, presence
+  or loop write. It refuses sources that are not `found`, warns before starting
+  that `watch()` may make real network/API calls or read credentials beside the
+  source, lists emitted keys (up to 50, duplicates kept; log/notify up to 20 each),
+  and calls `stop()` once with a 5-second wait. Use it to see emitted keys without
+  arming a real loop; a timeout or early-returning promise still runs cleanup.
 
 ## Examples
 

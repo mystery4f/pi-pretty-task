@@ -213,6 +213,12 @@ export type PanelWakeSourceState = "found" | "pending" | "skipped" | "failed";
 /** One wake source as the panel lists it: discovery, listeners and last fire. */
 export interface PanelWakeSource {
   readonly id: string;
+  /** Loaded module id when the entry exposed one; `id` falls back to the file name. */
+  readonly sourceId?: string;
+  /** Source file path for user/project entries. */
+  readonly file?: string;
+  /** Loader code when the entry was pending, skipped or failed. */
+  readonly code?: string;
   readonly layer: "builtin" | "user" | "project";
   readonly state: PanelWakeSourceState;
   readonly describe?: string;

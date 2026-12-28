@@ -65,12 +65,19 @@ function serializeState(value: unknown): string {
   return `${JSON.stringify(doc, null, 2)}\n`;
 }
 
+/** The state surface a source context needs; the real and trial stores implement it. */
+export interface WakeSourceStateStore {
+  load(): Promise<void>;
+  get(): unknown;
+  set(value: unknown): void;
+  flush(): Promise<void>;
+}
 /**
  * One source's cursor memory plus its atomic file. `get`/`set` are synchronous
  * for the source; `set` queues a coalesced atomic write, and `flush` waits for
  * the write to land. Corrupt reads fall back to `.prev` and then to `undefined`.
  */
-export class SourceStateStore {
+export class SourceStateStore implements WakeSourceStateStore {
   private readonly path: string;
   private value: unknown = undefined;
   private lastGeneration: string | undefined;

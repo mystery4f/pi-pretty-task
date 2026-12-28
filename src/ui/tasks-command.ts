@@ -9,7 +9,7 @@
  */
 
 import { readdir } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import type {
   ExtensionAPI,
   ExtensionCommandContext,
@@ -45,6 +45,7 @@ import {
 } from "./panel/tasks-panel.js";
 import { readScopeTasks } from "./scope-tasks.js";
 import { SummaryWidget, type SummaryWidgetState } from "./summary-widget.js";
+import { readWakeSourceView } from "./wake-source-view.js";
 
 /**
  * The panel's door has two forms, and they are different kinds of thing:
@@ -171,66 +172,8 @@ export function panelSourceFor(
       ? {}
       : {
           async wakeSources(): Promise<readonly PanelWakeSource[]> {
-            const state = await eventRuntime.wakeSources(scope);
-            const stats = new Map<
-              string,
-              { lastEventAt?: number; lastError?: string; errorAt: number }
-            >();
-            for (const view of await loops.list(scope)) {
-              const task = view.task;
-              if (task.kind !== "event-loop") continue;
-              const sourceId = task.trigger.source;
-              const entry = stats.get(sourceId) ?? { errorAt: 0 };
-              if (
-                task.lastEventAt !== undefined &&
-                (entry.lastEventAt === undefined || task.lastEventAt > entry.lastEventAt)
-              ) {
-                entry.lastEventAt = task.lastEventAt;
-              }
-              const errorAt = task.lastFailureAt ?? 0;
-              if (task.lastError !== undefined && errorAt >= entry.errorAt) {
-                entry.lastError = task.lastError;
-                entry.errorAt = errorAt;
-              }
-              stats.set(sourceId, entry);
-            }
-            return state.sources.map((entry) => {
-              const id =
-                entry.id ?? (entry.file === undefined ? entry.layer : basename(entry.file));
-              const stateName =
-                entry.status === "loaded"
-                  ? "found"
-                  : entry.status === "pending"
-                    ? "pending"
-                    : entry.code === "read-failed" ||
-                        entry.code === "import-failed" ||
-                        entry.code === "factory-failed"
-                      ? "failed"
-                      : "skipped";
-              const listeners =
-                entry.id === undefined
-                  ? []
-                  : [
-                      ...new Set(
-                        state.listeners
-                          .filter((record) => record.sourceId === entry.id)
-                          .map((record) => record.sessionId),
-                      ),
-                    ];
-              const activity = entry.id === undefined ? undefined : stats.get(entry.id);
-              return {
-                id,
-                layer: entry.layer,
-                state: stateName,
-                ...(entry.describe === undefined ? {} : { describe: entry.describe }),
-                ...(entry.reason === undefined ? {} : { reason: entry.reason }),
-                listeners,
-                ...(activity?.lastEventAt === undefined
-                  ? {}
-                  : { lastEventAt: activity.lastEventAt }),
-                ...(activity?.lastError === undefined ? {} : { lastError: activity.lastError }),
-              };
-            });
+            const { sources } = await readWakeSourceView(eventRuntime, loops, scope);
+            return sources;
           },
         }),
     ...(settingsBindings === undefined
