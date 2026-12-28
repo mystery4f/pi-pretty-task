@@ -15,6 +15,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
 import { readSettings, type SettingScope, type Settings } from "../../config/settings.js";
+import type { WakeHistoryEntry } from "../../sources/history.js";
 import type { CmdLoopTask, FireRecord, PromptLoopTask, Task } from "../../tasks/base/task.js";
 import type { Iteration } from "../../tasks/loop/iteration.js";
 import type { PromptPreview } from "../../tasks/loop/prompt-file.js";
@@ -71,18 +72,22 @@ import {
   openIterationPage,
   openPage,
   openProcessPage,
+  openSource,
   scrollCalls,
+  scrollSource,
   scrollTail,
   selectPage,
   showDetailOf,
   showFire,
+  switchSource,
   toggleOthers,
 } from "./navigation.js";
 import { mostRecentlyChangedFirst } from "./order.js";
 import type { RowMatch } from "./query.js";
-import { readPrompt, readTail } from "./reader.js";
+import { readEventHistory, readPrompt, readSourceHistory, readTail } from "./reader.js";
 import { applyFilters, growthText, keepSelection, matchField, trackGrowth } from "./selection.js";
 import { renderSettingsView } from "./settings-view.js";
+import { renderSourceDetail } from "./source-detail.js";
 import type { PanelView } from "./view.js";
 
 export * from "./format.js";
@@ -173,6 +178,10 @@ export class TasksPanel implements Component, PanelView {
    * one. Projection, not drawing: the page renders whatever sits here (ticket #48).
    */
   promptPreview: PromptPreview | undefined;
+  eventHistory: readonly WakeHistoryEntry[] = [];
+  sourceId: string | undefined;
+  sourceHistory: readonly WakeHistoryEntry[] = [];
+  sourceTop = 0;
   /** Lines the reader has scrolled up from the newest; 0 follows the tail. */
   scrollBack = 0;
   /** False while scrolled up: the buffer stays frozen so the view does not move. */
@@ -280,6 +289,7 @@ export class TasksPanel implements Component, PanelView {
       const page = shown === undefined ? undefined : PAGE_KINDS[shown.task.kind];
       if (page?.read !== undefined) await page.read(this);
     }
+    if (this.mode === "source") await this.readSourceHistory();
     if (this.mode === "iteration") {
       const open = this.detailRow();
       if (
@@ -339,18 +349,20 @@ export class TasksPanel implements Component, PanelView {
     this.renderWidth = width;
     // Detail pages plan against the pane's size; the list and settings pages keep
     // the panel at one fixed height so the dock never jumps.
-    const fixed = this.mode !== "detail" && this.mode !== "iteration";
+    const fixed = this.mode !== "detail" && this.mode !== "iteration" && this.mode !== "source";
     const rows = this.tui.terminal === undefined ? DEFAULT_RENDER_ROWS : this.tui.terminal.rows;
     const panelHeight = this.currentSettings().panelHeight;
     this.renderHeight = fixed ? fixedPanelHeight(rows, panelHeight) : panelHeightBudget(rows);
     const lines =
       this.mode === "settings"
         ? renderSettingsView(this, width)
-        : this.mode === "iteration"
-          ? renderIterationDetail(this, width)
-          : this.mode === "detail"
-            ? renderDetail(this, width)
-            : renderList(this, width);
+        : this.mode === "source"
+          ? renderSourceDetail(this, width)
+          : this.mode === "iteration"
+            ? renderIterationDetail(this, width)
+            : this.mode === "detail"
+              ? renderDetail(this, width)
+              : renderList(this, width);
     return fixed ? padPanelHeight(lines, this.renderHeight, this.theme, width) : lines;
   }
 
@@ -410,6 +422,21 @@ export class TasksPanel implements Component, PanelView {
   /** Enter on the list: open the selected record, or say there is nothing to open. */
   openPage(): void {
     openPage(this);
+  }
+
+  /** `w` on the list: open the selected event loop's source, or the first source. */
+  openSource(): void {
+    openSource(this);
+  }
+
+  /** Scroll the source page's newest-first history window. */
+  scrollSource(delta: number): void {
+    scrollSource(this, delta);
+  }
+
+  /** `Tab` / `Shift+Tab` on a source page: walk the listed sources. */
+  switchSource(delta: number): void {
+    switchSource(this, delta);
   }
 
   /** Enter on a fire: the process record it left behind, at its own tail. */
@@ -620,6 +647,16 @@ export class TasksPanel implements Component, PanelView {
    */
   async readPrompt(): Promise<void> {
     await readPrompt(this);
+  }
+
+  /** Read the open event loop's source history. */
+  async readEventHistory(): Promise<void> {
+    await readEventHistory(this);
+  }
+
+  /** Read the open source detail page's history. */
+  async readSourceHistory(): Promise<void> {
+    await readSourceHistory(this);
   }
 
   async readTail(): Promise<void> {

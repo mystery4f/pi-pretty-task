@@ -15,9 +15,10 @@ import type {
   ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
+import { WAKE_HISTORY_DETAIL_ROWS, type WakeHistoryEntry } from "../../sources/history.js";
 import { canonicalWakeParams } from "../../sources/params.js";
 import { renderToolCall, renderToolResult } from "../../ui/tool-rows.js";
-import { fireLabel, formatBytes, formatDuration } from "../base/format.js";
+import { fireLabel, formatBytes, formatClockTime, formatDuration } from "../base/format.js";
 import type { TaskScope } from "../base/runtime-state.js";
 import {
   type CmdLoopTask,
@@ -253,7 +254,7 @@ function nextFireText(view: LoopTaskView): string {
 }
 
 /** One loop as a labelled block, shared by the loop tools. */
-export function describeLoop(view: LoopTaskView): string {
+export function describeLoop(view: LoopTaskView, history?: readonly WakeHistoryEntry[]): string {
   const { task } = view;
   const lines = [
     `name: ${task.name}`,
@@ -324,6 +325,20 @@ export function describeLoop(view: LoopTaskView): string {
     if ((task.pendingWakeCount ?? 0) > 0) {
       const keys = (task.pendingWakeKeys ?? []).join(", ");
       lines.push(`pending wake: ${String(task.pendingWakeCount)} (${keys})`);
+    }
+    if (history !== undefined) {
+      const shown = [...history].toReversed().slice(0, WAKE_HISTORY_DETAIL_ROWS);
+      if (shown.length === 0) lines.push("history: none");
+      else {
+        lines.push(`history: ${String(history.length)} entries`);
+        for (const entry of shown) {
+          const outcome = entry.outcomes.find((item) => item.loopId === task.id)?.outcome ?? "—";
+          lines.push(`  ${formatClockTime(entry.at)} ${entry.key} ${outcome}`);
+        }
+        if (history.length > shown.length) {
+          lines.push(`  … ${String(history.length - shown.length)} older`);
+        }
+      }
     }
   }
   return lines.join("\n");
@@ -670,12 +685,16 @@ export function loopTaskTools(loops: LoopTasks, events?: EventRuntime): ToolDefi
         if (view === undefined) {
           return text(`No loop with id ${wantedId} in this session.`);
         }
+        const history =
+          view.task.kind === "event-loop" && events !== undefined
+            ? await events.loopWakeHistory(scope, view.task.id)
+            : undefined;
         return {
           content: [
             {
               type: "text",
               text: [
-                describeLoop(view),
+                describeLoop(view, history),
                 "",
                 view.task.kind !== "cmd-loop"
                   ? describeIterations(view.task)
@@ -693,8 +712,20 @@ export function loopTaskTools(loops: LoopTasks, events?: EventRuntime): ToolDefi
           loops: [],
         });
       }
+      const withHistory = await Promise.all(
+        all.map(async (view) =>
+          view.task.kind === "event-loop" && events !== undefined
+            ? { view, history: await events.loopWakeHistory(scope, view.task.id) }
+            : { view, history: undefined },
+        ),
+      );
       return {
-        content: [{ type: "text", text: all.map((view) => describeLoop(view)).join("\n\n") }],
+        content: [
+          {
+            type: "text",
+            text: withHistory.map(({ view, history }) => describeLoop(view, history)).join("\n\n"),
+          },
+        ],
         details: { loops: all.map((view) => loopDetails(view)) },
       };
     },

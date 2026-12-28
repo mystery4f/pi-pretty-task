@@ -11,6 +11,7 @@ export * from "./contract.js";
 export * from "./dedupe.js";
 export * from "./dependencies.js";
 export * from "./handle.js";
+export * from "./history.js";
 export * from "./loader.js";
 export * from "./params.js";
 export * from "./presence.js";

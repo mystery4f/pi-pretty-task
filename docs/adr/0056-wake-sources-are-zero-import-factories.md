@@ -97,7 +97,7 @@ export default (ctx) => ({
 - **忙时跳过记 `missedFires`（ADR-0036，弃）**：源游标已推进，事件会丢；改挂起最多 5 个 key 加总数，结束后补一次唤醒。
 - **`watch(emit, signal)` 的 AbortSignal（延后票）**：第一版只靠幂等 `stop()`。
 - **`/pretty-task-test-source` 调试命令（延后票）**：第一版靠面板与 reload 验证。
-- **事件历史记录（延后票）**。
+- **事件历史记录（延后票）**：已由 [ADR-0063](0063-wake-event-history-is-a-sidecar-record.md) 落地（2026-12-28），每源一份 sidecar，只见证不改写唤醒语义。
 
 ## 后果
 

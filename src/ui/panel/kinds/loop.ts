@@ -5,6 +5,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 import { matchesKey, visibleWidth } from "@earendil-works/pi-tui";
+import { WAKE_HISTORY_DETAIL_ROWS } from "../../../sources/history.js";
 import { canonicalWakeParams } from "../../../sources/params.js";
 import { formatAge, formatClockTime, formatDuration } from "../../../tasks/base/format.js";
 import type { CmdLoopTask, PromptLoopTask } from "../../../tasks/base/task.js";
@@ -13,8 +14,8 @@ import { STATUS_COLOUR } from "../../status-colour.js";
 import { detailWindowRows, stopSelected } from "../actions.js";
 import { failureStreak, firesText, openRetry, retryText } from "../format.js";
 import type { TaskKindPage } from "../kind.js";
-import { LIST_VISIBLE_ROWS, type PanelTaskView } from "../model.js";
-import { readPrompt } from "../reader.js";
+import type { PanelTaskView } from "../model.js";
+import { readEventHistory, readPrompt } from "../reader.js";
 import { renderCommandLoopDetail } from "../render-command-loop.js";
 import { renderLoopDetail } from "../render-loop.js";
 import {
@@ -178,6 +179,7 @@ export const eventLoopPage: TaskKindPage = {
     }
     if (data === "k") stopSelected(panel);
   },
+  read: readEventHistory,
   render: renderEventLoopDetail,
 };
 
@@ -186,6 +188,7 @@ function renderEventLoopDetail(panel: PanelView, row: PanelTaskView, width: numb
   const task = row.task;
   if (task.kind !== "event-loop") return [];
   const colour = STATUS_COLOUR[task.status];
+  const history = [...panel.eventHistory].toReversed();
   const groups: string[][] = [
     field(panel, "Status", theme.fg(colour, task.status)),
     field(panel, "Kind", task.kind),
@@ -215,8 +218,26 @@ function renderEventLoopDetail(panel: PanelView, row: PanelTaskView, width: numb
     block(panel, "Prompt", task.prompt),
   ];
   const notice = panel.notice === undefined ? 0 : 1;
-  const budget = detailRows(panel.renderHeight, 2 + notice, LIST_VISIBLE_ROWS, 2);
+  const budget = detailRows(panel.renderHeight, 2 + notice, WAKE_HISTORY_DETAIL_ROWS, 3);
   const body = fitFields(panel, groups, budget.fields);
+  const sectionLines = Math.max(2, budget.fields + budget.window - body.length);
+  const capacity = Math.max(1, sectionLines - 2);
+  let shown = Math.min(history.length, WAKE_HISTORY_DETAIL_ROWS, capacity);
+  let older = history.length - shown;
+  if (older > 0 && capacity >= 2) {
+    shown = Math.min(shown, capacity - 1);
+    older = history.length - shown;
+  }
+  body.push("", theme.fg("muted", "History"));
+  if (history.length === 0) {
+    body.push(theme.fg("muted", "  none"));
+  } else {
+    if (older > 0 && capacity >= 2) body.push(theme.fg("muted", `  … ${String(older)} older`));
+    for (const entry of history.slice(0, shown)) {
+      const outcome = entry.outcomes.find((item) => item.loopId === task.id)?.outcome ?? "—";
+      body.push(`  ${formatClockTime(entry.at)} ${entry.key} ${outcome}`);
+    }
+  }
   if (panel.notice !== undefined) body.push(theme.fg("warning", `  ${panel.notice}`));
   return panel.frame(
     `loop: ${task.name}`,

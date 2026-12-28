@@ -16,6 +16,7 @@ import { pageKey } from "./keys.js";
 import { PAGE_KINDS } from "./kinds.js";
 import { listWindowFor } from "./list-window.js";
 import { pastedQuery, typedQuery } from "./query.js";
+import { sourceHistoryWindow } from "./source-detail.js";
 import type { TasksPanel } from "./tasks-panel.js";
 
 /** Rows one PageUp/PageDown press moves on the settings page. */
@@ -39,7 +40,7 @@ export function handlePanelInput(panel: TasksPanel, data: string): void {
   // `1`, `2`, `3` and `tab` pick a page from any view, search mode included:
   // a page key is never a character a query wanted. All three pages share this
   // one keyboard model (ADR-0012), so the keys sit above the mode dispatch.
-  if (!panel.searching) {
+  if (!panel.searching && panel.mode !== "source") {
     const page = pageKey(data, panel.tab);
     if (page !== undefined) {
       panel.selectPage(page);
@@ -52,7 +53,8 @@ export function handlePanelInput(panel: TasksPanel, data: string): void {
     panel.done();
     return;
   }
-  if (panel.mode === "iteration") {
+  if (panel.mode === "source") handleSourceInput(panel, data);
+  else if (panel.mode === "iteration") {
     const row = panel.detailRow();
     if (row !== undefined) PAGE_KINDS[row.task.kind].iterationInput?.(panel, data);
   } else if (panel.mode === "detail") handleDetailInput(panel, data);
@@ -192,6 +194,7 @@ function handleListInput(panel: TasksPanel, data: string): void {
   if (data === "a") stopAll(panel);
   if (data === "f") panel.cycleFilter();
   if (data === "o") panel.toggleOthers();
+  if (data === "w") panel.openSource();
   if (data === "R") rerunSelected(panel);
   if (data === "c") showOutputPath(panel);
 }
@@ -213,6 +216,36 @@ function handleDetailInput(panel: TasksPanel, data: string): void {
   const row = panel.detailRow();
   if (row === undefined) return;
   PAGE_KINDS[row.task.kind].input(panel, data);
+}
+
+function handleSourceInput(panel: TasksPanel, data: string): void {
+  if (matchesKey(data, "left") || matchesKey(data, "escape")) {
+    panel.backToList();
+    return;
+  }
+  if (matchesKey(data, "tab")) {
+    panel.switchSource(1);
+    return;
+  }
+  if (matchesKey(data, "shift+tab")) {
+    panel.switchSource(-1);
+    return;
+  }
+  if (matchesKey(data, "up")) {
+    panel.scrollSource(-1);
+    return;
+  }
+  if (matchesKey(data, "down")) {
+    panel.scrollSource(1);
+    return;
+  }
+  if (matchesKey(data, "pageUp")) {
+    panel.scrollSource(-sourceHistoryWindow(panel));
+    return;
+  }
+  if (matchesKey(data, "pageDown")) {
+    panel.scrollSource(sourceHistoryWindow(panel));
+  }
 }
 
 /** A process detail scrolls its output; a loop detail walks its iterations instead. */

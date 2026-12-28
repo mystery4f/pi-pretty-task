@@ -44,6 +44,10 @@ _Avoid_: defaults file, config.ts, source config module
 Wake source 报出的一件事，`{ key, at, payload? }`。`key` 是同一件事永远相同的标识，由插件用每个 loop 记录里最近 200 个 key 的窗口去重；payload 可选，是不可信外部内容的限长预览（字符串原样、其它值格式化 JSON，超长截断并标记，不落盘、不进去重键）。
 _Avoid_: signal, notification, payload
 
+**Wake event history**:
+每个唤醒源一份旁路历史文件 `<agentDir>/pretty-task/history/<safeSourceId>.json`（原子写入，最多保留最新 500 条，重启和 reload 后仍在，删除文件即清空，损坏或形状错误的文件按空历史读取）。源每报出一个通过或未通过校验的事件只记一条 `{ at, source, key, outcomes }`，`outcomes` 按 loop 记录结局（`loopId` + `woke` / `merged` / `deduped` / `pending` / `dropped` / `invalid`；尚未归属任何 loop 的拒绝或迟到事件 `loopId` 为空）。只存 key 与结局，不存 payload；写失败静默吞掉；纯检查用途，绝不反向影响 200-key 去重环、pending key 计数或唤醒/合并语义（ADR-0063）。面板源详情（列表页按 `w`）、event loop 详情与 `pretty_task_loop_list` 的 `history:` 块会读取它。
+_Avoid_: wake log, event log, payload archive
+
 **Wake detail**:
 按 key 从已加载 Wake source 取回的完整内容：模型调用 `pretty_task_wake_detail` 时现取，源通过可选 `fetchDetail(key)` 提供，不落盘、不去重。输出同样限长、转义并标 `trusted="false"`，明确是不可信外部内容。
 _Avoid_: cached body, full payload

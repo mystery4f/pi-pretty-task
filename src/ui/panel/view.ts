@@ -9,6 +9,7 @@
  */
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { SettingScope, Settings } from "../../config/settings.js";
+import type { WakeHistoryEntry } from "../../sources/history.js";
 import type { CmdLoopTask, FireRecord, PromptLoopTask } from "../../tasks/base/task.js";
 import type { Iteration } from "../../tasks/loop/iteration.js";
 import type { PromptPreview } from "../../tasks/loop/prompt-file.js";
@@ -42,6 +43,10 @@ export interface PanelHost extends PanelView {
   detailTruncated: boolean;
   detailError: string | undefined;
   promptPreview: PromptPreview | undefined;
+  eventHistory: readonly WakeHistoryEntry[];
+  sourceId: string | undefined;
+  sourceHistory: readonly WakeHistoryEntry[];
+  sourceTop: number;
   scrollBack: number;
   following: boolean;
   iterationFire: number | undefined;
@@ -72,6 +77,8 @@ export interface PanelHost extends PanelView {
   refresh(): Promise<void>;
   readTail(): Promise<void>;
   readPrompt(): Promise<void>;
+  readEventHistory(): Promise<void>;
+  readSourceHistory(): Promise<void>;
   applyFilters(): void;
   /** Ask the opener to close and reopen this panel in the new placement (ADR-0050). */
   requestReopen(): void;
@@ -105,6 +112,14 @@ export interface PanelView {
   readonly detailTruncated: boolean;
   readonly detailError: string | undefined;
   readonly promptPreview: PromptPreview | undefined;
+  /** Source-level history read for the open event loop's Source, oldest first. */
+  readonly eventHistory: readonly WakeHistoryEntry[];
+  /** Source whose detail page is open, if any. */
+  readonly sourceId: string | undefined;
+  /** History read for the open source detail page, oldest first. */
+  readonly sourceHistory: readonly WakeHistoryEntry[];
+  /** First history row drawn in the source detail page, newest first. */
+  readonly sourceTop: number;
   /** Lines the reader has scrolled up from the newest; 0 follows the tail. */
   readonly scrollBack: number;
   /** False while scrolled up: the buffer stays frozen so the view does not move. */

@@ -11,6 +11,45 @@ import { messageOf, tailLines } from "./format.js";
 import { DETAIL_TAIL_LINES } from "./model.js";
 import type { PanelHost } from "./view.js";
 
+/** Read the open source's history, ignoring a read that finished after the page moved. */
+export async function readSourceHistory(panel: PanelHost): Promise<void> {
+  const id = panel.sourceId;
+  if (id === undefined || panel.source.wakeHistory === undefined) {
+    panel.sourceHistory = [];
+    return;
+  }
+  try {
+    const history = await panel.source.wakeHistory(id);
+    if (panel.sourceId !== id) return;
+    panel.sourceHistory = history;
+  } catch {
+    if (panel.sourceId === id) panel.sourceHistory = [];
+  }
+}
+
+/** Read the open event loop's source history, only keeping the read for the same detail. */
+export async function readEventHistory(panel: PanelHost): Promise<void> {
+  const row = panel.detailRow();
+  const id = panel.detailId;
+  if (
+    row?.task.kind !== "event-loop" ||
+    id === undefined ||
+    panel.source.wakeHistory === undefined
+  ) {
+    panel.eventHistory = [];
+    return;
+  }
+  try {
+    const loopId = row.task.id;
+    const history = await panel.source.wakeHistory(row.task.trigger.source);
+    if (panel.detailId !== id) return;
+    panel.eventHistory = history.filter((entry) =>
+      entry.outcomes.some((item) => item.loopId === loopId),
+    );
+  } catch {
+    if (panel.detailId === id) panel.eventHistory = [];
+  }
+}
 /**
  * The open process's output file, read through the source: only a process task
  * has one, so a loop detail never asks for it. A row `o` brought in reads the

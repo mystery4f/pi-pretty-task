@@ -21,6 +21,7 @@ import {
   type Settings,
   type SettingsPatch,
 } from "../config/settings.js";
+import type { WakeHistoryEntry } from "../sources/history.js";
 import {
   RUNTIME_STATE_DIRECTORY,
   sessionTaskDirectory,
@@ -174,6 +175,9 @@ export function panelSourceFor(
           async wakeSources(): Promise<readonly PanelWakeSource[]> {
             const { sources } = await readWakeSourceView(eventRuntime, loops, scope);
             return sources;
+          },
+          async wakeHistory(sourceId: string): Promise<readonly WakeHistoryEntry[]> {
+            return await eventRuntime.wakeHistory(scope, sourceId);
           },
         }),
     ...(settingsBindings === undefined
