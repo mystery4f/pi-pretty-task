@@ -1400,6 +1400,19 @@ export class LoopTasks {
       /** Due prompt loops whose gate is still to be checked for this session (ADR-0035). */
       const gated: Array<{ record: PromptLoopTask; recurrence: Recurrence }> = [];
       for (const record of session.tasks.values()) {
+        if (record.kind === "event-loop") {
+          // Event loops have no schedule to fire on, so the pump is their only
+          // clock; without this an expired loop stays running and listened forever.
+          if (
+            record.status === "running" &&
+            record.expiresAt !== undefined &&
+            at >= record.expiresAt
+          ) {
+            endRecord(record, at, "completed");
+            changed = true;
+          }
+          continue;
+        }
         if (record.kind !== "prompt-loop" && record.kind !== "cmd-loop") continue;
         if (record.status !== "running") continue;
 

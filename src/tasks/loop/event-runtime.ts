@@ -838,6 +838,22 @@ export class EventRuntime {
     }
   }
 
+  /**
+   * Release every watched loop that ended without an event of its own (an
+   * expired event loop swept by the pump): drop its subscription and presence
+   * so a source stops once its last listener leaves.
+   */
+  async releaseEndedLoops(): Promise<void> {
+    for (const session of [...this.sessions.values()]) {
+      if (session.closed) continue;
+      const ids = new Set<string>();
+      for (const watch of session.watches.values()) {
+        for (const id of watch.loopIds) ids.add(id);
+      }
+      for (const id of ids) await this.releaseEndedLoop(session.scope, id);
+    }
+  }
+
   /** A loop was deleted: release its subscription and presence without touching other loops. */
   async releaseLoop(id: string): Promise<void> {
     for (const session of this.sessions.values()) {

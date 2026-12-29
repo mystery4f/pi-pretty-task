@@ -691,6 +691,8 @@ export function createExtension(
       // line belong to the session pi has taken away, so they are left to the
       // instance that replaced this one instead of draining into the old one.
       if (!live) return;
+      await eventRuntime.releaseEndedLoops();
+      if (!live) return;
       await wakes.flush();
       // Expanded detail is live; publishStatus skips an unchanged folded line.
       publishStatusLine();
@@ -872,6 +874,7 @@ export function createExtension(
     // test or an idle timer sees the wake; while busy it only queues.
     pump: async (at) => {
       const fires = await loops.pump(at);
+      await eventRuntime.releaseEndedLoops();
       await wakes.flush();
       return fires;
     },

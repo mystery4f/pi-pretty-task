@@ -682,4 +682,38 @@ describe("create_event listen option", () => {
     expect(failedText).toContain("listening failed");
     expect((failed.details as { listening?: boolean }).listening).toBe(false);
   });
+
+  it("completes an expired event loop on the pump and stops listening without an event", async () => {
+    const scope = await setup();
+    await writeFile(
+      userSourcePath(scope, "a.ts"),
+      sourceText({ key: scope.markerKey, id: "a", label: "a:v1" }),
+    );
+    let now = 1_000_000;
+    const harness = createHarness(scope.turn, {
+      agentDir: scope.agentDir,
+      projectDir: scope.projectDir,
+      now: () => now,
+    });
+    cleanup.push(() => harness.shutdownSession(scope.turn));
+    await harness.startSession();
+
+    const created = await harness.call(
+      "pretty_task_loop_create_event",
+      { source: "a", prompt: "watch a", listen: true, expiresIn: "1s" },
+      scope.turn,
+    );
+    const details = created.details as { id?: string; listening?: boolean };
+    expect(details.listening).toBe(true);
+    expect(scope.events()).toContain("a:v1:watch");
+
+    now += 1_000;
+    await harness.pump(now);
+
+    const listed = await harness.call("pretty_task_loop_list", { id: details.id }, scope.turn);
+    const text = resultText(listed);
+    expect(text).toContain("status: completed");
+    expect(text).toContain("listening: false");
+    expect(scope.events()).toContain("a:v1:stop");
+  });
 });
