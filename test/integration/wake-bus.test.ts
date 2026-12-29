@@ -263,6 +263,7 @@ describe("wake bus integration", () => {
 
     const state = await runtimeA.wakeSources(scopeA);
     expect(state.busStatuses?.[0]).toMatchObject({ sourceId: "ticks", subscribers: 2 });
+    expect(state.watches).toEqual([{ sourceId: "ticks", mode: "bus" }]);
 
     await waitFor("history merged for both sessions", async () => {
       const entries = await runtimeA.wakeHistory(scopeA, "ticks");

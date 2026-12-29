@@ -220,6 +220,12 @@ export interface PanelWakeBusInfo {
   readonly exclusive: boolean;
   readonly holder?: string;
 }
+/** How this session currently watches the instance (ADR-0067). */
+export interface PanelWakeWatchInfo {
+  readonly mode: "bus" | "local";
+  /** Why the watch is local while the wake bus is on. */
+  readonly reason?: string;
+}
 export interface PanelWakeSource {
   readonly id: string;
   /** Loaded module id when the entry exposed one; `id` falls back to the file name. */
@@ -244,6 +250,8 @@ export interface PanelWakeSource {
   readonly lastError?: string;
   /** Live shared-bus status when the wake bus is on; absent when the bus is off or unreachable. */
   readonly bus?: PanelWakeBusInfo;
+  /** This session's watch backend for the instance; absent when this session does not watch it. */
+  readonly watch?: PanelWakeWatchInfo;
 }
 
 /**

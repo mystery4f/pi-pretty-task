@@ -126,7 +126,22 @@ export async function readWakeSourceView(
       const activityKey =
         group.params === undefined ? id : wakeInstanceKey(id, canonicalWakeParams(group.params));
       const activity = stats.get(activityKey);
+      const watch = state.watches?.find(
+        (candidate) =>
+          candidate.sourceId === id &&
+          (group.params === undefined
+            ? candidate.canonicalParams === undefined
+            : candidate.canonicalParams === canonicalWakeParams(group.params)),
+      );
       return {
+        ...(watch === undefined
+          ? {}
+          : {
+              watch: {
+                mode: watch.mode,
+                ...(watch.reason === undefined ? {} : { reason: watch.reason }),
+              },
+            }),
         ...base,
         ...(() => {
           const bus = state.busStatuses?.find(
@@ -222,6 +237,10 @@ export function formatWakeSourceDetail(
   if (source.reason !== undefined) lines.push(`reason: ${source.reason}`);
   const status = source.listeners.length > 0 ? "listening" : "idle";
   lines.push(`listeners: ${status} (${wakeSourceListenerText(source.listeners, sessionId)})`);
+  if (source.watch !== undefined) {
+    const reason = source.watch.reason === undefined ? "" : ` (${source.watch.reason})`;
+    lines.push(`watch: ${source.watch.mode}${reason}`);
+  }
   const lastEvent =
     source.lastEventAt === undefined
       ? "never"

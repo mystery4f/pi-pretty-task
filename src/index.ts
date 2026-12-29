@@ -37,6 +37,7 @@ import { Iterations, retryBudget } from "./tasks/loop/iterations.js";
 import { type LoopFire, LoopTasks } from "./tasks/loop/loop-tasks.js";
 import { loopTaskTools } from "./tasks/loop/tools.js";
 import { WakeDesk } from "./tasks/loop/wake-desk.js";
+import { writeWakeLog } from "./tasks/loop/wake-log.js";
 import { ForegroundRunner } from "./tasks/process/foreground.js";
 import { ProcessTasks, type ProcessTaskView } from "./tasks/process/process-tasks.js";
 import type { RunningProcess, StartProcessOptions } from "./tasks/process/supervisor.js";
@@ -400,6 +401,9 @@ export function createExtension(
     ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
     now,
     wakeBusEnabled: settings.wakeBus.enabled,
+    log: (message) => {
+      void writeWakeLog(agentDir, message, now);
+    },
     notify: (message) => {
       if (live && statusUi !== undefined) statusUi.notify(message, "info");
     },

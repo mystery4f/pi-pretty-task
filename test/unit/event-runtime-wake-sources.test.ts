@@ -202,6 +202,31 @@ describe("EventRuntime.fetchWakeDetail", () => {
   });
 });
 
+describe("EventRuntime watch listing", () => {
+  it("lists a watched source as a local watch in bus-off mode", async () => {
+    const temp = await makeTempDir();
+    try {
+      const probe = probeSource("mail");
+      const loops = loopStore([{ id: "loop-a", source: "mail" }]);
+      const runtime = abortRuntime(loops, temp.path, [
+        snapshotWith([runtimeHandle(probe.source, "v1")]),
+      ]);
+      const scope = { cwd: temp.path, sessionId: "watch-list" };
+      try {
+        expect((await runtime.wakeSources(scope)).watches).toBeUndefined();
+        await runtime.listen({ ...scope, id: "loop-a" });
+        expect((await runtime.wakeSources(scope)).watches).toEqual([
+          { sourceId: "mail", mode: "local" },
+        ]);
+      } finally {
+        await runtime.shutdown();
+      }
+    } finally {
+      await temp.dispose();
+    }
+  });
+});
+
 function probeSource(id: string) {
   const signals: AbortSignal[] = [];
   let stops = 0;

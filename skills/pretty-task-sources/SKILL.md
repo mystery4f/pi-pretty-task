@@ -187,6 +187,7 @@ Source code that must behave in both modes:
 - `process.cwd()`: not the session's working directory in bus mode; resolve paths from `ctx.dir` or `ctx.params`.
 - Credentials: the bus inherits the environment of the session that first starts it; put secrets in a credentials file beside the source read via `ctx.dir`, or in the user login environment — never in `params`.
 - `ctx.notify`: broadcast to every subscribing session of that instance (each shows it once); `ctx.log` writes `<agentDir>/pretty-task/bus/bus.log`.
+- Loading: the bus imports sources with Node's native type-stripping `import()` (no transpiler). A CommonJS dependency's named import such as `import { trim } from "lodash"` fails there with `Named export … not found`; a failed subscribe falls back to a session-local watch, shown as `watch: local (<reason>)` in `pretty_task_wake_sources`, with the full line in `<agentDir>/pretty-task/wake.log`.
 - Reload: a valid new implementation replaces the watch for all subscribing sessions and keeps state; an untrusted/broken replacement keeps the old watch running and reports the error.
 - Event history remains inspection-only; in bus mode the bus is the sole writer, merging each session's reported loop outcomes by key.
 

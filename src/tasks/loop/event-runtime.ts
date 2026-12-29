@@ -82,6 +82,7 @@ interface WatchEntry {
   readonly loopIds: Set<string>;
   bus?: BusWatch;
   localStarted?: boolean;
+  localReason?: string;
 }
 
 type TaskIdentityResult =
@@ -175,12 +176,23 @@ export interface WakeSourceListing {
   readonly reason?: string;
 }
 
+/** How this session watches one source instance right now (ADR-0067). */
+export interface WakeWatchListing {
+  readonly sourceId: string;
+  readonly canonicalParams?: string;
+  readonly params?: Record<string, unknown>;
+  readonly mode: "bus" | "local";
+  /** Why the instance runs a local watch while the wake bus is on. */
+  readonly reason?: string;
+}
 export interface WakeSourcesState {
   readonly sources: readonly WakeSourceListing[];
   readonly listeners: readonly WakePresenceRecord[];
   readonly dependencies: readonly WorkspaceDependenciesResult[];
   /** ADR-0064 live bus status rows; absent when the bus is off. */
   readonly busStatuses?: readonly WakeBusStatusSnapshot[];
+  /** This session's live watches and how each is backed; absent when none (ADR-0067). */
+  readonly watches?: readonly WakeWatchListing[];
 }
 
 function sessionKey(scope: TaskScope): string {
@@ -468,6 +480,7 @@ export class EventRuntime {
       if (watch.source.exclusive === true) continue;
       const bus = watch.bus;
       watch.bus = undefined;
+      watch.localReason = "the wake bus disconnected";
       await bus.handle.unsubscribe().catch(() => undefined);
       try {
         this.startLocalWatch(session, watch);
@@ -502,6 +515,15 @@ export class EventRuntime {
         }
       }
     }
+    const watches: WakeWatchListing[] = [...session.watches.values()].map((watch) => ({
+      sourceId: watch.identity.sourceId,
+      ...(watch.identity.canonicalParams === undefined
+        ? {}
+        : { canonicalParams: watch.identity.canonicalParams }),
+      ...(watch.identity.params === undefined ? {} : { params: watch.identity.params }),
+      mode: watch.bus !== undefined ? "bus" : "local",
+      ...(watch.localReason === undefined ? {} : { reason: watch.localReason }),
+    }));
     return {
       sources: snapshot.entries.map((entry) => ({
         ...(entry.id !== undefined ? { id: entry.id } : {}),
@@ -517,6 +539,7 @@ export class EventRuntime {
       listeners: listeners.map((record) => ({ ...record })),
       dependencies: snapshot.dependencies ?? [],
       ...(busStatuses === undefined ? {} : { busStatuses }),
+      ...(watches.length === 0 ? {} : { watches }),
     };
   }
   /** Wait for this source's history queue and read its sidecar file (ADR-0063). */
@@ -1075,6 +1098,7 @@ export class EventRuntime {
                 session.watches.delete(group.identity.key);
                 continue;
               }
+              watch.localReason = errorMessage(error);
               this.log(
                 `wake bus subscribe failed for ${group.identity.label}: ${errorMessage(error)}; falling back to a local watch`,
               );
@@ -1086,6 +1110,9 @@ export class EventRuntime {
             session.watches.delete(group.identity.key);
             continue;
           }
+        }
+        if (hadBus && watch.localReason === undefined) {
+          watch.localReason = "the wake bus is unavailable";
         }
         this.startLocalWatch(session, watch);
       }
@@ -1329,6 +1356,7 @@ export class EventRuntime {
             session.watches.delete(identity.key);
             throw this.busListenError(identity, source, error);
           }
+          watch.localReason = errorMessage(error);
           this.log(
             `wake bus subscribe failed for ${identity.label}: ${errorMessage(error)}; falling back to a local watch`,
           );
@@ -1341,6 +1369,9 @@ export class EventRuntime {
           new WakeBusClientError("disconnected", "the wake bus is unavailable"),
         );
       }
+    }
+    if (location !== undefined && watch.localReason === undefined) {
+      watch.localReason = "the wake bus is unavailable";
     }
     if (watch.bus === undefined) {
       try {
