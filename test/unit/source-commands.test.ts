@@ -637,3 +637,49 @@ export default () => ({
     expect(raw).not.toContain("payload");
   });
 });
+
+describe("create_event listen option", () => {
+  it("starts watching at create when listen is true, stays silent without it, and keeps the loop when listening fails", async () => {
+    const scope = await setup();
+    await writeFile(
+      userSourcePath(scope, "a.ts"),
+      sourceText({ key: scope.markerKey, id: "a", label: "a:v1" }),
+    );
+    const harness = createHarness(scope.turn, {
+      agentDir: scope.agentDir,
+      projectDir: scope.projectDir,
+    });
+    cleanup.push(() => harness.shutdownSession(scope.turn));
+    await harness.startSession();
+
+    const silent = await harness.call(
+      "pretty_task_loop_create_event",
+      { source: "a", prompt: "watch a" },
+      scope.turn,
+    );
+    expect(resultText(silent)).toContain("It is not listening yet");
+    expect((silent.details as { listening?: boolean }).listening).toBe(false);
+    expect(scope.events()).not.toContain("a:v1:watch");
+
+    const created = await harness.call(
+      "pretty_task_loop_create_event",
+      { source: "a", prompt: "watch a now", listen: true },
+      scope.turn,
+    );
+    const text = resultText(created);
+    expect(text).toContain("Created and listening for event loop");
+    expect(text).not.toContain("It is not listening yet");
+    expect((created.details as { listening?: boolean }).listening).toBe(true);
+    expect(scope.events()).toContain("a:v1:watch");
+
+    const failed = await harness.call(
+      "pretty_task_loop_create_event",
+      { source: "missing", prompt: "nobody home", listen: true },
+      scope.turn,
+    );
+    const failedText = resultText(failed);
+    expect(failedText).toContain("Created event loop");
+    expect(failedText).toContain("listening failed");
+    expect((failed.details as { listening?: boolean }).listening).toBe(false);
+  });
+});

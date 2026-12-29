@@ -193,7 +193,7 @@ const EventCreateParameters = Type.Object({
   name: Type.Optional(
     Type.String({
       description:
-        "Short purpose of the loop, not its prompt, in a few words the panel can show; the prompt's first line is the fallback.",
+        "Short purpose of the loop, not its prompt; the prompt's first line is the fallback.",
     }),
   ),
   maxFires: Type.Optional(
@@ -210,7 +210,12 @@ const EventCreateParameters = Type.Object({
   params: Type.Optional(
     Type.Record(Type.String(), Type.Unknown(), {
       description:
-        "Non-secret JSON object selecting a source instance: same source and params (sorted keys) share one watch and state; omit for default; max 4096 bytes; no secrets.",
+        "Non-secret JSON object selecting a source instance: same params share one watch and state; omit for default; max 4096 bytes.",
+    }),
+  ),
+  listen: Type.Optional(
+    Type.Boolean({
+      description: "Also start listening at create.",
     }),
   ),
 });
@@ -908,20 +913,44 @@ export function loopTaskTools(loops: LoopTasks, events?: EventRuntime): ToolDefi
           ...(params.maxFires === undefined ? {} : { maxFires: params.maxFires }),
           ...(params.expiresIn === undefined ? {} : { expiresIn: params.expiresIn }),
         });
+        let finalView = view;
+        let headline = `Created event loop ${view.task.id} (${view.task.name}).`;
+        let footer = `It is not listening yet: call pretty_task_loop_listen id=${view.task.id} to start watching the source.`;
+        if (params.listen === true) {
+          headline = `Created event loop ${view.task.id} (${view.task.name}), but listening was not started.`;
+          footer =
+            "The event-loop runtime is not available: call pretty_task_loop_listen later to start watching the source.";
+          if (events !== undefined) {
+            const scope = scopeOf(ctx);
+            let notice: string | undefined;
+            try {
+              if (view.task.kind === "event-loop") {
+                notice = await events.wakeExclusiveNotice(scope, view.task.trigger.source);
+              }
+              const listened = await events.listen({ ...scope, id: view.task.id });
+              if (listened !== undefined) finalView = listened;
+              headline = `Created and listening for event loop ${view.task.id} (${view.task.name}).`;
+              footer = notice === undefined ? "" : `Notice: ${notice}`;
+            } catch (error) {
+              const reason = error instanceof Error ? error.message : String(error);
+              headline = `Created event loop ${view.task.id} (${view.task.name}), but listening failed: ${reason}.`;
+              footer = `Call pretty_task_loop_listen id=${view.task.id} to retry.`;
+            }
+          }
+        }
         return {
           content: [
             {
               type: "text",
               text: [
-                `Created event loop ${view.task.id} (${view.task.name}).`,
+                headline,
                 "",
-                describeLoop(view),
-                "",
-                `It is not listening yet: call pretty_task_loop_listen id=${view.task.id} to start watching the source.`,
+                describeLoop(finalView),
+                ...(footer.length > 0 ? ["", footer] : []),
               ].join("\n"),
             },
           ],
-          details: loopDetails(view),
+          details: loopDetails(finalView),
         };
       } catch (error) {
         if (error instanceof LoopInputError) return inputError(error);

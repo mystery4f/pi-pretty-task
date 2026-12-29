@@ -131,7 +131,7 @@ pretty_task_loop_fire — run one fire now
 - Run a command loop early, or an event loop now.
 
 pretty_task_loop_create_event — wait for an event
-- One source supplies keys; silent until listened to.
+- One source supplies keys; silent until listened to (or listen: true).
 
 pretty_task_loop_listen — start the source watch
 - Listening is per session, idempotent.
