@@ -14,6 +14,11 @@
  * Everything here is pure: shape checks and the key cleaning that
  * keeps an external key from carrying control characters into the wake text.
  *
+ * A user or project source may also carry a sibling `<stem>.autostart.json`
+ * declaring when a fresh session should create and arm an event loop on that
+ * source; it is pure data read beside the source, outside the trust hash, and an
+ * invalid one never skips the source (ADR-0070).
+ *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 

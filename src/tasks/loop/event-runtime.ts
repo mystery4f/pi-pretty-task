@@ -12,9 +12,12 @@
 
 import { readSessionBusCursors, writeSessionBusCursors } from "../../sources/bus/session-cursor.js";
 import {
+  autostartPathExists,
+  autostartStatus,
   boundWakePayload,
   canonicalizeBusInstance,
   effectiveWakeParams,
+  evaluateAutostartCondition,
   type LoadedWakeSource,
   loadWakeSources,
   readWakePresence,
@@ -22,6 +25,8 @@ import {
   sanitizeWakeKey,
   serializeWakePayload,
   WAKE_DETAIL_MAX_CHARS,
+  type WakeAutostartRuntime,
+  type WakeAutostartStatus,
   WakeBusClient,
   WakeBusClientError,
   type WakeBusCursor,
@@ -127,6 +132,8 @@ interface SessionRuntime {
   snapshot?: WakeSourcesSnapshot;
   readonly watches: Map<string, WatchEntry>;
   closed: boolean;
+  /** Per-declaration evaluation result keyed by the sidecar's absolute path (ADR-0070). */
+  readonly autostart: Map<string, WakeAutostartRuntime>;
   readonly pendingPayloads: Map<string, Map<string, WakeEvent>>;
   bus?: WakeBusClient;
   busCursors?: Map<string, WakeBusCursor>;
@@ -174,6 +181,8 @@ export interface WakeSourceListing {
   readonly exclusive?: boolean;
   readonly code?: string;
   readonly reason?: string;
+  /** Declared autostart status for this source (ADR-0070); absent when it has no declaration. */
+  readonly autostart?: WakeAutostartStatus;
 }
 
 /** How this session watches one source instance right now (ADR-0067). */
@@ -299,7 +308,102 @@ export class EventRuntime {
         this.log(`could not restore event loop ${task.id}: ${String(error)}`);
       }
     }
+    await this.runAutostart(scope, session);
     await readWakePresence(this.agentDir, { prune: true }).catch(() => []);
+  }
+
+  /**
+   * Evaluate every loaded source's autostart declaration and make the session
+   * match it (ADR-0070): a met condition creates and arms the loop it names, or
+   * arms an existing running loop that is not listening; an unmet condition
+   * unlistens a listening loop but keeps its record. Nothing here throws out of
+   * `attach`/`reload`: a failure is logged and surfaced as an `autostart.problem`.
+   */
+  private async runAutostart(scope: TaskScope, session: SessionRuntime): Promise<void> {
+    const snapshot = session.snapshot;
+    if (snapshot === undefined) return;
+    let views = await this.loops.list(scope);
+    for (const entry of snapshot.entries) {
+      if (entry.status !== "loaded" || entry.id === undefined) continue;
+      const auto = entry.autostart;
+      const declaration = auto?.declaration;
+      if (auto === undefined || declaration === undefined) continue;
+      const file = auto.file;
+      const sourceId = entry.id;
+      const matched = views.find(
+        (view) => view.task.kind === "event-loop" && view.task.autoStartFile === file,
+      );
+      let met: boolean;
+      try {
+        met = await evaluateAutostartCondition(declaration.when, {
+          env: process.env,
+          dir: scope.cwd,
+          exists: autostartPathExists,
+        });
+      } catch (error) {
+        const message = `could not autostart event loop for ${file}: ${errorMessage(error)}`;
+        this.log(message);
+        session.autostart.set(file, { met: false, problem: message });
+        continue;
+      }
+      if (met) {
+        if (matched === undefined) {
+          try {
+            const view = await this.loops.createEvent({
+              ...scope,
+              source: sourceId,
+              prompt: declaration.loop.prompt,
+              ...(declaration.loop.name === undefined ? {} : { name: declaration.loop.name }),
+              ...(declaration.loop.params === undefined ? {} : { params: declaration.loop.params }),
+              ...(declaration.loop.guard === undefined ? {} : { guard: declaration.loop.guard }),
+              ...(declaration.loop.maxFires === undefined
+                ? {}
+                : { maxFires: declaration.loop.maxFires }),
+              ...(declaration.loop.expiresIn === undefined
+                ? {}
+                : { expiresIn: declaration.loop.expiresIn }),
+              autoStartFile: file,
+            });
+            views = [...views, view];
+            await this.listen({ ...scope, id: view.task.id });
+            session.autostart.set(file, { met: true, loopId: view.task.id });
+          } catch (error) {
+            const message = `could not autostart event loop for ${file}: ${errorMessage(error)}`;
+            this.log(message);
+            session.autostart.set(file, { met: true, problem: message });
+          }
+        } else if (
+          matched.task.kind === "event-loop" &&
+          matched.task.status === "running" &&
+          !matched.task.listening
+        ) {
+          try {
+            await this.listen({ ...scope, id: matched.task.id });
+            session.autostart.set(file, { met: true, loopId: matched.task.id });
+          } catch (error) {
+            const message = `could not autostart event loop ${matched.task.id} for ${file}: ${errorMessage(error)}`;
+            this.log(message);
+            session.autostart.set(file, { met: true, loopId: matched.task.id, problem: message });
+          }
+        } else {
+          session.autostart.set(file, { met: true, loopId: matched.task.id });
+        }
+      } else {
+        if (matched !== undefined && matched.task.kind === "event-loop" && matched.task.listening) {
+          try {
+            await this.unlisten({ ...scope, id: matched.task.id });
+          } catch (error) {
+            this.log(
+              `could not autostart event loop ${matched.task.id} for ${file}: ${errorMessage(error)}`,
+            );
+          }
+        }
+        session.autostart.set(file, {
+          met: false,
+          ...(matched === undefined ? {} : { loopId: matched.task.id }),
+        });
+      }
+    }
   }
 
   private busLog(message: string): void {
@@ -535,6 +639,14 @@ export class EventRuntime {
         ...(entry.exclusive === true ? { exclusive: true } : {}),
         ...(entry.code !== undefined ? { code: entry.code } : {}),
         ...(entry.reason !== undefined ? { reason: entry.reason } : {}),
+        ...(entry.autostart === undefined
+          ? {}
+          : {
+              autostart: autostartStatus(
+                entry.autostart,
+                session.autostart.get(entry.autostart.file),
+              ),
+            }),
       })),
       listeners: listeners.map((record) => ({ ...record })),
       dependencies: snapshot.dependencies ?? [],
@@ -1250,6 +1362,7 @@ export class EventRuntime {
     } catch (error) {
       this.log(`could not restore event loops after source reload: ${errorMessage(error)}`);
     }
+    await this.runAutostart(scope, session);
 
     return {
       ok: true,
@@ -1300,7 +1413,13 @@ export class EventRuntime {
     const key = sessionKey(scope);
     let session = this.sessions.get(key);
     if (session === undefined) {
-      session = { scope, watches: new Map(), pendingPayloads: new Map(), closed: false };
+      session = {
+        scope,
+        watches: new Map(),
+        pendingPayloads: new Map(),
+        closed: false,
+        autostart: new Map(),
+      };
       this.sessions.set(key, session);
     }
     return session;

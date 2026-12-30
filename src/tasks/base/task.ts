@@ -329,6 +329,12 @@ export interface EventLoopTask extends Omit<LoopBase, "schedule">, PromptLedLoop
    * Absent means the source's no-params instance; explicit `{}` is distinct.
    */
   readonly params?: Record<string, unknown>;
+  /**
+   * Absolute path of the `<stem>.autostart.json` that created this loop
+   * (ADR-0070). Absent for a loop the user made by hand; the runtime matches it
+   * on session attach and source reload to keep exactly one loop per declaration.
+   */
+  readonly autoStartFile?: string;
   /** Whether the user asked the loop to listen; arming is separate runtime state (ADR-0036). */
   listening: boolean;
   /** Most recent accepted event keys, oldest first (ADR-0056); bounded by WAKE_DEDUPE_LIMIT. */

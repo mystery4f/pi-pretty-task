@@ -10,6 +10,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Terminal, TUI } from "@earendil-works/pi-tui";
 import type { SettingScope, Settings, SettingsPatch } from "../../config/settings.js";
+import type { WakeAutostartStatus } from "../../sources/autostart.js";
 import type { WakeHistoryEntry } from "../../sources/history.js";
 import { elapsedOf } from "../../tasks/base/format.js";
 import type { OutputTail } from "../../tasks/base/output.js";
@@ -244,6 +245,8 @@ export interface PanelWakeSource {
   /** Canonical params of the source instance this row describes; absent for the no-params instance. */
   readonly params?: Record<string, unknown>;
   readonly reason?: string;
+  /** Declared autostart status (ADR-0070); absent when the source has no declaration. */
+  readonly autostart?: WakeAutostartStatus;
   /** Session ids with a live presence record for this source, after pruning. */
   readonly listeners: readonly string[];
   readonly lastEventAt?: number;

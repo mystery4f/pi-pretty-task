@@ -211,6 +211,8 @@ export interface CreateEventLoopInput extends TaskScope {
   readonly guard?: LooseGuard;
   readonly maxFires?: number;
   readonly expiresIn?: string;
+  /** Absolute path of the `.autostart.json` that created this loop (ADR-0070); absent by hand. */
+  readonly autoStartFile?: string;
 }
 
 export interface UpdateLoopInput extends TaskScope {
@@ -607,6 +609,7 @@ export class LoopTasks {
       ...(guard === undefined ? {} : { guard }),
       ...(input.maxFires !== undefined ? { maxFires: input.maxFires } : {}),
       ...(expiresAt !== undefined ? { expiresAt } : {}),
+      ...(input.autoStartFile === undefined ? {} : { autoStartFile: input.autoStartFile }),
       iterations: [],
     };
     session.tasks.set(task.id, task);

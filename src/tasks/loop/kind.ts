@@ -356,6 +356,9 @@ export const eventLoopKind: TaskKindRecord = {
       params = normalized.params;
     }
     if (value.listening !== undefined && typeof value.listening !== "boolean") return undefined;
+    if (value.autoStartFile !== undefined && typeof value.autoStartFile !== "string") {
+      return undefined;
+    }
     if (value.dedupeWindow !== undefined) {
       if (!Array.isArray(value.dedupeWindow)) return undefined;
       if (!value.dedupeWindow.every((key) => typeof key === "string")) return undefined;
