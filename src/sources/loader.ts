@@ -18,8 +18,8 @@
 
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-
 import { resolveAgentDirectory } from "../config/settings.js";
+import type { WakeAutostartEntry } from "./autostart.js";
 import {
   checkWakeSourceFile,
   readWakeSourceText,
@@ -60,6 +60,8 @@ export interface WakeSourceEntry {
   readonly exclusive?: boolean;
   readonly code?: string;
   readonly reason?: string;
+  /** Autostart declaration beside the source (ADR-0070); absent when the file has none. */
+  readonly autostart?: WakeAutostartEntry;
   readonly handle?: LoadedWakeSource;
 }
 
@@ -169,6 +171,7 @@ interface Candidate {
   readonly reused?: LoadedWakeSource;
   readonly code?: string;
   readonly reason?: string;
+  readonly autostart?: WakeAutostartEntry;
 }
 
 /**
@@ -216,6 +219,7 @@ export async function loadWakeSources(
     if (candidate.source?.exclusive === true) base.exclusive = true;
     if (candidate.code !== undefined) base.code = candidate.code;
     if (candidate.reason !== undefined) base.reason = candidate.reason;
+    if (candidate.autostart !== undefined) base.autostart = candidate.autostart;
     return base as unknown as WakeSourceEntry;
   };
 
@@ -311,6 +315,7 @@ export async function loadWakeSources(
         ...(reused.hash !== undefined ? { hash: reused.hash } : {}),
         ...(reused.describe !== undefined ? { describe: reused.describe } : {}),
         ...(reused.exclusive ? { exclusive: true } : {}),
+        ...(candidate.autostart === undefined ? {} : { autostart: candidate.autostart }),
       });
       const winner = winners.get(sourceId);
       if (winner !== undefined) {

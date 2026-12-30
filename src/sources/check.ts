@@ -9,7 +9,11 @@
 import { readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { pathToFileURL } from "node:url";
-
+import {
+  readWakeAutostartConfig,
+  type WakeAutostartEntry,
+  wakeAutostartConfigPath,
+} from "./autostart.js";
 import { readWakeParamsConfig } from "./config.js";
 import { WakeSourceContextController, type WakeSourceTimers } from "./context.js";
 import { checkSourceApiVersion, checkSourceShape, type WakeSource } from "./contract.js";
@@ -50,6 +54,8 @@ export interface WakeSourceFileCheckResult {
   /** Fixed source-level config params (ADR-0065); absent when no config file. */
   readonly params?: Record<string, unknown>;
   readonly canonicalParams?: string;
+  /** Autostart declaration beside the source (ADR-0070); absent when the file has none. */
+  readonly autostart?: WakeAutostartEntry;
   /** Previous handle reused when the source file and config did not change. */
   readonly reused?: LoadedWakeSource;
 }
@@ -96,6 +102,19 @@ export async function checkWakeSourceFile(
     config === undefined
       ? {}
       : { params: { ...config.params }, canonicalParams: config.canonicalParams };
+  const autostartResult = await readWakeAutostartConfig(file, options.readTextFile);
+  let autostart: WakeAutostartEntry | undefined;
+  if (!autostartResult.ok) {
+    const autostartFile = wakeAutostartConfigPath(file) ?? file;
+    autostart = { file: autostartFile, reason: autostartResult.reason };
+    options.log(`wake source ${file}: ignoring autostart declaration: ${autostartResult.reason}`);
+  } else if (autostartResult.declaration !== undefined) {
+    autostart = {
+      file: autostartResult.declaration.file,
+      declaration: autostartResult.declaration,
+    };
+  }
+  const autostartFields = autostart === undefined ? {} : { autostart };
   const reused = options.reuse?.({
     layer,
     file,
@@ -103,7 +122,7 @@ export async function checkWakeSourceFile(
     ...(config === undefined ? {} : { canonicalParams: config.canonicalParams }),
   });
   if (reused !== undefined) {
-    return { hash, reused, ...configFields };
+    return { hash, reused, ...configFields, ...autostartFields };
   }
   let imported: unknown;
   try {
@@ -156,5 +175,6 @@ export async function checkWakeSourceFile(
     ...(config === undefined
       ? {}
       : { params: { ...config.params }, canonicalParams: config.canonicalParams }),
+    ...autostartFields,
   };
 }

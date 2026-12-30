@@ -103,6 +103,7 @@ export async function readWakeSourceView(
       exclusive,
       ...(notice === undefined ? {} : { exclusiveNotice: notice }),
       ...(entry.reason === undefined ? {} : { reason: entry.reason }),
+      ...(entry.autostart === undefined ? {} : { autostart: entry.autostart }),
     };
     if (entry.id === undefined) {
       return [{ ...base, listeners: [] as string[] } satisfies PanelWakeSource];
@@ -247,6 +248,17 @@ export function formatWakeSourceDetail(
       : `${new Date(source.lastEventAt).toISOString()} (${formatAge(now - source.lastEventAt)} ago)`;
   lines.push(`last event: ${lastEvent}`);
   lines.push(`last error: ${source.lastError ?? "none"}`);
+  if (source.autostart !== undefined) {
+    if (source.autostart.status === "invalid") {
+      lines.push(`autostart: invalid (${source.autostart.reason})`);
+    } else {
+      const activity = source.autostart.met ? "active" : "inactive";
+      const loop = source.autostart.loopId === undefined ? "" : ` -> ${source.autostart.loopId}`;
+      const problem =
+        source.autostart.problem === undefined ? "" : ` (problem: ${source.autostart.problem})`;
+      lines.push(`autostart: ${activity}${loop}${problem}`);
+    }
+  }
   if (source.exclusiveNotice !== undefined) lines.push(`Notice: ${source.exclusiveNotice}`);
   return lines;
 }

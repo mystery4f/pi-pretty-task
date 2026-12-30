@@ -93,6 +93,64 @@ That is the effective params for a loop with `params: {"repo":"api","filters":{"
 
 Validation and reload: config is read in the same single-source check as the source, after project trust for a project source (an untrusted source stays pending and its config is not read) and before import/factory. A missing file is normal. A read failure, bad JSON, wrong top-level shape, invalid values or a value over 4096 bytes skips only that source as `invalid-config`, with the config file path in the reason; other sources keep loading. The file is not watched: edit it and run `/pretty-task-reload-sources` or `/reload`. Editing config alone does not change the source's trust hash, but counts as a changed source on reload and rebuilds active source instances with the new effective params (loop records stay untouched). A bad config on reload keeps the previous source and its instances running and reports the failure. Never put credentials in `.params.json` or loop `params`: both are stored/displayed; use environment variables or a credentials file beside the source read in `watch()` via `ctx.dir` (keep credentials out of project trees).
 
+## Autostart declaration
+
+A source may also carry a sibling `<stem>.autostart.json` (`job.ts` →
+`job.autostart.json`; dots in the stem are kept, e.g. `github.issues.ts` →
+`github.issues.autostart.json`). It applies to file-backed sources only, and a
+file with no matching `.ts` is ignored. The two sidecars do different things:
+`<stem>.params.json` holds **fixed default params** merged into every loop's
+`ctx.params`; `<stem>.autostart.json` is a **startup declaration** that creates
+and arms an event loop for you in a fresh session when its condition holds — it
+carries the loop's own prompt, so nothing merges into `ctx.params`.
+
+The file is strict JSON (optional BOM; no comments or trailing commas). Unknown
+keys are refused, and an invalid declaration never skips the source — it just
+shows as `autostart: invalid (reason)` in `pretty_task_wake_sources` (and the
+log) while the source keeps loading. Copyable example:
+
+```json
+{
+  "when": { "env": "MY_FLAG", "path": ".git" },
+  "loop": {
+    "prompt": "Summarize the new records and send them to me",
+    "name": "watch-dir",
+    "params": { "channel": "general" },
+    "guard": { "path": ".tmp/ready" },
+    "maxFires": 10,
+    "expiresIn": "24h"
+  }
+}
+```
+
+- `when` (optional; absent means always): `env` holds when that environment
+  variable is set and non-empty in the session process; `path` holds when it
+  exists (`stat`), a relative one resolved against the session directory; both
+  present means both must hold. Only these two pure-data predicates — no
+  commands, no network.
+- `loop` (required): a subset of `pretty_task_loop_create_event` fields —
+  `prompt` (required, non-empty), `name`, `params` (loop instance selector,
+  validated like a loop's own `params`, at most 4096 bytes), `guard`, `maxFires`,
+  `expiresIn`. `schedule`, `source`, `command` and `listen` are not allowed.
+
+When it runs: only on session attach and at the end of a source reload, only for
+**loaded** sources (pending/untrusted and skipped ones are never evaluated).
+Condition met → create the loop it names (recording the sidecar path on the
+loop, `autoStartFile`) and start listening; an existing `running` loop for the
+same declaration that is not listening is armed, and a `paused`/`completed` one
+is left alone. Condition unmet → unlisten a listening matching loop, but keep its
+record. A failure to create or listen is logged (`could not autostart …`) and
+shown as an `autostart` problem; it never fails the reload. Editing the
+declaration only affects loops created afterwards; to stop for good, delete the
+declaration (an existing auto loop stays as an ordinary event loop) or make
+`when` false and reload.
+
+Verify: put the source `.ts` and its `.autostart.json` in the same work
+directory, run `/pretty-task-reload-sources`, then `pretty_task_wake_sources` —
+the source's row gains `autostart: active -> <loop id>` when its condition holds
+(or `autostart: inactive` / `autostart: invalid (reason)`); `pretty_task_loop_list`
+shows the created event loop listening on that source.
+
 ## The contract
 
 The module default-exports a factory function `(ctx) => source`. Node runs the

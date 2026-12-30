@@ -1075,7 +1075,7 @@ export function loopTaskTools(loops: LoopTasks, events?: EventRuntime): ToolDefi
     name: "pretty_task_wake_sources",
     label: "List wake sources",
     description:
-      "List every wake source discovered for this session with its state, listeners and last event; read-only, including pending, skipped and failed entries.",
+      "List every wake source discovered for this session: state, listeners, last event, autostart status; read-only, including pending, skipped and failed entries.",
     parameters: WakeSourcesParameters,
     renderCall: renderToolCall("pretty_task_wake_sources"),
     renderResult: renderToolResult("pretty_task_wake_sources"),
