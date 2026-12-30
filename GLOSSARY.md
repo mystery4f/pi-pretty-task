@@ -48,6 +48,10 @@ _Avoid_: ack, offset
 源文件同目录下可选的 `<stem>.params.json`（如 `mail.ts` 旁 `mail.params.json`，只适用于用户级/项目级 `.ts` 文件）：顶层普通 JSON 对象，对象本身就是该源的固定默认参数（无包装层；UTF-8，可带开头 BOM；纯 JSON 值，递归键排序规范化后不超过 4096 字节，空对象 `{}` 合法）。在源加载时读取，与 loop 自己的 `params` 按顶层浅合并（loop 同名键胜出，嵌套对象与数组整体替换）得到生效参数；配置文件存在时生效参数总是对象（`{}` 与无配置分开），没有配置文件时行为不变。配置在项目源信任检查后、import/工厂之前读取校验；文件缺失正常，读取/解析/形状/超限错误只跳过该源并以 `invalid-config` 报告配置路径原因，不影响其它源。只在显式 reload 时重新读取；只改配置不算改源码、不失效源码信任，但归为 `changed` 重建活动实例；配置非法或实例失败时保留旧实例。配置文件是数据不是代码，禁止放凭据。
 _Avoid_: defaults file, config.ts, source config module
 
+**Autostart declaration**:
+源文件同目录下可选的 `<stem>.autostart.json`（只适用于用户级/项目级 `.ts` 文件；与 `<stem>.params.json` 是两回事——`.params.json` 是并入每个 loop `ctx.params` 的固定默认参数，`.autostart.json` 是启动声明，它自己带 loop 的 prompt，不并入 `ctx.params`）。纯数据严格 JSON（可带 BOM），声明在满足条件时新会话应在该源上自动建一个 event loop 并开听。`when` 可缺省（恒成立），键只 `env`（会话进程里该变量存在且非空→成立）与 `path`（相对会话目录，存在即成立；绝对路径照用），两个都写须同时成立；`loop` 是 `pretty_task_loop_create_event` 字段子集：`prompt`（必填、非空）、`name`、`params`（循环实例选择器，≤4096 字节）、`guard`、`maxFires`、`expiresIn`，不允许 `schedule`/`source`/`command`/`listen`。未知键一律无效；文件不参与信任哈希、无需信任即可读，声明无效也不连坐源（源照常加载，只在 `wake_sources` 的 `autostart` 标 `invalid` 并记日志）。求值只在会话 `attach` 与 `reload` 结束时对已加载源进行：条件成立→按声明建循环（`EventLoopTask.autoStartFile` 记声明文件绝对路径）并 `listen`（已有 `running` 未听的补听，`paused`/`completed` 不动），条件不成立→对在听的匹配循环 `unlisten` 但保留记录；建/听/停听失败只按源恢复失败同一路记 `could not autostart …` 并落在 `autostart.problem`，不抛出。改声明只影响之后新建的循环；删声明不会删循环（已建循环从此就是普通事件循环）；同会话手动删掉该循环后 reload 且条件仍成立会再建一个（永久停：删声明或把 `when` 改假再 reload）（ADR-0070）。
+_Avoid_: trigger config, autostart rule, session startup file
+
 **Wake event**:
 Wake source 报出的一件事，`{ key, at, payload? }`。`key` 是同一件事永远相同的标识，由插件用每个 loop 记录里最近 200 个 key 的窗口去重；payload 可选，是不可信外部内容的限长预览（字符串原样、其它值格式化 JSON，超长截断并标记，不落盘、不进去重键）。
 _Avoid_: signal, notification, payload
