@@ -4,7 +4,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -172,6 +172,26 @@ describe("wake bus protocol", () => {
       expect(await readBusMetadata(paths)).toEqual(metadata);
       await removeBusMetadataIfNonce(paths, nonce);
       expect(await readBusMetadata(paths)).toBeUndefined();
+    } finally {
+      await temp.dispose();
+    }
+  });
+
+  it("reads metadata whose daemon pid is dead as absent, and lets stale cleanup unlink it", async () => {
+    const temp = await makeTempDir();
+    try {
+      const paths = resolveBusEndpoint(temp.path);
+      const metadata = {
+        pid: 2_147_483_647,
+        protocol: paths.protocol,
+        startedAt: 123,
+        nonce: newBusNonce(),
+        endpoint: paths.endpoint,
+      };
+      await writeBusMetadata(paths, metadata);
+      expect(await readBusMetadata(paths)).toBeUndefined();
+      await removeBusMetadataIfNonce(paths, metadata.nonce);
+      await expect(readFile(paths.metadataFile, "utf8")).rejects.toThrow();
     } finally {
       await temp.dispose();
     }

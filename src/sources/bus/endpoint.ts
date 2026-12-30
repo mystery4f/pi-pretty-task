@@ -151,6 +151,10 @@ export async function readBusMetadata(
   ) {
     return undefined;
   }
+  // A daemon killed hard (TerminateProcess on Windows, SIGKILL, or a crash)
+  // leaves bus-v1.json behind because no stop cleanup runs (ADR-0064); a dead
+  // pid means there is no daemon to talk to, so the record reads as absent.
+  if (!isProcessAlive(record.pid)) return undefined;
   return {
     pid: record.pid,
     protocol: record.protocol,
