@@ -2,7 +2,7 @@
 type: synthesis
 title: pi-pretty-task 文档索引
 created: 2026-11-13
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # pi-pretty-task 文档索引
@@ -92,6 +92,7 @@ updated: 2026-12-29
 | [0067 总线回退到本地 watch 不再静默：会话侧 wake.log 与 `watch:` 行](../../docs/adr/0067-wake-bus-fallback-is-visible.md) | 总线订阅失败静默退回本地 watch 的修复：`src/index.ts` 给 `EventRuntime` 传 `log`，会话侧诊断追加到 `<agentDir>/pretty-task/wake.log`；`wakeSources` 新增可选 `watches`（本会话每个实例 `bus`/`local` 与回退原因），`pretty_task_wake_sources` 与 `/pretty-task-test-source` 的详情在 `listeners:` 后输出 `watch: bus` 或 `watch: local (<原因>)`；README 写明源用 Node 原生 `import()` 加载、CJS 具名导入会失败；工具数量/参数/`USAGE_SPEC` 不变 |
 | [0068 create_event 加 listen: true：建 loop 时一并开始监听](../../docs/adr/0068-create-event-listen-true.md) | `EventCreateParameters` 新增可选 `listen`（默认 `false`），`createEvent.execute` 在 `loops.createEvent` 成功后用 `events.wakeExclusiveNotice` + `events.listen` 立即开始监听；监听属于 `EventRuntime`，`loops.createEvent` 与 `CreateEventLoopInput` 不动；返回文本分叉（未传保持「It is not listening yet」，`listen: true` 成功后为「Created and listening for event loop」，失败保留已建 loop 并给出原因与手动重试提示）；`USAGE_SPEC` 与 `AGENTS.md` 同步块更新、README 工具表同步 |
 | [0069 事件 loop 的过期由泵收尾：无事件也按时完成并退订](../../docs/adr/0069-event-loop-expiry-completes-on-pump.md) | 事件 loop 的 `expiresIn` 不再只在事件到达的 `wakeEvent` 或 `resume` 时检查：`LoopTasks.pumpOnce` 对 running 的事件 loop 检查 `expiresAt`，到点 `endRecord(..., "completed")`；`EventRuntime.releaseEndedLoops()` 清理已结束 loop 的订阅与 presence，由 `pumpSafely` 与 `pump` seam 在 `loops.pump` 后调用；paused 不收尾（与定时 loop 一致）；无新工具/设置/环境变量 |
+| [0070 唤醒源自启动声明：源旁 .autostart.json](../../docs/adr/0070-source-autostart-declaration.md) | 声明放在会话之外：源旁 `<stem>.autostart.json` 写 `when`（`env` 变量非空 / `path` 相对会话目录存在，缺省恒成立）与 `loop`（`create_event` 字段子集，`prompt` 必填）；`attach` 与 `reload` 求值：已加载源条件成立 → 按声明建事件循环（记 `autoStartFile`）并 `listen`，已有 `running` 未听的补听，`paused`/`completed` 不动；条件变假 → `unlisten` 保留记录；声明坏了不连坐源，只在 `wake_sources` 的 `autostart` 标 `invalid`；不新增工具/设置/环境变量 |
 
 ## 工具链与代码风格
 
