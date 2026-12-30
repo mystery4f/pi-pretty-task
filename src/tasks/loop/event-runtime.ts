@@ -348,8 +348,9 @@ export class EventRuntime {
       }
       if (met) {
         if (matched === undefined) {
+          let created: LoopTaskView | undefined;
           try {
-            const view = await this.loops.createEvent({
+            created = await this.loops.createEvent({
               ...scope,
               source: sourceId,
               prompt: declaration.loop.prompt,
@@ -364,13 +365,17 @@ export class EventRuntime {
                 : { expiresIn: declaration.loop.expiresIn }),
               autoStartFile: file,
             });
-            views = [...views, view];
-            await this.listen({ ...scope, id: view.task.id });
-            session.autostart.set(file, { met: true, loopId: view.task.id });
+            views = [...views, created];
+            await this.listen({ ...scope, id: created.task.id });
+            session.autostart.set(file, { met: true, loopId: created.task.id });
           } catch (error) {
             const message = `could not autostart event loop for ${file}: ${errorMessage(error)}`;
             this.log(message);
-            session.autostart.set(file, { met: true, problem: message });
+            session.autostart.set(file, {
+              met: true,
+              ...(created === undefined ? {} : { loopId: created.task.id }),
+              problem: message,
+            });
           }
         } else if (
           matched.task.kind === "event-loop" &&
@@ -389,18 +394,19 @@ export class EventRuntime {
           session.autostart.set(file, { met: true, loopId: matched.task.id });
         }
       } else {
+        let problem: string | undefined;
         if (matched !== undefined && matched.task.kind === "event-loop" && matched.task.listening) {
           try {
             await this.unlisten({ ...scope, id: matched.task.id });
           } catch (error) {
-            this.log(
-              `could not autostart event loop ${matched.task.id} for ${file}: ${errorMessage(error)}`,
-            );
+            problem = `could not autostart event loop ${matched.task.id} for ${file}: ${errorMessage(error)}`;
+            this.log(problem);
           }
         }
         session.autostart.set(file, {
           met: false,
           ...(matched === undefined ? {} : { loopId: matched.task.id }),
+          ...(problem === undefined ? {} : { problem }),
         });
       }
     }

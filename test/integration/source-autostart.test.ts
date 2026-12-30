@@ -188,6 +188,29 @@ describe("source autostart on attach", () => {
     expect(source?.autostart?.status).toBe("ok");
     if (source?.autostart?.status === "ok") expect(source.autostart.problem).toBeDefined();
   });
+
+  it("keeps the created loop and records a problem when listening fails", async () => {
+    const s = await setup();
+    const flag = join(s.scope.cwd, "flagdir");
+    await mkdir(flag, { recursive: true });
+    await s.writeSource();
+    await s.writeDeclaration({ when: { path: "flagdir" }, loop: { prompt: "go" } });
+    s.runtime.listen = async () => {
+      throw new Error("listen boom");
+    };
+
+    await s.runtime.attach(s.scope);
+
+    const loops = await s.eventLoops();
+    expect(loops).toHaveLength(1);
+    expect(asEventLoop(loops[0]).listening).toBe(false);
+    const source = await s.listing();
+    expect(source?.autostart?.status).toBe("ok");
+    if (source?.autostart?.status === "ok") {
+      expect(source.autostart.loopId).toBe(asEventLoop(loops[0]).id);
+      expect(source.autostart.problem).toContain("listen boom");
+    }
+  });
 });
 
 describe("source autostart on reload", () => {
@@ -247,5 +270,34 @@ describe("source autostart on reload", () => {
     expect(rebuilt).toHaveLength(1);
     expect(asEventLoop(rebuilt[0]).id).not.toBe(id);
     expect(asEventLoop(rebuilt[0]).listening).toBe(true);
+  });
+
+  it("records an autostart problem and keeps the loop listening when unlisten fails", async () => {
+    const s = await setup();
+    const flag = join(s.scope.cwd, "flagdir");
+    await mkdir(flag, { recursive: true });
+    await s.writeSource();
+    await s.writeDeclaration({ when: { path: "flagdir" }, loop: { prompt: "go" } });
+    await s.runtime.attach(s.scope);
+    const created = await s.eventLoops();
+    expect(created).toHaveLength(1);
+    s.runtime.unlisten = async () => {
+      throw new Error("unlisten boom");
+    };
+    await rm(flag, { recursive: true });
+
+    const report = await s.runtime.reload(s.scope);
+
+    expect(report.ok).toBe(true);
+    const after = await s.eventLoops();
+    expect(after).toHaveLength(1);
+    expect(asEventLoop(after[0]).listening).toBe(true);
+    const source = await s.listing();
+    expect(source?.autostart?.status).toBe("ok");
+    if (source?.autostart?.status === "ok") {
+      expect(source.autostart.met).toBe(false);
+      expect(source.autostart.loopId).toBe(asEventLoop(after[0]).id);
+      expect(source.autostart.problem).toContain("unlisten boom");
+    }
   });
 });
