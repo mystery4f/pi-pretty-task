@@ -72,6 +72,9 @@ async function buildBundle() {
 
 export default async function extension(pi) {
   if (!bundleIsFresh()) await buildBundle();
-  const mod = await import(pathToFileURL(bundlePath).href);
+  // Bust the ESM cache when the bundle is rebuilt; a plain file URL keeps the
+  // first import for the life of the process even after `/reload`.
+  const version = statSync(bundlePath).mtimeMs;
+  const mod = await import(`${pathToFileURL(bundlePath).href}?v=${String(version)}`);
   return mod.default(pi);
 }
