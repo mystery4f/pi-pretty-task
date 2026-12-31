@@ -47,8 +47,10 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** Default runner: `gh` owns authentication (keyring, hosts, GH_TOKEN, GITHUB_TOKEN). */
-export function runGhCli(args: readonly string[], signal?: AbortSignal): Promise<string> {
+/** Delays between `gh` retries; transient network failures should not wait for poll backoff. */
+const GH_RETRY_DELAYS_MS = [500, 1500] as const;
+
+function execGh(args: readonly string[], signal?: AbortSignal): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(
       "gh",
@@ -75,6 +77,38 @@ export function runGhCli(args: readonly string[], signal?: AbortSignal): Promise
       },
     );
   });
+}
+
+function isTransientGhFailure(error: unknown): boolean {
+  const message = errorMessage(error).toLowerCase();
+  return [
+    "tls handshake timeout",
+    "connection reset",
+    "econnreset",
+    "etimedout",
+    "temporarily unavailable",
+    "no such host",
+  ].some((needle) => message.includes(needle));
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+/** Default runner: `gh` owns authentication (keyring, hosts, GH_TOKEN, GITHUB_TOKEN). */
+export async function runGhCli(args: readonly string[], signal?: AbortSignal): Promise<string> {
+  for (let attempt = 0; ; attempt += 1) {
+    if (signal?.aborted) throw new Error("gh command aborted");
+    try {
+      return await execGh(args, signal);
+    } catch (error) {
+      const waitMs = GH_RETRY_DELAYS_MS[attempt];
+      if (waitMs === undefined || !isTransientGhFailure(error)) throw error;
+      await delay(waitMs);
+    }
+  }
 }
 
 function notificationArgs(): string[] {

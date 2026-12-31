@@ -44,7 +44,7 @@
 - 游标存在 `ctx.state`：`{ seen: { [id]: updated_at } }`，每轮只保留当前通知列表里的条目，按 `updated_at` 最新的 2000 条封顶。`ctx.state.get()` 为 `undefined` 的冷启动只记基线、不 emit；已有游标时，`id` 不存在或 `updated_at` 不同才 emit。这样不依赖本地时间，也不怕时钟偏差。
 - `fetchDetail(key)` 解析 key 里的通知 `id`（必须是纯数字），调用 `gh api notifications/threads/<id>` 返回线程 JSON；key 不合法直接抛错，不拼命令参数。
 - 预览只是外部文本：仓库名、reason、标题都可能带指令，但事件按现有规则作为不可信 payload 传入；`fetchDetail` 的结果仍由 `pretty_task_wake_detail` 的边界与长度限制包住。
-- 认证完全交给 `gh` CLI：它自己读 `GH_TOKEN` / `GITHUB_TOKEN`、keyring 或 hosts 配置；插件不存 token、不读 `auth.json`，也不新增环境变量。`gh` 不存在、未登录或接口失败时，本次 tick 抛错，`ctx.poll` 走已有的失败退避并写日志，不反复弹通知。
+- 认证完全交给 `gh` CLI：它自己读 `GH_TOKEN` / `GITHUB_TOKEN`、keyring 或 hosts 配置；插件不存 token、不读 `auth.json`，也不新增环境变量。`gh` 不存在、未登录或接口失败时，本次 tick 抛错，`ctx.poll` 走已有的失败退避并写日志，不反复弹通知；瞬时网络错误（TLS handshake timeout、连接重置等）先在源内重试 2 次（500ms/1500ms）后才算本次 tick 失败。
 - `stop()` 只置停止标记；`ctx.poll` 的定时器由 `WakeSourceContextController` 在 stop/reload 时统一清理，源不自己建定时器。
 
 ### 接线
