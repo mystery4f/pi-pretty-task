@@ -211,7 +211,7 @@ export default () => ({
     expect(unknown?.message).toContain("reader");
     expect(unknown?.message).toContain("proj.ts");
     expect(unknown?.message).toContain(
-      "Discovered sources: bad.ts, dup, missing-dep.ts, reader, proj.ts",
+      "Discovered sources: github, bad.ts, dup, missing-dep.ts, reader, proj.ts",
     );
     expect(unknown?.message).toContain("/pretty-task-reload-sources");
     expect(unknown?.message).toContain("/pretty-task-trust-source <path>");
@@ -259,7 +259,7 @@ export default () => ({
       expect(note?.message, args).toContain(
         "Usage: /pretty-task-test-source <id> [--listen <seconds>]",
       );
-      expect(note?.message, args).toContain("Discovered sources: none");
+      expect(note?.message, args).toContain("Discovered sources: github");
       if (args === "reader --listen 5 extra") {
         expect(note?.message, args).toContain('Unexpected extra argument "extra"');
       } else if (args.startsWith("reader --listen ")) {

@@ -25,6 +25,7 @@ import { Handover, type HandoverSlot, type ParkedRuntime } from "./entry/handove
 import { letOneGo, RELEASE_MESSAGE_TITLE, releaseAnswer, sendSteer } from "./entry/release.js";
 import { sourceFingerprint } from "./entry/source-fingerprint.js";
 import { appendUsageSectionToPrompt, attachUsageSection } from "./prompt/usage-spec.js";
+import { builtinWakeSources } from "./sources/builtin/index.js";
 import { resolveAgentDir } from "./sources/loader.js";
 import { publishLoopFired } from "./tasks/base/events.js";
 import { fireLabel } from "./tasks/base/format.js";
@@ -392,12 +393,14 @@ export function createExtension(
     },
   });
   const agentDir = options.agentDir ?? resolveAgentDir(options.env);
+  const builtins = builtinWakeSources(agentDir);
   let statusUi: ExtensionUIContext | undefined;
   let statusScope: TaskScope | undefined;
   const eventRuntime = new EventRuntime({
     loops,
     wakes,
     agentDir,
+    builtins,
     ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
     now,
     wakeBusEnabled: settings.wakeBus.enabled,
@@ -569,6 +572,7 @@ export function createExtension(
     loops,
     agentDir,
     ...(options.projectDir === undefined ? {} : { projectDir: options.projectDir }),
+    builtins,
   });
 
   // The takeover is opt-in and covers only what this extension spawns: a tool it

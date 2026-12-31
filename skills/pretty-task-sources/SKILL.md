@@ -65,6 +65,22 @@ fixed default params in a sibling `<stem>.params.json` (see below). Do not
 put a password in a project-level source or its directory — that tree is easy to
 commit. Credentials belong in environment variables or a user-level location.
 
+## Built-in sources
+
+A few sources ship inside the package itself; they need no `.ts` file, no
+dependency install and no trust step, and their id wins over a user or project
+source with the same id.
+
+`github` is the first built-in. It polls `/notifications` through the
+authenticated `gh` CLI every 120 seconds — mentions, review requests,
+assignments, comments and CI activity — while skipping `subscribed` noise. Its
+cold-start run only records the current notifications as a baseline, and each
+later wake uses `github:notification:<id>:<updated_at>` as the key, so a new
+comment on the same thread wakes again. It keeps that baseline in `ctx.state`.
+It takes no `<stem>.params.json`, no `.autostart.json` and no loop `params`
+instance; authenticate `gh` (`gh auth login`, or `GH_TOKEN`/`GITHUB_TOKEN`) and
+create an event loop naming `github` (ADR-0073).
+
 ## Source-level params config
 
 A wake source `.ts` file may have a sibling `<stem>.params.json` holding fixed default params for that source (`mail.ts` → `mail.params.json`; dots in the stem are kept, e.g. `github.issues.ts` → `github.issues.params.json`). It applies to file-backed sources only (built-in sources have no config), and a config file with no matching `.ts` is ignored. Plain `<stem>.json` is not read.

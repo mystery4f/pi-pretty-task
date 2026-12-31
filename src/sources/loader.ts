@@ -30,6 +30,7 @@ import {
   checkSourceShape,
   WAKE_SOURCE_EXTENSION,
   type WakeSource,
+  type WakeSourceContext,
   type WakeSourceLayer,
 } from "./contract.js";
 import {
@@ -75,7 +76,10 @@ export interface WakeSourcesSnapshot {
 }
 
 export interface BuiltinWakeSource {
-  readonly source: WakeSource;
+  /** Stable id used by panels, commands and duplicate-id resolution. */
+  readonly id: string;
+  /** Runs once per load with the guarded context; side effects belong in `watch()`. */
+  readonly factory: (ctx: WakeSourceContext) => WakeSource;
   readonly dir: string;
 }
 
@@ -232,12 +236,43 @@ export async function loadWakeSources(
       notify,
       ...(options.timers !== undefined ? { timers: options.timers } : {}),
     });
+    let produced: unknown;
+    try {
+      produced = builtin.factory(context.ctx);
+    } catch (error) {
+      context.dispose();
+      candidates.push({
+        layer: "builtin",
+        code: "factory-failed",
+        reason: `built-in ${builtin.id} factory failed: ${errorMessage(error)}`,
+      });
+      continue;
+    }
+    const shape = checkSourceShape(produced);
+    if (!shape.ok) {
+      context.dispose();
+      candidates.push({
+        layer: "builtin",
+        code: "invalid-shape",
+        reason: `built-in ${builtin.id}: ${shape.reason}`,
+      });
+      continue;
+    }
+    if (shape.source.id !== builtin.id) {
+      context.dispose();
+      candidates.push({
+        layer: "builtin",
+        code: "invalid-shape",
+        reason: `built-in ${builtin.id} returned id "${shape.source.id}"`,
+      });
+      continue;
+    }
     candidates.push({
       layer: "builtin",
-      id: builtin.source.id,
-      source: builtin.source,
+      id: builtin.id,
+      source: shape.source,
       context,
-      describe: builtin.source.describe,
+      describe: shape.source.describe,
     });
   }
 

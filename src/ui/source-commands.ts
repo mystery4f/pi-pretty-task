@@ -475,7 +475,7 @@ async function handleTestSource(
   }
   let builtin: BuiltinWakeSource | undefined;
   if (chosen.layer === "builtin") {
-    builtin = options.builtins?.find((entry) => entry.source.id === chosen.sourceId);
+    builtin = options.builtins?.find((entry) => entry.id === chosen.sourceId);
     if (builtin === undefined) {
       ctx.ui.notify(
         `Built-in wake source "${chosen.sourceId}" is not available for a trial in this session.`,
@@ -493,7 +493,7 @@ async function handleTestSource(
     layer: chosen.layer,
     id: chosen.sourceId,
     ...(chosen.file === undefined ? {} : { file: chosen.file }),
-    ...(builtin === undefined ? {} : { builtin: { source: builtin.source, dir: builtin.dir } }),
+    ...(builtin === undefined ? {} : { builtin: { factory: builtin.factory, dir: builtin.dir } }),
     agentDir: options.agentDir,
     durationMs: parsed.listenSeconds * 1000,
   });

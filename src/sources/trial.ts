@@ -14,11 +14,13 @@ import {
   type WakeSourceTimers,
 } from "./context.js";
 import {
+  checkSourceShape,
   isPromiseLike,
   normalizeWakeEvent,
   type WakeEmit,
   type WakeEvent,
   type WakeSource,
+  type WakeSourceContext,
   type WakeSourceLayer,
 } from "./contract.js";
 import { wakeSourceTrustFile } from "./loader.js";
@@ -31,7 +33,7 @@ export const WAKE_SOURCE_TRIAL_MAX_NOTIFY_LINES = 20;
 export const WAKE_SOURCE_TRIAL_STOP_TIMEOUT_MS = 5000;
 
 export interface WakeSourceTrialBuiltin {
-  readonly source: WakeSource;
+  readonly factory: (ctx: WakeSourceContext) => WakeSource;
   readonly dir: string;
 }
 
@@ -199,10 +201,6 @@ export async function runWakeSourceTrial(
   let hash: string | undefined;
 
   if (options.builtin !== undefined) {
-    source = options.builtin.source;
-    if (source.id !== options.id) {
-      return fail("id-changed", `source declares id "${source.id}" instead of "${options.id}"`);
-    }
     context = new WakeSourceContextController({
       dir: options.builtin.dir,
       now,
@@ -210,6 +208,26 @@ export async function runWakeSourceTrial(
       notify,
       timers,
     });
+    let produced: unknown;
+    try {
+      produced = options.builtin.factory(context.ctx);
+    } catch (error) {
+      context.dispose();
+      return fail(
+        "factory-failed",
+        `built-in ${options.id} factory failed: ${errorMessage(error)}`,
+      );
+    }
+    const shape = checkSourceShape(produced);
+    if (!shape.ok) {
+      context.dispose();
+      return fail("invalid-shape", shape.reason);
+    }
+    source = shape.source;
+    if (source.id !== options.id) {
+      context.dispose();
+      return fail("id-changed", `source declares id "${source.id}" instead of "${options.id}"`);
+    }
   } else {
     if (options.layer === "builtin") {
       return fail("missing-source", `built-in source "${options.id}" is not available for a trial`);

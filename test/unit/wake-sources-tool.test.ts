@@ -181,11 +181,13 @@ export default () => ({
     expect(await readWakePresence(scope.agentDir)).toHaveLength(1);
   });
 
-  it("says so when no source was discovered", async () => {
+  it("lists the built-in GitHub source when no source file was discovered", async () => {
     const scope = await setup();
     const harness = await start(scope);
     const result = await harness.call("pretty_task_wake_sources", {}, scope.turn);
-    expect(resultText(result)).toContain("No wake sources discovered for this session.");
-    expect(result.details).toEqual({ count: 0 });
+    expect(resultText(result)).toContain("Wake sources (1):");
+    expect(resultText(result)).toContain("id: github");
+    expect(resultText(result)).toContain("layer: builtin");
+    expect(result.details).toEqual({ count: 1 });
   });
 });

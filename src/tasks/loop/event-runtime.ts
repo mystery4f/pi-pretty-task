@@ -14,6 +14,7 @@ import { readSessionBusCursors, writeSessionBusCursors } from "../../sources/bus
 import {
   autostartPathExists,
   autostartStatus,
+  type BuiltinWakeSource,
   boundWakePayload,
   canonicalizeBusInstance,
   effectiveWakeParams,
@@ -156,6 +157,8 @@ export interface EventRuntimeOptions {
   readonly log?: (message: string) => void;
   /** Test seam replacing disk discovery; defaults to the real loader. */
   readonly loadSources?: typeof loadWakeSources;
+  /** Package-shipped sources passed to every loader call (ADR-0072). */
+  readonly builtins?: readonly BuiltinWakeSource[];
   /** ADR-0064: share file-backed watch sources through the machine bus. */
   readonly wakeBusEnabled?: boolean;
   /** ADR-0064: a source's ctx.notify shown once to this session. */
@@ -249,6 +252,7 @@ export class EventRuntime {
   private readonly log: (message: string) => void;
   private readonly notify: (message: string) => void;
   private readonly loadSources: typeof loadWakeSources;
+  private readonly builtins: readonly BuiltinWakeSource[];
   private readonly history: WakeHistoryStore;
   private readonly sessions = new Map<string, SessionRuntime>();
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -275,6 +279,7 @@ export class EventRuntime {
     this.log = options.log ?? (() => undefined);
     this.notify = options.notify ?? this.log;
     this.loadSources = options.loadSources ?? loadWakeSources;
+    this.builtins = options.builtins ?? [];
     this.history = new WakeHistoryStore(options.agentDir, { log: this.log });
     this.wakeBusEnabled = options.wakeBusEnabled === true;
   }
@@ -1034,6 +1039,7 @@ export class EventRuntime {
         sessionId: session.scope.sessionId,
         now: this.now,
         log: this.log,
+        builtins: this.builtins,
         cacheBust: `${String(this.now())}-${String(++this.reloadSequence)}`,
         reuse: oldLoadedList,
       });
@@ -1439,6 +1445,7 @@ export class EventRuntime {
       sessionId: session.scope.sessionId,
       now: this.now,
       log: this.log,
+      builtins: this.builtins,
     });
     return session.snapshot;
   }

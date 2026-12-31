@@ -2,7 +2,7 @@
 type: synthesis
 title: pi-pretty-task 文档索引
 created: 2026-11-13
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # pi-pretty-task 文档索引
@@ -95,6 +95,7 @@ updated: 2026-12-31
 | [0070 唤醒源自启动声明：源旁 .autostart.json](../../docs/adr/0070-source-autostart-declaration.md) | 声明放在会话之外：源旁 `<stem>.autostart.json` 写 `when`（`env` 变量非空 / `path` 相对会话目录存在，缺省恒成立）与 `loop`（`create_event` 字段子集，`prompt` 必填）；`attach` 与 `reload` 求值：已加载源条件成立 → 按声明建事件循环（记 `autoStartFile`）并 `listen`，已有 `running` 未听的补听，`paused`/`completed` 不动；条件变假 → `unlisten` 保留记录；声明坏了不连坐源，只在 `wake_sources` 的 `autostart` 标 `invalid`；不新增工具/设置/环境变量 |
 | [0071 源自定义自启动条件：`autostartWhen(context)`](../../docs/adr/0071-source-defined-autostart-conditions.md) | 实现 #109，扩展 ADR-0070：`WakeSource` 新增可选方法 `autostartWhen(context: { cwd }) => boolean \| Promise<boolean>`，返回值只认布尔、非布尔算不成立、`throw Error` 的消息进日志与 `wake_sources` 的 `autostart.problem`；`apiVersion` 保持 1，`checkSourceShape` 校验存在时必须为函数；`.autostart.json` 仍是必填声明且只管 `loop` 字段，条件 = 侧车 `when` 与 `autostartWhen` 的合取；只在 `attach` 与 `reload` 对已加载且声明有效的源调用，调基础实例对象、不随 `loop.params` 变化，`AUTOSTART_CONDITION_TIMEOUT_MS = 3000` 超时算不成立；失败不连累源；无新工具/设置/环境变量 |
 | [0072 启动壳 boot.mjs：源码变更才用 esbuild 打包](../../docs/adr/0072-boot-shim-esbuild-bundle.md) | `pi.extensions` 改指根目录 `boot.mjs`；每次加载递归取 `src/**/*.ts` 最新 mtime 与 `dist/pi-bundle.js` 比，旧了才 esbuild 重打（bundle、format esm、platform node、target node22、packages external，~30ms），否则跳过；onLoad 插件把每个源文件的 `import.meta.url` 改写成指向该源文件的 `new URL(相对 dist 路径, import.meta.url).href`，再动态 import 产物调 `extension(pi)`；`dist/` 仍 gitignore、`npm run build` 的 tsc 产物不受影响；加载 5.2s→0.55s，pi 全量启动 9.2s；改源码下次启动直接生效 |
+| [0073 内置唤醒源：随包带的 GitHub 通知源](../../docs/adr/0073-built-in-github-wake-source.md) | 内置源注册表 `BuiltinWakeSource` 改为 `{ id, factory(ctx), dir }`：加载时为每个内置源建 `WakeSourceContextController` 再调同步工厂，工厂抛错或形状/ID 不符只跳过该源；首个内置源 `github` 用已登录的 `gh` CLI 每 120 秒轮询 `/notifications`，冷启动只记基线、过滤 `subscribed`、按 `updated_at` 生成稳定 key，`fetchDetail` 只接受数字通知 ID；不读 `.params.json`/`.autostart.json`、不支持 loop 参数实例、不新增工具/设置/环境变量 |
 
 ## 工具链与代码风格
 

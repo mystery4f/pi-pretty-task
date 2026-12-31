@@ -195,7 +195,7 @@ describe("wake source loader", () => {
         agentDir: scope.agentDir,
         projectDir: scope.projectDir,
         sessionId: "s1",
-        builtins: [{ source: builtinSource, dir: scope.projectDir }],
+        builtins: [{ id: "same", factory: () => builtinSource, dir: scope.projectDir }],
         notify: (message) => notices.push(message),
       });
       expect(withBuiltin.loaded.map((source) => `${source.id}:${source.layer}`)).toEqual([
@@ -218,6 +218,54 @@ describe("wake source loader", () => {
       ]);
       expect(noBuiltin.skipped.map((entry) => entry.code)).toEqual(["duplicate-id"]);
       await Promise.all(noBuiltin.loaded.map((source) => source.stop()));
+    } finally {
+      await scope.root.dispose();
+    }
+  });
+  it("creates builtin sources through their factory with a live context", async () => {
+    const scope = await makeScope();
+    try {
+      const contexts: Array<{ poll: unknown; dir: string }> = [];
+      const snapshot = await loadWakeSources({
+        agentDir: scope.agentDir,
+        projectDir: scope.projectDir,
+        sessionId: "s1",
+        builtins: [
+          {
+            id: "factory-one",
+            dir: join(scope.projectDir, "builtin-one"),
+            factory: (ctx) => {
+              contexts.push(ctx);
+              return { id: "factory-one", watch() {}, stop() {} };
+            },
+          },
+          {
+            id: "throwing",
+            dir: join(scope.projectDir, "builtin-throwing"),
+            factory: () => {
+              throw new Error("factory exploded");
+            },
+          },
+          {
+            id: "renamed",
+            dir: join(scope.projectDir, "builtin-renamed"),
+            factory: () => ({ id: "not-renamed", watch() {}, stop() {} }),
+          },
+        ],
+      });
+
+      expect(snapshot.loaded.map((source) => `${source.id}:${source.layer}`)).toEqual([
+        "factory-one:builtin",
+      ]);
+      expect(contexts).toHaveLength(1);
+      expect(typeof contexts[0]?.poll).toBe("function");
+      expect(contexts[0]?.dir).toBe(join(scope.projectDir, "builtin-one"));
+      expect(snapshot.skipped.map((entry) => entry.code)).toEqual([
+        "factory-failed",
+        "invalid-shape",
+      ]);
+      expect(snapshot.notices).toHaveLength(2);
+      await Promise.all(snapshot.loaded.map((source) => source.stop()));
     } finally {
       await scope.root.dispose();
     }
