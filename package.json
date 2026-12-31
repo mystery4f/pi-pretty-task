@@ -30,7 +30,7 @@
   "pi": {
     "image": "https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview.png",
     "extensions": [
-      "./src/index.ts"
+      "./boot.mjs"
     ],
     "skills": [
       "./skills"
@@ -48,6 +48,7 @@
   },
   "files": [
     "dist",
+    "boot.mjs",
     "src",
     "skills",
     "docs/preview.png",
@@ -100,6 +101,7 @@
     "@earendil-works/pi-coding-agent": "1.9.1",
     "@earendil-works/pi-tui": "1.9.1",
     "@types/node": "26.6.6",
+    "esbuild": "0.28.2",
     "gifenc": "1.0.3",
     "playwright-core": "1.65.1",
     "pngjs": "7.0.0",
