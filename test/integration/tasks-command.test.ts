@@ -368,7 +368,7 @@ describe("/pretty-task-tasks command", () => {
 
     const { panel, closed } = await openPanel(harness);
     const drawn = panel.render(200).join("\n");
-    expect(drawn).toContain("Wake sources · 2");
+    expect(drawn).toContain("Wake sources · 4");
     expect(drawn).toContain("github [builtin] found");
     expect(drawn).toContain("presence [user] found · listening");
     expect(drawn).toContain("@live-s");

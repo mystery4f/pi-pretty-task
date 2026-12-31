@@ -71,15 +71,26 @@ A few sources ship inside the package itself; they need no `.ts` file, no
 dependency install and no trust step, and their id wins over a user or project
 source with the same id.
 
-`github` is the first built-in. It polls `/notifications` through the
-authenticated `gh` CLI every 120 seconds — mentions, review requests,
-assignments, comments and CI activity — while skipping `subscribed` noise. Its
-cold-start run only records the current notifications as a baseline, and each
-later wake uses `github:notification:<id>:<updated_at>` as the key, so a new
-comment on the same thread wakes again. It keeps that baseline in `ctx.state`.
-It takes no `<stem>.params.json`, no `.autostart.json` and no loop `params`
-instance; authenticate `gh` (`gh auth login`, or `GH_TOKEN`/`GITHUB_TOKEN`) and
-create an event loop naming `github` (ADR-0073).
+`github` polls `/notifications` through the authenticated `gh` CLI every 120
+seconds — mentions, review requests, assignments, comments and CI activity —
+while skipping `subscribed` noise. Its cold-start run only records the current
+notifications as a baseline, and each later wake uses
+`github:notification:<id>:<updated_at>` as the key, so a new comment on the same
+thread wakes again. It keeps that baseline in `ctx.state`.
+
+`github-pr` and `github-issue` poll GitHub Search (`involves:@me`) for pull
+requests and issues involving you. Their keys are
+`github:pr:<owner>/<repo>#<number>:<updated_at>` and
+`github:issue:<owner>/<repo>#<number>:<updated_at>`; the payload carries
+`action` (`opened`, `updated`, `closed`, `merged`, `reopened`). They are
+separate sources so listening to PR activity does not also bring issue noise.
+Listening to `github` together with `github-pr` or `github-issue` can wake
+twice for the same event; pick the one you need.
+
+All three take no `<stem>.params.json`, no `.autostart.json` and no loop
+`params` instance; authenticate `gh` (`gh auth login`, or
+`GH_TOKEN`/`GITHUB_TOKEN`) and create an event loop naming the source
+(ADR-0073, ADR-0074).
 
 ## Source-level params config
 

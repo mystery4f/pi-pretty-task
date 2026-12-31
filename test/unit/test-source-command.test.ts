@@ -211,7 +211,7 @@ export default () => ({
     expect(unknown?.message).toContain("reader");
     expect(unknown?.message).toContain("proj.ts");
     expect(unknown?.message).toContain(
-      "Discovered sources: github, bad.ts, dup, missing-dep.ts, reader, proj.ts",
+      "Discovered sources: github, github-pr, github-issue, bad.ts, dup, missing-dep.ts, reader, proj.ts",
     );
     expect(unknown?.message).toContain("/pretty-task-reload-sources");
     expect(unknown?.message).toContain("/pretty-task-trust-source <path>");
