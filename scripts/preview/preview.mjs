@@ -214,8 +214,9 @@ async function main() {
             lines: frame.lines,
             rows,
             title: tourTitle(frame),
-            // A session frame carries the editor it happened in; a panel frame carries the
-            // legend. Both are three rows, so the canvas stays one size either way.
+            // Every frame carries its subtitle; a session frame also carries the editor it
+            // happened in; a panel frame carries the legend. The strip stays four rows either way.
+            caption: step.topic,
             ...(frame.editor === undefined ? { legend: LEGEND } : { editor: frame.editor }),
             columns: PANEL_COLUMNS,
             badge: frame.badge,

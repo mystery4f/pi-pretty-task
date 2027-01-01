@@ -19,7 +19,7 @@
  * a typed letter is not a key the panel binds. `surface` names the user-visible
  * surface the frame proves, one of `SURFACES`.
  *
- * `ms` is how long the frame stays, `topic` says what it shows, and `mark` is the
+ * `ms` is how long the frame stays, `topic` is the subtitle drawn under the window, and `mark` is the
  * phrase both `README.md`'s gif alt text and the `docs/previews.md` row must contain,
  * in this same order — that is what keeps the three descriptions from drifting apart.
  *
@@ -32,7 +32,7 @@ export const TOUR = [
     ms: 1_800,
     key: "Enter",
     surface: "session:transcript",
-    topic: "a command typed in an ordinary session, editor and all",
+    topic: "A long command is typed in an ordinary pi session",
     mark: "command is typed in an ordinary session",
   },
   {
@@ -40,7 +40,7 @@ export const TOUR = [
     ms: 1_600,
     key: "",
     surface: "session:transcript",
-    topic: "the command runs in the foreground and its output arrives",
+    topic: "It runs in the foreground while its output streams below",
     mark: "it runs in the foreground",
   },
   {
@@ -48,7 +48,7 @@ export const TOUR = [
     ms: 2_600,
     key: "ctrl+shift+b",
     surface: "session:transcript",
-    topic: "the key moves it off the front and the receipt names the task id",
+    topic: "ctrl+shift+b moves the command to the background and names the task id",
     mark: "ctrl+shift+b moves it to the background",
   },
   {
@@ -56,7 +56,7 @@ export const TOUR = [
     ms: 2_400,
     key: "",
     surface: "card:detach",
-    topic: "the card the takeover leaves in the transcript",
+    topic: "The takeover leaves a card in the transcript with follow and stop hints",
     mark: "the card it leaves behind",
   },
   {
@@ -65,7 +65,7 @@ export const TOUR = [
     // The key, not the command: a press, and the same spelling the status line prints.
     key: "Shift+↓",
     surface: "panel:list",
-    topic: "the panel opens on every status and the same task is in the list",
+    topic: "Shift+↓ opens the panel on every status; the same task is in the list",
     mark: "the panel opens on every status",
   },
   {
@@ -73,7 +73,7 @@ export const TOUR = [
     ms: 1_800,
     key: "Enter",
     surface: "panel:task-detail",
-    topic: "Enter opens that task and its output",
+    topic: "Enter opens that task's detail and its output",
     mark: "one task's output",
   },
   {
@@ -81,7 +81,7 @@ export const TOUR = [
     ms: 1_400,
     key: "r",
     surface: "panel:follow",
-    topic: "follow keeps the tail arriving",
+    topic: "r follows the log while new output arrives",
     mark: "following the log",
   },
   {
@@ -89,7 +89,7 @@ export const TOUR = [
     ms: 1_100,
     key: "←",
     surface: "panel:list",
-    topic: "the arrow goes back, the list keeps its place",
+    topic: "← goes back to the list and keeps the selection",
     mark: "back to the list",
   },
   {
@@ -97,7 +97,7 @@ export const TOUR = [
     ms: 1_800,
     key: "",
     surface: "panel:list",
-    topic: "the task ends and its row says so",
+    topic: "The task ends and its row updates to finished",
     mark: "the task ends",
   },
   {
@@ -105,7 +105,7 @@ export const TOUR = [
     ms: 1_100,
     key: "f",
     surface: "panel:filter",
-    topic: "f narrows to what is still running",
+    topic: "f cycles the filter to running tasks",
     mark: "f narrows",
   },
   {
@@ -113,7 +113,7 @@ export const TOUR = [
     ms: 1_600,
     key: "f",
     surface: "panel:filter",
-    topic: "the next f keeps only the failed ones, with the code that failed them",
+    topic: "The next f shows only failed tasks with their exit codes",
     mark: "the failed filter keeps the reason",
   },
   {
@@ -121,7 +121,7 @@ export const TOUR = [
     ms: 1_600,
     key: "/",
     surface: "panel:search",
-    topic: "/ searches rows by their text",
+    topic: "/ opens search and filters rows by their text",
     mark: "/ search",
   },
   {
@@ -129,15 +129,39 @@ export const TOUR = [
     ms: 1_200,
     key: "alt+q",
     surface: "panel:search",
-    topic: "leaving search keeps the query, so the list stays filtered",
+    topic: "alt+q leaves search but keeps the query and the filtered list",
     mark: "keeps the query",
+  },
+  {
+    label: "event-loop:older loop",
+    ms: 2_000,
+    key: "↓",
+    surface: "panel:event-loop",
+    topic: "Built-in and custom wake sources sit above the event loop that waits on one",
+    mark: "built-in and custom wake sources",
+  },
+  {
+    label: "sources:builtin",
+    ms: 2_000,
+    key: "w",
+    surface: "panel:source-detail",
+    topic: "w opens a built-in source's state and newest wake history",
+    mark: "a built-in source's history",
+  },
+  {
+    label: "sources:custom",
+    ms: 2_600,
+    key: "Tab",
+    surface: "panel:source-detail",
+    topic: "Tab switches to a custom source's state and wake history",
+    mark: "a custom source's history",
   },
   {
     label: "cards:finished",
     ms: 2_200,
     key: "",
     surface: "notice:finished",
-    topic: "the notice a finished task leaves in the transcript",
+    topic: "A finished task leaves a notice in the transcript",
     mark: "the notice a finished task leaves",
   },
   {
@@ -145,7 +169,7 @@ export const TOUR = [
     ms: 1_800,
     key: "",
     surface: "status:line",
-    topic: "one line above the editor while the panel is closed",
+    topic: "The status line stays above the editor while the panel is closed",
     mark: "one line above the editor",
   },
   {
@@ -153,7 +177,7 @@ export const TOUR = [
     ms: 2_600,
     key: "",
     surface: "result:blocked",
-    topic: "a wait: true call answering with its output instead of a task id",
+    topic: "A wait: true call returns the output directly instead of a task id",
     mark: "a wait: true call answering",
   },
 ];
@@ -174,6 +198,11 @@ export const SURFACES = [
   { surface: "panel:follow", what: "a tail that keeps arriving while you watch" },
   { surface: "panel:filter", what: "the filter cycle, narrowed to failed" },
   { surface: "panel:search", what: "the search, and a query kept after leaving it" },
+  {
+    surface: "panel:event-loop",
+    what: "the wake sources area and one event loop waiting on a source",
+  },
+  { surface: "panel:source-detail", what: "one wake source's state and newest wake history" },
   { surface: "notice:finished", what: "the notice a finished task leaves" },
   { surface: "status:line", what: "the summary line above the editor" },
   { surface: "result:blocked", what: "a wait: true call's answer" },

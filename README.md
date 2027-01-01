@@ -9,7 +9,7 @@ Background processes and scheduled agent wake-ups for [pi](https://github.com/ea
 
 A build that takes six minutes. A watcher that runs all afternoon. A loop that wakes the model every ten minutes. They all land in the same list — readable, searchable, stoppable — and the output is still on disk when the turn is over.
 
-![A command is typed in an ordinary session and it runs in the foreground; ctrl+shift+b moves it to the background, and the card it leaves behind stays in the transcript — then /pretty-task-tasks, and the panel opens on every status, one task's output, following the log, back to the list, the task ends, f narrows to failed until the failed filter keeps the reason, and / search keeps the query; then the notice a finished task leaves, one line above the editor while the panel is closed, and a wait: true call answering with its output](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview.gif)
+![A command is typed in an ordinary session and it runs in the foreground; ctrl+shift+b moves it to the background, and the card it leaves behind stays in the transcript — then /pretty-task-tasks, and the panel opens on every status, one task's output, following the log, back to the list, the task ends, f narrows to failed until the failed filter keeps the reason, and / search keeps the query; then built-in and custom wake sources sit above the event loop waiting on one, w opens a built-in source's history, and Tab switches to a custom source's history; then the notice a finished task leaves, one line above the editor while the panel is closed, and a wait: true call answering with its output](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview.gif)
 
 ## Quick start
 

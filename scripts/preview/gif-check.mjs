@@ -89,12 +89,14 @@ const renderedRows = (() => {
   const body = tour.find((frame) => frame.lines.length === rows)?.lines ?? [];
   return (body.at(-1) ?? "x").trim() === "" ? rows - 1 : rows;
 })();
-// A legend line is one `LINE_HEIGHT` row of DOM text, not a terminal row: it stands
-// in for the pre's bottom padding, so three of them add 3 × 19 px and 16 px once.
-const expectedHeight = CANVAS_CHROME + LINE_HEIGHT * renderedRows + LINE_HEIGHT * LEGEND.length;
+// A caption plus the legend are DOM text, not terminal rows: they stand in for
+// the pre's bottom padding, so 1 caption + 3 legend lines add 4 × 19 px and 16 px once.
+const captionLines = 1;
+const expectedHeight =
+  CANVAS_CHROME + LINE_HEIGHT * renderedRows + LINE_HEIGHT * (captionLines + LEGEND.length);
 if (gif.height !== expectedHeight) {
   note(
-    `the gif is ${String(gif.height)} px tall; ${String(renderedRows)} text rows + ${String(LEGEND.length)} legend lines + ${String(CANVAS_CHROME)} of chrome is ${String(expectedHeight)}`,
+    `the gif is ${String(gif.height)} px tall; ${String(renderedRows)} text rows + ${String(captionLines)} caption line + ${String(LEGEND.length)} legend lines + ${String(CANVAS_CHROME)} of chrome is ${String(expectedHeight)}`,
   );
 }
 for (const [index, step] of TOUR.entries()) {
@@ -127,7 +129,7 @@ console.log(
   `docs/preview.gif matches TOUR: ${String(TOUR.length)} frames, ${String(gif.width)}x${String(gif.height)}, ${kb} KB, one loop ${(loopMs / 1000).toFixed(1)} s`,
 );
 console.log(
-  `  ${String(renderedRows)} text rows (the tallest page) + ${String(LEGEND.length)} legend lines`,
+  `  ${String(renderedRows)} text rows (the tallest page) + ${String(captionLines)} caption line + ${String(LEGEND.length)} legend lines`,
 );
 for (const [index, step] of TOUR.entries()) {
   const frame = gif.frames[index];

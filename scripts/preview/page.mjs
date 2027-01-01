@@ -104,31 +104,34 @@ export const CANVAS_CHROME = 145;
 /** One text row: the `pre`'s line-height, and the strip's too. */
 export const LINE_HEIGHT = 19;
 
-/** Rows a strip holds — the legend's three lines, or the editor's prompt and hint. */
-export const STRIP_LINES = 3;
+/** Rows a strip holds — a caption line plus the legend's three lines, or the editor's three. */
+export const STRIP_LINES = 4;
 
 const MONO = `"Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace`;
 
 /**
- * The strip under the text: either three lines of legend, or the editor a reader
- * typed into. Both are real DOM and both are exactly `STRIP_LINES × LINE_HEIGHT`
- * plus the 16 px the `pre` hands over, so the canvas height stays predictable.
+ * The strip under the text: a caption line, then either three lines of legend or
+ * the editor a reader typed into. Both are real DOM and both are exactly
+ * `STRIP_LINES × LINE_HEIGHT` plus the 16 px the `pre` hands over, so the canvas
+ * height stays predictable.
  */
-function stripHtml({ legend, editor }) {
-  // A still image passes neither, and gets no wrapper at all: its bytes must not move.
-  if (legend === undefined && editor === undefined) return "";
+function stripHtml({ caption, legend, editor }) {
+  // A still image passes none of these, and gets no wrapper at all: its bytes must not move.
+  if (caption === undefined && legend === undefined && editor === undefined) return "";
   // One wrapper, always: the 16 px the `pre` hands over lives on it, so neither the
   // key trail nor the badge (both absolutely placed after it in the DOM) can change
   // the height by taking `:last-child` away from the strip.
+  const captionHtml =
+    caption === undefined ? "" : `<div class="strip caption">${escapeHtml(caption)}</div>\n    `;
   if (editor !== undefined) {
-    return `<div class="stripwrap"><div class="editor">
+    return `<div class="stripwrap">${captionHtml}<div class="editor">
       <div class="editor-line"><span class="prompt">&gt;</span><span class="typed">${escapeHtml(editor.text)}</span><span class="caret"></span></div>
       <div class="editor-line hint">${escapeHtml(editor.hint ?? "")}</div>
       <div class="editor-line hint">${escapeHtml(editor.below ?? "")}</div>
     </div></div>`;
   }
   const lines = legend ?? [];
-  return `<div class="stripwrap">${lines.map((line) => `<div class="strip legend">${escapeHtml(line)}</div>`).join("\n    ")}</div>`;
+  return `<div class="stripwrap">${captionHtml}${lines.map((line) => `<div class="strip legend">${escapeHtml(line)}</div>`).join("\n    ")}</div>`;
 }
 
 /**
@@ -158,20 +161,20 @@ function hudHtml(hud) {
  * One terminal window holding `lines`.
  *
  * `rows` pads the body to a fixed height, so every frame of an animation has
- * the same size and the window does not jump between frames. `legend` or `editor`
+ * the same size and the window does not jump between frames. `caption`, then `legend` or `editor`
  * draws the strip under the text — one or the other, never both. `badge` is the key
  * this frame answers to, `hud` the keys it answers to plus every one before it.
  * Every overlay is placed, never laid out, so none of them costs a row and a still
  * image that passes none of them keeps its exact bytes.
  */
-export function terminalPage({ lines, rows, title, legend, editor, columns, badge, hud }) {
+export function terminalPage({ lines, rows, title, caption, legend, editor, columns, badge, hud }) {
   const body = [...lines];
   // The panel ends with blank rows meant for a live terminal; a screenshot does not want them.
   while (body.length > 0 && body.at(-1).trim() === "") body.pop();
   // Every frame of an animation keeps the terminal's height, so the window does
   // not jump between frames; the empty rows are the space a real terminal keeps.
   while (rows !== undefined && body.length < rows) body.push("");
-  const strip = stripHtml({ legend, editor });
+  const strip = stripHtml({ caption, legend, editor });
   const hasStrip = strip !== "";
   // The key this frame answers to, as a real keycap in the window: absolutely placed,
   // so it never takes a row and the canvas height stays predictable. When the key trail
@@ -276,8 +279,9 @@ export function terminalPage({ lines, rows, title, legend, editor, columns, badg
     text-rendering: geometricPrecision;
   }
   /* The strip is DOM text, not a terminal row: mono, dimmer, exactly LINE_HEIGHT tall
-     per line, and it takes over the pre's 16 px bottom padding. Three lines therefore
-     add 3 × 19 px and nothing else — that is what lets gif-check.mjs predict the height. */
+  /* The strip is DOM text, not a terminal row: mono, dimmer, exactly LINE_HEIGHT tall
+     per line, and it takes over the pre's 16 px bottom padding. A caption plus three
+     lines therefore add 4 × 19 px and nothing else — that is what lets gif-check.mjs predict the height. */
   .strip {
     margin: 0;
     padding: 0 16px;
@@ -290,6 +294,7 @@ export function terminalPage({ lines, rows, title, legend, editor, columns, badg
     white-space: pre;
     -webkit-font-smoothing: antialiased;
   }
+  .strip.caption { color: #b6c2d8; }
   /* The wrapper owns the 16 px the pre gives up, so the strip is exactly
      STRIP_LINES × LINE_HEIGHT + 16 whatever else the window carries. */
   .stripwrap { padding-bottom: 16px; }

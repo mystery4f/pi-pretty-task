@@ -407,6 +407,14 @@ export const source = {
   waiting: () => ({ foreground: inFront, blocked: 0, wait: 0 }),
   wakeSources: async () => [
     {
+      id: "github",
+      layer: "builtin",
+      state: "found",
+      describe: "GitHub notifications and checks",
+      listeners: [],
+      lastEventAt: CLOCK - 300_000,
+    },
+    {
       id: "presence",
       layer: "user",
       state: "found",
@@ -437,4 +445,27 @@ export const source = {
       listeners: [],
     },
   ],
+  wakeHistory: async (sourceId) => {
+    if (sourceId === "github") {
+      return [
+        {
+          at: CLOCK - 300_000,
+          source: "github",
+          key: "check_run completed on main",
+          outcomes: [{ loopId: "", outcome: "pending" }],
+        },
+      ];
+    }
+    if (sourceId === "presence") {
+      return [
+        {
+          at: CLOCK - 120_000,
+          source: "presence",
+          key: "tab focused #42",
+          outcomes: [{ loopId: "le-2m4vq", outcome: "woke" }],
+        },
+      ];
+    }
+    return [];
+  },
 };

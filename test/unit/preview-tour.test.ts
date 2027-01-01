@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { LEGEND, LIMITS, SURFACES, TOUR } from "../../scripts/preview/storyboard.mjs";
-import { LIST_KEYS, PROCESS_KEYS } from "../../src/ui/panel/keys.js";
+import { LIST_KEYS, PROCESS_KEYS, SOURCE_KEYS } from "../../src/ui/panel/keys.js";
 import { TASKS_SHORTCUT_LABEL } from "../../src/ui/tasks-command.js";
 
 const ROOT = join(import.meta.dirname, "..", "..");
@@ -136,6 +136,8 @@ describe("the preview storyboard", () => {
       "panel:follow",
       "panel:filter",
       "panel:search",
+      "panel:event-loop",
+      "panel:source-detail",
       "notice:finished",
       "status:line",
       "result:blocked",
@@ -158,7 +160,7 @@ describe("the preview storyboard", () => {
     // so it is not in the set: a frame that badged it would tell a reader to press a
     // key that does not exist. The door's key form is, spelled the way the hint is.
     const allowed = new Set<string>(["ctrl+shift+b", TASKS_SHORTCUT_LABEL]);
-    for (const table of [LIST_KEYS, PROCESS_KEYS]) {
+    for (const table of [LIST_KEYS, PROCESS_KEYS, SOURCE_KEYS]) {
       for (const row of table) {
         for (const segment of row.split(" · ")) {
           const token = segment.split(" ")[0] ?? "";
@@ -204,8 +206,9 @@ describe("the preview storyboard", () => {
 
   it("quotes a captured store, never the fixtures", async () => {
     // The frames may not print an id this machine never held. `render.mjs` still uses the
-    // fixtures for the still images — those are untouched — but the tour's own material
-    // comes from `record/session.json`, and these three files are where it is read.
+    // source frames use the shipped wake-source fixture (same as preview-eventloop.png); the
+    // task frames' own material still comes from `record/session.json`, and these three
+    // files are where that capture is read.
     for (const file of ["session.mjs", "record.mjs", "blocked.mjs"]) {
       const text = await readFile(join(ROOT, "scripts", "preview", file), "utf8");
       expect(text, `${file} builds the tour from the invented fixtures`).not.toContain(
@@ -221,12 +224,12 @@ describe("the preview storyboard", () => {
     }
   });
 
-  it("writes down why the loop and chain pages are missing", async () => {
+  it("writes down why the chain page and real task-loop frames are missing", async () => {
     // No local store holds a loop or chain record, so those pages have no real material
     // and the reason has to be in the doc rather than in someone's memory.
     const previews = await readFile(PREVIEWS, "utf8");
     expect(previews, "the tour dropped two pages without saying why").toContain(
-      "没有 loop 和 chain 的帧",
+      "没有 chain 和真实 loop 记录的帧",
     );
     const covered = new Set(TOUR.map((step) => step.surface));
     expect(covered.has("panel:loops"), "a loop frame reappeared without real material").toBe(false);

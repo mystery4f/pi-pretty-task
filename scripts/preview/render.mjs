@@ -52,6 +52,7 @@ const KEY_TOKENS = new Map([
   ["\u001b[D", "←"],
   ["\u001b[C", "→"],
   [ALT_Q, "alt+q"],
+  ["\t", "Tab"],
 ]);
 
 /**
@@ -215,6 +216,7 @@ export async function captureTour(tour) {
     renderWalk,
     renderCardSurfaces,
     renderStatusSurface,
+    renderSourceDetail,
     renderBlockedSurface,
   ]) {
     for (const frame of await renderer()) captured.set(frame.label, frame);
@@ -491,6 +493,19 @@ export async function renderEventLoop() {
       { name: "older loop", key: DOWN },
     ],
     "event-loop",
+  );
+  return frames;
+}
+
+/** The wake-source detail page: a built-in source, then a custom source on Tab. */
+export async function renderSourceDetail() {
+  const frames = await drive(
+    [
+      { name: "loops", key: "2" },
+      { name: "builtin", key: "w" },
+      { name: "custom", key: "\t" },
+    ],
+    "sources",
   );
   return frames;
 }

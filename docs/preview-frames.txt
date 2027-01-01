@@ -4,7 +4,8 @@
  ● Running 10  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
   1 Processes 4 │ 2 Loops 4 │ 3 Chains 1 · filter: all
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ Wake sources · 4                                                                                       │
+│ Wake sources · 5                                                                                       │
+│ github [builtin] found · idle · listeners none · event 5m ago · error none                             │
 │ presence [user] found · listening · listeners this session, @a4c9e1 · event 2m ago · error provider ti…│
 │ browser-tabs [project] pending confirmation · idle · listeners none · event never · error none         │
 │ legacy [user] skipped: imports a dependency · idle · listeners none · event never · error none         │
@@ -15,8 +16,7 @@
 │   ● storybook    bg-8q0fe · proc running                                     3m 00s 9.6 KiB · 14s ago  │
 │   ● test         bg-9vw3b · proc failed      exit 1                          1m 04s 8.2 KiB · 32s ago  │
 │   ● db:migrate   bg-2mzp8 · proc completed   exit 0                          1m 00s 2.1 KiB · 14m ago  │
-│   ● e2e          bg-6tqxl · proc killed                                     1m 40s 43.1 KiB · 18m ago  │
-│  Showing 1-7 of 9                                                                                      │
+│  Showing 1-6 of 9                                                                                      │
 │                                                                                                        │
 │ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
@@ -135,7 +135,8 @@
  ● Running 10  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
   1 Processes 4 │ 2 Loops 4 │ 3 Chains 1 · filter: all
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ Wake sources · 4                                                                                       │
+│ Wake sources · 5                                                                                       │
+│ github [builtin] found · idle · listeners none · event 5m ago · error none                             │
 │ presence [user] found · listening · listeners this session, @a4c9e1 · event 2m ago · error provider ti…│
 │ browser-tabs [project] pending confirmation · idle · listeners none · event never · error none         │
 │ legacy [user] skipped: imports a dependency · idle · listeners none · event never · error none         │
@@ -148,7 +149,6 @@
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
-│                                                                                                        │
 │ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
@@ -157,7 +157,8 @@
  ● Running 10  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
   1 Processes 4 │ 2 Loops 4 │ 3 Chains 1 · filter: failed
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ Wake sources · 4                                                                                       │
+│ Wake sources · 5                                                                                       │
+│ github [builtin] found · idle · listeners none · event 5m ago · error none                             │
 │ presence [user] found · listening · listeners this session, @a4c9e1 · event 2m ago · error provider ti…│
 │ browser-tabs [project] pending confirmation · idle · listeners none · event never · error none         │
 │ legacy [user] skipped: imports a dependency · idle · listeners none · event never · error none         │
@@ -165,7 +166,6 @@
 │ › ● test         bg-9vw3b · proc failed      exit 1                          1m 04s 8.2 KiB · 32s ago  │
 │   ● publish      bg-5nx7d · proc failed      exit 1                          1m 30s 3.5 KiB · 38m ago  │
 │  showing failed                                                                                        │
-│                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
 │                                                                                                        │
@@ -180,7 +180,8 @@
   1 Processes 4 │ 2 Loops 4 │ 3 Chains 1 · filter: all
  search: run
 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ Wake sources · 4                                                                                       │
+│ Wake sources · 5                                                                                       │
+│ github [builtin] found · idle · listeners none · event 5m ago · error none                             │
 │ presence [user] found · listening · listeners this session, @a4c9e1 · event 2m ago · error provider ti…│
 │ browser-tabs [project] pending confirmation · idle · listeners none · event never · error none         │
 │ legacy [user] skipped: imports a dependency · idle · listeners none · event never · error none         │
@@ -190,8 +191,7 @@
 │   ● lint         bg-3kt9v · proc running                                       22.0s 1.4 KiB · 9s ago  │
 │   ● storybook    bg-8q0fe · proc running                                     3m 00s 9.6 KiB · 14s ago  │
 │   ● seed         bg-1rb4s · proc completed   exit 0 via command              4m 00s 1.2 KiB · 21m ago  │
-│   ● db:migrate   bg-2mzp8 · proc completed   exit 0 via command              1m 00s 2.1 KiB · 14m ago  │
-│   ● test         bg-9vw3b · proc failed      exit 1 via command              1m 04s 8.2 KiB · 32s ago  │
+│  Showing 1-5 of 7                                                                                      │
 │                                                                                                        │
 │ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
@@ -548,6 +548,50 @@ same way.
 │                                                                                                        │
 │                                                                                                        │
 │ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== event-loop:older loop (20 rows) =====
+── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
+ ● Running 10  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 4 │ 2 Loops 4 │ 3 Chains 1 · filter: all
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Wake sources · 5                                                                                       │
+│ github [builtin] found · idle · listeners none · event 5m ago · error none                             │
+│ presence [user] found · listening · listeners this session, @a4c9e1 · event 2m ago · error provider ti…│
+│ browser-tabs [project] pending confirmation · idle · listeners none · event never · error none         │
+│ legacy [user] skipped: imports a dependency · idle · listeners none · event never · error none         │
+│ broken [project] load failed: start() is not a function · idle · listeners none · event never · error …│
+│   ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago  │
+│   ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago  │
+│   ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago  │
+│ › ● browser-tabs  le-2m4vq · evt running                        source presence · listening · 25m 00s  │
+│                                                                                                        │
+│                                                                                                        │
+│                                                                                                        │
+│                                                                                                        │
+│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== sources:builtin (9 rows) =====
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ source: github                                                                                         │
+│ found · listeners none                                                                                 │
+│                                                                                                        │
+│ Wake history · 1                                                                                       │
+│  09:07:00 check_run completed on main source pending                                                   │
+│                                                                                                        │
+│ ↑/↓ PgUp/PgDn scroll · Tab/Shift+Tab source · ←/Esc back · alt+q close                                 │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== sources:custom (9 rows) =====
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ source: presence                                                                                       │
+│ found · listeners this session, @a4c9e1                                                                │
+│                                                                                                        │
+│ Wake history · 1                                                                                       │
+│  09:10:00 tab focused #42 le-2m4vq woke                                                                │
+│                                                                                                        │
+│ ↑/↓ PgUp/PgDn scroll · Tab/Shift+Tab source · ←/Esc back · alt+q close                                 │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ===== cards:finished (12 rows) =====
