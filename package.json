@@ -53,13 +53,10 @@
     "skills",
     "docs/preview.png",
     "docs/preview.gif",
-    "docs/preview-iteration.png",
+    "docs/preview-loops.gif",
+    "docs/preview-sources.gif",
     "docs/preview-tail.png",
     "docs/preview-chain.png",
-    "docs/preview-cmdloop.png",
-    "docs/preview-eventloop.png",
-    "docs/preview-failed.png",
-    "docs/preview-search.png",
     "docs/preview-settings.png",
     "docs/preview-detach.png",
     "docs/preview-cards.png",
@@ -88,7 +85,8 @@
     "sync-usage-spec": "node scripts/sync-usage-spec.mjs",
     "preview": "npm run build && node scripts/preview/preview.mjs",
     "preview:dump": "node scripts/preview/dump.mjs",
-    "preview:check": "npm run build && node scripts/preview/check-frames.mjs"
+    "preview:check": "npm run build && node scripts/preview/check-frames.mjs && node scripts/preview/gif-check.mjs",
+    "preview:visual": "node scripts/preview/visual-check.mjs"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "^1.9.0",

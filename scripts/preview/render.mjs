@@ -20,18 +20,17 @@ import {
   rememberPanelTab,
   TasksPanel,
 } from "../../dist/ui/panel/tasks-panel.js";
-import { renderBlockedResult } from "./blocked.mjs";
 import { renderDetachCards } from "./card.mjs";
 import { detachFront, growWeb, HOME, holdInFront, now, source } from "./fixtures.mjs";
+import { renderPiLoops, renderPiMain, renderPiSources } from "./pi-shell.mjs";
 import * as story from "./record.mjs";
-import { renderSession } from "./session.mjs";
 import { assertWidths, makeTheme } from "./theme.mjs";
 import { renderNotice, renderNoticeOf, renderStatusLine } from "./transcript.mjs";
 
 const WIDTH = 106;
 /** The panel's text width, for a page that must not depend on its longest line. */
 export const PANEL_COLUMNS = WIDTH;
-const TERM_ROWS = 44;
+const TERM_ROWS = 26;
 const THEME = makeTheme();
 assertWidths(THEME);
 
@@ -144,6 +143,25 @@ function newPanel(panelSource = source) {
   });
 }
 
+// A panel renders to the terminal height, so a three-row list carries a tall tail of
+// blank rows. Trim those and leave at most one blank between blocks: the screenshot
+// height then follows the content instead of a fixed 44-row viewport.
+// biome-ignore lint/suspicious/noControlCharactersInRegex: strips ANSI SGR colour sequences on purpose
+const plainLine = (line) => line.replace(/\u001b\[[0-9;]*m/g, "");
+const isBlankLine = (line) => plainLine(line).trim() === "";
+function cropBlank(lines) {
+  const kept = [];
+  for (const line of lines) {
+    if (isBlankLine(line)) {
+      if (kept.length === 0 || isBlankLine(kept.at(-1))) continue;
+      kept.push("");
+    } else {
+      kept.push(line);
+    }
+  }
+  while (kept.length > 0 && isBlankLine(kept.at(-1))) kept.pop();
+  return kept;
+}
 function capture(panel, label, badge) {
   const lines = panel.render(WIDTH);
   for (const line of lines) {
@@ -155,13 +173,12 @@ function capture(panel, label, badge) {
     }
   }
   // Pad to the frame width: the browser then draws every page at one size.
-  // Pad to the frame width: the browser then draws every page at one size.
   // `badge` is the key this frame answers to, drawn in the window: `drive` reads it
   // off the step that produced the frame, so the image cannot show a key nobody pressed.
   return {
     label,
     badge,
-    lines: lines.map((line) => line + " ".repeat(WIDTH - visibleWidth(line))),
+    lines: cropBlank(lines).map((line) => line + " ".repeat(WIDTH - visibleWidth(line))),
   };
 }
 
@@ -173,14 +190,19 @@ async function drive(steps, label, before, startBadge = "", panelSource = source
   await panel.settle();
   if (before !== undefined) await before(panel);
   // The opening frame answers to whatever got the reader here: `/pretty-task-tasks`, or nothing.
-  const frames = [capture(panel, `${label}:start`, startBadge)];
+  const startLabel = `${label}:start`;
+  const frames = [capture(panel, startLabel, startBadge)];
+  const seen = new Set([startLabel]);
   for (const step of steps) {
     // `key` is the panel's own input; `effect` is what happens outside it, such as
     // a pi-level shortcut whose result the panel only sees in its next refresh.
     if (step.key !== undefined) panel.handleInput(step.key);
     if (step.effect !== undefined) await step.effect(panel);
     await panel.settle();
-    frames.push(capture(panel, `${label}:${step.name}`, stepBadge(step)));
+    const frameLabel = `${label}:${step.name}`;
+    if (seen.has(frameLabel)) throw new Error(`duplicate frame label ${frameLabel}`);
+    seen.add(frameLabel);
+    frames.push(capture(panel, frameLabel, stepBadge(step)));
   }
   panel.dispose();
   return frames;
@@ -197,12 +219,14 @@ export const lastLines = (frames) => frames.at(-1).lines;
  * The frames the animation plays, in one place: every renderer below drives its own
  * walk and hands back all of it, and the tour names which frames survive. The list of
  * renderers here is a set of sources — it carries no order, and adding one cannot move
- * a frame: that is `scripts/preview/storyboard.mjs`'s job.
+ * a frame: that is `scripts/preview/manifest.mjs`'s job.
  */
 export async function captureTour(tour) {
   const captured = new Map();
   for (const renderer of [
-    renderSession,
+    renderPiMain,
+    renderPiLoops,
+    renderPiSources,
     renderStory,
     renderList,
     renderTail,
@@ -210,16 +234,17 @@ export async function captureTour(tour) {
     renderChain,
     renderCommandLoop,
     renderEventLoop,
-    renderFailed,
-    renderSearch,
+    renderSourceDetail,
     renderDetach,
-    renderWalk,
     renderCardSurfaces,
     renderStatusSurface,
-    renderSourceDetail,
-    renderBlockedSurface,
   ]) {
-    for (const frame of await renderer()) captured.set(frame.label, frame);
+    for (const frame of await renderer()) {
+      if (captured.has(frame.label)) {
+        throw new Error(`duplicate frame label ${frame.label}; frame labels must be unique`);
+      }
+      captured.set(frame.label, frame);
+    }
   }
   const missing = tour.filter((step) => !captured.has(step.label)).map((step) => step.label);
   if (missing.length > 0) {
@@ -250,8 +275,8 @@ export async function renderIteration() {
   const frames = await drive(
     [
       { name: "loops", key: "2" },
-      { name: "older loop", key: DOWN },
-      { name: "older loop", key: DOWN },
+      { name: "older loop 1", key: DOWN },
+      { name: "older loop 2", key: DOWN },
       { name: "open loop", key: ENTER },
       { name: "open fire", key: ENTER },
     ],
@@ -358,35 +383,6 @@ export async function renderStatusSurface() {
   ];
 }
 
-/** A `wait: true` call's answer, both endings. */
-export async function renderBlockedSurface() {
-  return [
-    {
-      label: "result:blocked",
-      badge: "",
-      title: TRANSCRIPT_TITLE,
-      lines: padToFrame(await renderBlockedResult()),
-    },
-  ];
-}
-
-/** The animation: the list pages, the filter tab row and a search, nothing taller. */
-export async function renderWalk() {
-  return drive(
-    [
-      { name: "loops", key: "2" },
-      { name: "chains", key: "3" },
-      { name: "processes", key: "1" },
-      { name: "search", key: "/" },
-      { name: "w", key: "w" },
-      { name: "e", key: "e" },
-      { name: "b", key: "b" },
-      { name: "keep the query", key: ALT_Q },
-    ],
-    "walk",
-  );
-}
-
 /**
  * The tour's second half: the same session, now read through the panel. The story
  * task has no record until the takeover gives it one (ADR-0020), so the list only
@@ -397,18 +393,9 @@ export async function renderWalk() {
  */
 export async function renderStory() {
   story.holdInFront(1);
+  story.detachFront();
   return drive(
     [
-      // The takeover is a pi-level shortcut: the panel sees it on its next refresh.
-      {
-        name: "detach",
-        // Nothing was pressed: the shortcut ran outside the panel.
-        badge: "",
-        effect: async (panel) => {
-          story.detachFront();
-          await panel.refresh();
-        },
-      },
       { name: "open the log", key: ENTER },
       { name: "follow", key: "r" },
       { name: "back to the list", key: LEFT },
@@ -425,11 +412,11 @@ export async function renderStory() {
       { name: "filter failed", key: "f" },
       { name: "search", key: "/" },
       // Typing is not a panel key: the badge keeps naming the key that opened search.
-      { name: "f", badge: "/" },
-      { name: "r", badge: "/" },
-      { name: "o", badge: "/" },
-      { name: "n", badge: "/" },
-      { name: "t", badge: "/" },
+      { name: "f", key: "f", badge: "/" },
+      { name: "r", key: "r", badge: "/" },
+      { name: "o", key: "o", badge: "/" },
+      { name: "n", key: "n", badge: "/" },
+      { name: "t", key: "t", badge: "/" },
       { name: "keep the query", key: ALT_Q },
     ],
     "story",
@@ -488,9 +475,9 @@ export async function renderEventLoop() {
   const frames = await drive(
     [
       { name: "loops", key: "2" },
-      { name: "older loop", key: DOWN },
-      { name: "older loop", key: DOWN },
-      { name: "older loop", key: DOWN },
+      { name: "older loop 1", key: DOWN },
+      { name: "older loop 2", key: DOWN },
+      { name: "older loop 3", key: DOWN },
     ],
     "event-loop",
   );
@@ -506,34 +493,6 @@ export async function renderSourceDetail() {
       { name: "custom", key: "\t" },
     ],
     "sources",
-  );
-  return frames;
-}
-
-/** The list with the filter on `failed`: what a failure looks like as a row, and that
- * the filter keeps the reason (status, exit code) and drops the rest. */
-export async function renderFailed() {
-  // The panel opens on every status, so `failed` is two presses up the walk.
-  const frames = await drive(filterSteps("failed"), "failed");
-  return frames;
-}
-
-/** The search box with a query that hits: the list narrowed to the matching records,
- * matched on the name and on the command both. */
-export async function renderSearch() {
-  // Every status is what the panel opens on, so the query is typed on the picture
-  // the panel already shows; a default that ever narrows again is walked back here.
-  const steps = filterSteps("all");
-  const frames = await drive(
-    [
-      ...steps,
-      { name: "search", key: "/" },
-      // Typing is not a key the footer lists; the badge names the mode, not the letter.
-      { name: "r", key: "r", badge: "/" },
-      { name: "u", key: "u", badge: "/" },
-      { name: "n", key: "n", badge: "/" },
-    ],
-    "search",
   );
   return frames;
 }

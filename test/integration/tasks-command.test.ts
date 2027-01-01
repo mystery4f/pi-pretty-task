@@ -368,12 +368,20 @@ describe("/pretty-task-tasks command", () => {
 
     const { panel, closed } = await openPanel(harness);
     const drawn = panel.render(200).join("\n");
-    expect(drawn).toContain("Wake sources · 4");
-    expect(drawn).toContain("github [builtin] found");
-    expect(drawn).toContain("presence [user] found · listening");
-    expect(drawn).toContain("@live-s");
+    expect(drawn).toContain("Wake sources 4 · 1 listening");
     expect(drawn).not.toContain("@dead-");
     expect(existsSync(wakePresencePath(agentDir, "presence", "dead-session"))).toBe(false);
+    panel.handleInput("w");
+    let detail = "";
+    for (let index = 0; index < 8 && !detail.includes("source: presence"); index += 1) {
+      detail = panel.render(200).join("\n");
+      if (detail.includes("source: presence")) break;
+      panel.handleInput("\t");
+    }
+    expect(detail).toContain("source: presence");
+    expect(detail).toContain("found · listeners @live-s");
+    expect(detail).toContain("@live-s");
+    expect(detail).not.toContain("@dead-");
     panel.handleInput("\u001bq");
     await closed;
   });
@@ -408,11 +416,22 @@ describe("/pretty-task-tasks command", () => {
 
     const { panel, closed } = await openPanel(harness);
     const drawn = panel.render(200).join("\n");
-    expect(drawn).toContain("port [user] found · listening · exclusive · listeners @live-s");
     expect(drawn).toContain(
       'exclusive wake source "port": another session is already listening (@live-s); listening is still allowed (not blocked)',
     );
     expect(drawn).not.toContain("@dead-");
+    expect(existsSync(wakePresencePath(agentDir, "port", "dead-session"))).toBe(false);
+    panel.handleInput("w");
+    let detail = "";
+    for (let index = 0; index < 8 && !detail.includes("source: port"); index += 1) {
+      detail = panel.render(200).join("\n");
+      if (detail.includes("source: port")) break;
+      panel.handleInput("\t");
+    }
+    expect(detail).toContain("source: port");
+    expect(detail).toContain("exclusive");
+    expect(detail).toContain("@live-s");
+    expect(detail).not.toContain("@dead-");
     expect(existsSync(wakePresencePath(agentDir, "port", "dead-session"))).toBe(false);
     panel.handleInput("\u001bq");
     await closed;

@@ -35,7 +35,7 @@ export function listWindowFor(panel: PanelView): ListWindow {
   const header = 3 + (panel.query.length > 0 ? 1 : 0);
   const inFront = inFrontHint(panel) === undefined ? 0 : 1;
   const notice = panel.notice === undefined ? 0 : 1;
-  const bodyRoom = Math.max(1, panel.renderHeight - header - 4 - inFront);
+  const bodyRoom = Math.max(1, panel.renderHeight - header - 2 - inFront);
   const area = wakeSourceAreaRows(panel);
   const rowCap = Math.min(LIST_VISIBLE_ROWS, Math.max(1, bodyRoom - notice - area));
   if (panel.rows.length <= rowCap) {

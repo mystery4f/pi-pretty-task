@@ -1,222 +1,80 @@
 
-===== list (20 rows) =====
-── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
- ● Running 10  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
-  1 Processes 4 │ 2 Loops 4 │ 3 Chains 1 · filter: all
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ Wake sources · 5                                                                                       │
-│ github [builtin] found · idle · listeners none · event 5m ago · error none                             │
-│ presence [user] found · listening · listeners this session, @a4c9e1 · event 2m ago · error provider ti…│
-│ browser-tabs [project] pending confirmation · idle · listeners none · event never · error none         │
-│ legacy [user] skipped: imports a dependency · idle · listeners none · event never · error none         │
-│ broken [project] load failed: start() is not a function · idle · listeners none · event never · error …│
-│ › ● web          bg-7h3q2 · proc running                          4m 12s 62.5 KiB · 2s ago +4.1 KiB ↑  │
-│   ● api          bg-c41my · proc running                                     1m 05s 12.1 KiB · 5s ago  │
-│   ● lint         bg-3kt9v · proc running                                       22.0s 1.4 KiB · 9s ago  │
-│   ● storybook    bg-8q0fe · proc running                                     3m 00s 9.6 KiB · 14s ago  │
-│   ● test         bg-9vw3b · proc failed      exit 1                          1m 04s 8.2 KiB · 32s ago  │
-│   ● db:migrate   bg-2mzp8 · proc completed   exit 0                          1m 00s 2.1 KiB · 14m ago  │
-│  Showing 1-6 of 9                                                                                      │
-│                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+===== list (16 rows) =====
+▍ Background Tasks
+ ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 5    2 Loops 4    3 Chains 1 filter: all
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+ › ● npx vitest --watch bg-n3w9k · proc running                                  8.0s 1.8 KiB · 0s ago
+   ● web                bg-7h3q2 · proc running                    4m 12s 87.1 KiB · 2s ago +4.1 KiB ↑
+   ● api                bg-c41my · proc running                               1m 05s 12.1 KiB · 5s ago
+   ● lint               bg-3kt9v · proc running                                 22.0s 1.4 KiB · 9s ago
+   ● storybook          bg-8q0fe · proc running                               3m 00s 9.6 KiB · 14s ago
+   ● test               bg-9vw3b · proc failed      exit 1                    1m 04s 8.2 KiB · 32s ago
+   ● db:migrate         bg-2mzp8 · proc completed   exit 0                    1m 00s 2.1 KiB · 14m ago
+   ● e2e                bg-6tqxl · proc killed                               1m 40s 43.1 KiB · 18m ago
+   ● seed               bg-1rb4s · proc completed   exit 0                    4m 00s 1.2 KiB · 21m ago
+   ● publish            bg-5nx7d · proc failed      exit 1                    1m 30s 3.5 KiB · 38m ago
 
-===== tail (35 rows) =====
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ task: web                                                                                              │
-│ bg-7h3q2 · running · live tail refreshes every second                                                  │
-│                                                                                                        │
-│Name:       web                                                                                         │
-│ID:         bg-7h3q2                                                                                    │
-│Status:     running                                                                                     │
-│Runtime:    4m 12s                                                                                      │
-│Updated:    09:11:58 · 2s ago                                                                           │
-│Command:    npm run dev                                                                                 │
-│CWD:        /home/mystery/work/storefront                                                               │
-│Output:     /home/mystery/work/storefront/.pi/tasks/session/bg-7h3q2.log                                │
-│Size:       66.6 KiB                                                                                    │
-│Started:    09:07:48                                                                                    │
-│PID:        24812                                                                                       │
-│                                                                                                        │
-│ Output tail:                                                                                           │
-│╭──────────────────────────────────────────────────────────────────────────────────────────────────────╮│
-││ > storefront@0.4.0 dev                                                                               ││
-││ > vite --port 5173                                                                                   ││
-││   VITE v6.2.1  ready in 412 ms                                                                       ││
-││   ➜  Local:   http://localhost:5173/                                                                 ││
-││   ➜  Network: http://192.168.1.24:5173/                                                              ││
-││   ➜  press h + enter to show help                                                                    ││
-││ 5:11:04 PM [vite] hmr update /src/routes/cart.tsx (x3)                                               ││
-││ 5:11:19 PM [vite] hmr update /src/components/PriceTag.tsx                                            ││
-││ 5:11:41 PM [vite] page reload src/routes/checkout.tsx                                                ││
-││                                                                                                      ││
-││                                                                                                      ││
-││                                                                                                      ││
-│╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯│
-│ following tail · ↑ scroll                                                                              │
-│                                                                                                        │
-│ ↑/↓ scroll · r follow · ← list · k stop · R rerun · c path · S save as template · alt+q close          │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close
 
-===== iteration (24 rows) =====
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ fire 5                                                                                                 │
-│ hourly-review · lp-9f3kd · completed                                                                   │
-│                                                                                                        │
-│Status:     completed                                                                                   │
-│Started:    08:57:00                                                                                    │
-│Calls:      12 calls                                                                                    │
-│                                                                                                        │
-│calls 1–12 of 12 · oldest first                                                                         │
-│  1. bash  git log --oneline -n 20  completed 0.1s                                                      │
-│  2. bash  git diff --stat HEAD~5  completed 0.1s                                                       │
-│  3. read  src/tasks/loop/pump.ts  completed 0.0s                                                       │
-│  4. grep  fireHistory  completed 0.0s                                                                  │
-│  5. read  test/unit/loop-pump.test.ts  completed 0.0s                                                  │
-│  6. pretty_task_bg_run  npm run test:unit  completed 0.3s                                              │
-│  7. pretty_task_bg_wait  bg-2vq8d, 120s  completed 41.7s                                               │
-│  8. edit  src/tasks/loop/pump.ts:118-134  completed 0.2s                                               │
-│  9. pretty_task_bg_run  npm run test:unit  completed 0.3s                                              │
-│ 10. pretty_task_bg_wait  bg-7mt2e, 120s  completed 39.8s                                               │
-│ 11. bash  npm run lint  completed 3.4s                                                                 │
-│ 12. bash  git commit -m "fix: keep the fire counter across a restart"  completed 0.4s                  │
-│                                                                                                        │
-│ ↑/↓ scroll · ← loop · k stop · alt+q close                                                             │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+===== tail (18 rows) =====
+▍ task: npx vitest --watch
+  bg-n3w9k · running · live tail refreshes every second
 
-===== chain (18 rows) =====
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ chain: release                                                                                         │
-│ ch-5d0ra · running · step 3 of 3                                                                       │
-│                                                                                                        │
-│Name:       release                                                                                     │
-│ID:         ch-5d0ra                                                                                    │
-│Status:     running                                                                                     │
-│Runtime:    4m 00s                                                                                      │
-│Updated:    09:11:50 · 10s ago                                                                          │
-│Steps:      2 of 3 done · step 3 of 3                                                                   │
-│                                                                                                        │
-│ Steps, in run order (3):                                                                               │
-│  ✓ completed 1. build · exit 0 · 1m 00s  bg-8pk2n                                                      │
-│  ✓ completed 2. release:test · exit 0 · 1m 00s  bg-1xw7c                                               │
-│› · waiting   3. release:publish · —  bg-4rb6t                                                          │
-│                                                                                                        │
-│ ← list · k stop from the running step · alt+q close                                                    │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Name:       npx vitest --watch
+ID:         bg-n3w9k
+Status:     running
+Runtime:    8.0s
+Updated:    09:12:00 · 0s ago
+Command:    npx vitest --watch
+  … 5 more fields — a taller pane shows them
 
-===== cmd-loop (24 rows) =====
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ loop: health-check                                                                                     │
-│ lc-3fw9h · running · 5m                                                                                │
-│                                                                                                        │
-│Status:     running                                                                                     │
-│Kind:       cmd-loop                                                                                    │
-│Runtime:    1h 00m                                                                                      │
-│Updated:    09:11:00 · 1m ago                                                                           │
-│Schedule:   5m                                                                                          │
-│Fires:      14                                                                                          │
-│Next fire:  09:16:00 (in 4m 00s)                                                                        │
-│Last fire:  09:11:00                                                                                    │
-│Last exit:  22                                                                                          │
-│Env:        —                                                                                           │
-│Wake:       on failure                                                                                  │
-│  … 4 more fields — a taller pane shows them                                                            │
-│                                                                                                        │
-│fires · newest first · 3 kept · 11 older dropped                                                        │
-│› #14 · 09:11:00 · failed · exit 22 · 1.4s · 0 B                                                        │
-│  #13 · 09:06:00 · success · exit 0 · 0.9s · 240 B                                                      │
-│  #12 · 09:01:00 · success · exit 0 · 0.9s · 212 B                                                      │
-│                                                                                                        │
-│ ↑/↓ select · Enter fire · ← list · k stop · alt+q close                                                │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Output tail:
+│  no output yet
+│
+│
+ following tail · ↑ scroll
 
-===== event-loop (20 rows) =====
-── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
- ● Running 10  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
-  1 Processes 4 │ 2 Loops 4 │ 3 Chains 1 · filter: all
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ Wake sources · 5                                                                                       │
-│ github [builtin] found · idle · listeners none · event 5m ago · error none                             │
-│ presence [user] found · listening · listeners this session, @a4c9e1 · event 2m ago · error provider ti…│
-│ browser-tabs [project] pending confirmation · idle · listeners none · event never · error none         │
-│ legacy [user] skipped: imports a dependency · idle · listeners none · event never · error none         │
-│ broken [project] load failed: start() is not a function · idle · listeners none · event never · error …│
-│   ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago  │
-│   ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago  │
-│   ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago  │
-│ › ● browser-tabs  le-2m4vq · evt running                        source presence · listening · 25m 00s  │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ↑/↓ scroll · r follow · ← list · k stop · R rerun · c path · S save as template · alt+q close
 
-===== failed (20 rows) =====
-── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
- ● Running 10  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
-  1 Processes 4 │ 2 Loops 4 │ 3 Chains 1 · filter: failed
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ Wake sources · 5                                                                                       │
-│ github [builtin] found · idle · listeners none · event 5m ago · error none                             │
-│ presence [user] found · listening · listeners this session, @a4c9e1 · event 2m ago · error provider ti…│
-│ browser-tabs [project] pending confirmation · idle · listeners none · event never · error none         │
-│ legacy [user] skipped: imports a dependency · idle · listeners none · event never · error none         │
-│ broken [project] load failed: start() is not a function · idle · listeners none · event never · error …│
-│ › ● test         bg-9vw3b · proc failed      exit 1                          1m 04s 8.2 KiB · 32s ago  │
-│   ● publish      bg-5nx7d · proc failed      exit 1                          1m 30s 3.5 KiB · 38m ago  │
-│  showing failed                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+===== chain (15 rows) =====
+▍ chain: release
+  ch-5d0ra · running · step 3 of 3
 
-===== search (20 rows) =====
-── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
- ● Running 10  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
-  1 Processes 4 │ 2 Loops 4 │ 3 Chains 1 · filter: all
- search: run
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ Wake sources · 5                                                                                       │
-│ github [builtin] found · idle · listeners none · event 5m ago · error none                             │
-│ presence [user] found · listening · listeners this session, @a4c9e1 · event 2m ago · error provider ti…│
-│ browser-tabs [project] pending confirmation · idle · listeners none · event never · error none         │
-│ legacy [user] skipped: imports a dependency · idle · listeners none · event never · error none         │
-│ broken [project] load failed: start() is not a function · idle · listeners none · event never · error …│
-│ › ● web          bg-7h3q2 · proc running                                     4m 12s 66.6 KiB · 2s ago  │
-│   ● api          bg-c41my · proc running                                     1m 05s 12.1 KiB · 5s ago  │
-│   ● lint         bg-3kt9v · proc running                                       22.0s 1.4 KiB · 9s ago  │
-│   ● storybook    bg-8q0fe · proc running                                     3m 00s 9.6 KiB · 14s ago  │
-│   ● seed         bg-1rb4s · proc completed   exit 0 via command              4m 00s 1.2 KiB · 21m ago  │
-│  Showing 1-5 of 7                                                                                      │
-│                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Name:       release
+ID:         ch-5d0ra
+Status:     running
+Runtime:    4m 00s
+Updated:    09:11:50 · 10s ago
+Steps:      2 of 3 done · step 3 of 3
+
+ Steps, in run order (3):
+  … 2 earlier above
+› · waiting   3. release:publish · —  bg-4rb6t
+
+ ← list · k stop from the running step · alt+q close
 
 ===== settings (20 rows) =====
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ SETTINGS · target: project (/home/mystery/work/storefront/.pi/pretty-task.json)                        │
-│ precedence: env > project (.pi/pretty-task.json) > agent (pretty-task.json) > default                  │
-│                                                                                                        │
-│ All   Process   Notifications   Shell   Shortcuts   Wake bus   Panel                                   │
-│ >                                                                                                      │
-│ Output cap                         20971520 (20.0 MiB)                                                 │
-│ Max running tasks                  6                                                                   │
-│    Max running tasks — Maximum concurrent running process tasks in one session (children included).    │
-│    from env (PI_PRETTY_TASK_MAX_RUNNING_TASKS) · applies immediately                                   │
-│    ⚠ PI_PRETTY_TASK_MAX_RUNNING_TASKS is set in process.env: project edits save but stay inactive.     │
-│ Adopt foreground commands          off                                                                 │
-│ Foreground detach timeout          120s                                                                │
-│ Terminal notification              off                                                                 │
-│ Retention                          14d                                                                 │
-│ Shell                              bash                                                                │
-│ Shell path                         auto (default)                                                      │
-│                                                                                                        │
-│ type to search · ↑/↓ · Enter edit · alt+r reset · Tab tabs · ctrl+t target · Esc back                  │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+▍ SETTINGS · target: project (/home/mystery/work/storefront/.pi/pretty-task.json)
+  precedence: env > project (.pi/pretty-task.json) > agent (pretty-task.json) > default
+
+ All   Process   Notifications   Shell   Shortcuts   Wake bus   Panel
+ >
+ Output cap                         20971520 (20.0 MiB)
+ Max running tasks                  6
+    Max running tasks — Maximum concurrent running process tasks in one session (children included).
+    from env (PI_PRETTY_TASK_MAX_RUNNING_TASKS) · applies immediately
+    ⚠ PI_PRETTY_TASK_MAX_RUNNING_TASKS is set in process.env: project edits save but stay inactive.
+ Adopt foreground commands          off
+ Foreground detach timeout          120s
+ Terminal notification              off
+ Retention                          14d
+ Shell                              bash
+ Shell path                         auto (default)
+ Panel shortcut                     Shift+↓
+ Release shortcut                   Ctrl+Shift+B
+
+ type to search · ↑/↓ · Enter edit · alt+r reset · Tab tabs · ctrl+t target · Esc back
 
 ===== detach-card (17 rows) =====
 ╭─ bg-7h3q2 ─────────────────────────────────────────────────────────────────── ▣ pretty-task ─╮
@@ -279,372 +137,370 @@
 ===== status (5 rows) =====
 
  ╭─ pretty-task ──────────────────────────────────────────────────────────────────────────────╮
- │ 9 running · 1 signal · 9 finished · /pretty-task-tasks or Shift+↓                          │
- ╰────────────────────────────────────────────────────────────────────────────────────────────╯
-
-
-===== session:prompt (2 rows) =====
- ! for i in $(seq 1 100); do echo "front tick $i at $(date +%H:%M:%S)"; sleep 3; done
-
-
-===== session:running (5 rows) =====
- ! for i in $(seq 1 100); do echo "front tick $i at $(date +%H:%M:%S)"; sleep 3; done
-
-   front tick 1 at 20:26:01
-   front tick 2 at 20:26:04
-   front tick 3 at 20:26:07
-
-===== session:detach (10 rows) =====
- ! for i in $(seq 1 100); do echo "front tick $i at $(date +%H:%M:%S)"; sleep 3; done
-
-   front tick 1 at 20:26:01
-   front tick 2 at 20:26:04
-   front tick 3 at 20:26:07
-
-↪ moved to bg-v5y1b — the user moved it off the front with ctrl+shift+b. Still running in the
-background. Follow: pretty_task_bg_logs bg-v5y1b · Stop: pretty_task_bg_kill bg-v5y1b. A long
-command belongs in pretty_task_bg_run from here: another one in the front would only be moved the
-same way.
-
-===== session:card (14 rows) =====
-
-↪ moved to bg-v5y1b — the user moved it off the front with ctrl+shift+b. Still running in the
-background. Follow: pretty_task_bg_logs bg-v5y1b · Stop: pretty_task_bg_kill bg-v5y1b. A long
-command belongs in pretty_task_bg_run from here: another one in the front would only be moved the
-same way.
-
-╭─ bg-v5y1b ─────────────────────────────────────────────────────────────────── ▣ pretty-task ─╮
-│ ↪ detached · held 4.0s                                                                       │
-│                                                                                              │
-│ the user moved it off the front with ctrl+shift+b                                            │
-│                                                                                              │
-│ follow: pretty_task_bg_logs id=bg-v5y1b                                                      │
-│ stop: pretty_task_bg_kill id=bg-v5y1b                                                        │
-╰──────────────────────────────────────────────────────────────────────────────────────────────╯
-
-===== story:start (20 rows) =====
-── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
- ● Running 0  ● Succeeded 2  ● Failed 1  ● Timeout 0  ● Killed 0
-  1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: all
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ › ● tsc + biome           bg-7qp5b · proc completed   exit 0                      5.4s 907 B · 0s ago  │
-│   ● sleep 11; echo waited bg-00nmk · proc completed   exit 0                       11.2s 7 B · 0s ago  │
-│   ● demo-blocking         bg-4wu33 · proc failed      exit 7                  3m 00s 2.1 KiB · 0s ago  │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│ ↪ 1 command in front · Ctrl+Shift+B moves it to the background                                         │
-│                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-
-===== story:open the log (35 rows) =====
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ task: tsc + biome                                                                                      │
-│ bg-7qp5b · completed · final output                                                                    │
-│                                                                                                        │
-│Name:       tsc + biome                                                                                 │
-│ID:         bg-7qp5b                                                                                    │
-│Status:     completed                                                                                   │
-│Runtime:    5.4s                                                                                        │
-│Updated:    13:17:54 · 0s ago                                                                           │
-│Exit code:  0                                                                                           │
-│Ended:      13:17:54                                                                                    │
-│Command:    cd "C:/Users/10781/.pi/agent/git/github.com/mystery4f/pi-pretty-task" && npx tsc -p         │
-│            tsconfig.dev.json; echo "tsc_exit=$?"; npm run lint > .tmp/lint.log 2>&1; echo              │
-│            "lint_exit=$?"; tail -15 .tmp/lint.log                                                      │
-│  … 5 more fields — a taller pane shows them                                                            │
-│                                                                                                        │
-│ Output tail:                                                                                           │
-│╭──────────────────────────────────────────────────────────────────────────────────────────────────────╮│
-││ tsc_exit=1                                                                                           ││
-││ lint_exit=1                                                                                          ││
-││      350  351 │     for (let index = 0; index < count; index += 1) panel.handleInput("f");           ││
-││      351  352 │   }                                                                                  ││
-││      352      │ -                                                                                    ││
-││      353  353 │                                                                                      ││
-││      354  354 │   // The remembered page outlives a panel, which is the point of it; each test still ││
-││ Checked 101 files in 976ms. No fixes applied.                                                        ││
-││ Found 1 error.                                                                                       ││
-││ Found 1 info.                                                                                        ││
-││ check ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ││
-││   × Some errors were emitted while running checks.                                                   ││
-│╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯│
-│ following tail · ↑ scroll                                                                              │
-│                                                                                                        │
-│ ↑/↓ scroll · r follow · ← list · k stop · R rerun · c path · S save as template · alt+q close          │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-
-===== story:follow (35 rows) =====
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ task: tsc + biome                                                                                      │
-│ bg-7qp5b · completed · final output                                                                    │
-│                                                                                                        │
-│Name:       tsc + biome                                                                                 │
-│ID:         bg-7qp5b                                                                                    │
-│Status:     completed                                                                                   │
-│Runtime:    5.4s                                                                                        │
-│Updated:    13:17:54 · 0s ago                                                                           │
-│Exit code:  0                                                                                           │
-│Ended:      13:17:54                                                                                    │
-│Command:    cd "C:/Users/10781/.pi/agent/git/github.com/mystery4f/pi-pretty-task" && npx tsc -p         │
-│            tsconfig.dev.json; echo "tsc_exit=$?"; npm run lint > .tmp/lint.log 2>&1; echo              │
-│            "lint_exit=$?"; tail -15 .tmp/lint.log                                                      │
-│  … 5 more fields — a taller pane shows them                                                            │
-│                                                                                                        │
-│ Output tail:                                                                                           │
-│╭──────────────────────────────────────────────────────────────────────────────────────────────────────╮│
-││ tsc_exit=1                                                                                           ││
-││ lint_exit=1                                                                                          ││
-││      350  351 │     for (let index = 0; index < count; index += 1) panel.handleInput("f");           ││
-││      351  352 │   }                                                                                  ││
-││      352      │ -                                                                                    ││
-││      353  353 │                                                                                      ││
-││      354  354 │   // The remembered page outlives a panel, which is the point of it; each test still ││
-││ Checked 101 files in 976ms. No fixes applied.                                                        ││
-││ Found 1 error.                                                                                       ││
-││ Found 1 info.                                                                                        ││
-││ check ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ││
-││   × Some errors were emitted while running checks.                                                   ││
-│╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯│
-│ following tail · ↑ scroll                                                                              │
-│                                                                                                        │
-│ ↑/↓ scroll · r follow · ← list · k stop · R rerun · c path · S save as template · alt+q close          │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-
-===== story:back to the list (20 rows) =====
-── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
- ● Running 1  ● Succeeded 2  ● Failed 1  ● Timeout 0  ● Killed 0
-  1 Processes 1 │ 2 Loops 0 │ 3 Chains 0 · filter: all
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ › ● tsc + biome               bg-7qp5b · proc completed   exit 0                  5.4s 907 B · 0s ago  │
-│   ● sleep 11; echo waited     bg-00nmk · proc completed   exit 0                   11.2s 7 B · 0s ago  │
-│   ● for i in $(seq 1 100); do bg-v5y1b · proc running                          54m 44s 302 B · 0s ago  │
-│   ● demo-blocking             bg-4wu33 · proc failed      exit 7              3m 00s 2.1 KiB · 0s ago  │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-
-===== story:finished (20 rows) =====
-── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
- ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
-  1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: all
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ › ● tsc + biome               bg-7qp5b · proc completed   exit 0                  5.4s 907 B · 0s ago  │
-│   ● sleep 11; echo waited     bg-00nmk · proc completed   exit 0                   11.2s 7 B · 0s ago  │
-│   ● for i in $(seq 1 100); do bg-v5y1b · proc completed   exit 0   5m 12s 2.5 KiB · 0s ago +2.2 KiB ↑  │
-│   ● demo-blocking             bg-4wu33 · proc failed      exit 7              3m 00s 2.1 KiB · 0s ago  │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-
-===== story:filter running (20 rows) =====
-── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
- ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
-  1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: running
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│                                                                                                        │
-│  Nothing is running on this page — f shows every status, so finished work is one keypress away.        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-
-===== story:filter failed (20 rows) =====
-── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
- ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
-  1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: failed
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ › ● demo-blocking bg-4wu33 · proc failed      exit 7                          3m 00s 2.1 KiB · 0s ago  │
-│  showing failed                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-
-===== story:search (20 rows) =====
-── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
- ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
-  1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: failed
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ › ● demo-blocking bg-4wu33 · proc failed      exit 7                          3m 00s 2.1 KiB · 0s ago  │
-│  showing failed                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-
-===== story:keep the query (20 rows) =====
-── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
- ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
-  1 Processes 0 │ 2 Loops 0 │ 3 Chains 0 · filter: failed
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ › ● demo-blocking bg-4wu33 · proc failed      exit 7                          3m 00s 2.1 KiB · 0s ago  │
-│  showing failed                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-
-===== event-loop:older loop (20 rows) =====
-── Background Tasks ──────────────────────────────────────────────────────────────────────────────────────
- ● Running 10  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
-  1 Processes 4 │ 2 Loops 4 │ 3 Chains 1 · filter: all
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ Wake sources · 5                                                                                       │
-│ github [builtin] found · idle · listeners none · event 5m ago · error none                             │
-│ presence [user] found · listening · listeners this session, @a4c9e1 · event 2m ago · error provider ti…│
-│ browser-tabs [project] pending confirmation · idle · listeners none · event never · error none         │
-│ legacy [user] skipped: imports a dependency · idle · listeners none · event never · error none         │
-│ broken [project] load failed: start() is not a function · idle · listeners none · event never · error …│
-│   ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago  │
-│   ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago  │
-│   ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago  │
-│ › ● browser-tabs  le-2m4vq · evt running                        source presence · listening · 25m 00s  │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│                                                                                                        │
-│ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close                  │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-
-===== sources:builtin (9 rows) =====
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ source: github                                                                                         │
-│ found · listeners none                                                                                 │
-│                                                                                                        │
-│ Wake history · 1                                                                                       │
-│  09:07:00 check_run completed on main source pending                                                   │
-│                                                                                                        │
-│ ↑/↓ PgUp/PgDn scroll · Tab/Shift+Tab source · ←/Esc back · alt+q close                                 │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-
-===== sources:custom (9 rows) =====
-╭────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ source: presence                                                                                       │
-│ found · listeners this session, @a4c9e1                                                                │
-│                                                                                                        │
-│ Wake history · 1                                                                                       │
-│  09:10:00 tab focused #42 le-2m4vq woke                                                                │
-│                                                                                                        │
-│ ↑/↓ PgUp/PgDn scroll · Tab/Shift+Tab source · ←/Esc back · alt+q close                                 │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-
-===== cards:finished (12 rows) =====
-
- ╭─ for i in $(seq 1 100); do echo "front tick $i a… ───────────────────────── ▣ pretty-task ─╮
- │ ● completed  bg-v5y1b · process · 5m 12s · exit 0                                          │
- │                                                                                            │
- │ front tick 98 at 20:31:04                                                                  │
- │ front tick 99 at 20:31:07                                                                  │
- │ front tick 100 at 20:31:10                                                                 │
- │ … older output left out                                                                    │
- │                                                                                            │
- │ read: pretty_task_bg_logs id=bg-v5y1b                                                      │
- ╰────────────────────────────────────────────────────────────────────────────────────────────╯
-
-
-===== status:line (5 rows) =====
-
- ╭─ pretty-task ──────────────────────────────────────────────────────────────────────────────╮
  │ 10 running · 1 signal · 9 finished · /pretty-task-tasks or Shift+↓                         │
  ╰────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
-===== result:blocked (32 rows) =====
-bg-4wu33 (demo-blocking) exited with code 7.
+===== session:prompt (3 rows) =====
+  ❯ explain the new panel layout
+  The list is frameless now: one accent bar, selection on the row.
 
-name: demo-blocking
-id: bg-4wu33
-kind: process
-status: failed
-elapsed: 3m 00s
-output: 2.1 KiB
-output file:
-  C:\Users\10781\.pi\agent\git\github.com\mystery4f\pi-pretty-task\.pi\tasks\01a21cdb-d30b-73e0-a1db-f
-  07ca1b5d819\bg-4wu33.output
-cwd: C:\Users\10781\.pi\agent\git\github.com\mystery4f\pi-pretty-task
-command: node -e "let i=0; const t=setInterval(() => { console.log('tick ' + (++i) + ' a…
-exit code: 7
-error: exited with code 7
 
-(showing the last 5 lines; the output file holds the rest)
-tick 56 at 2026-11-27T12:28:36.996Z
-tick 57 at 2026-11-27T12:28:39.999Z
-tick 58 at 2026-11-27T12:28:43.009Z
-tick 59 at 2026-11-27T12:28:46.020Z
-demo finished after 180s
+===== session:thinking (4 rows) =====
+  ❯ run the build and tell me when it's done
 
-Read the whole file with pretty_task_bg_logs id=bg-4wu33.
+  I'll run the build and report back.
+  ⠋ Thinking...
 
-bg-4wu33 (demo-blocking) is still running; the shortcut moved this call to the background.
+===== session:tool (6 rows) =====
+  ❯ run the build and tell me when it's done
 
-↪ moved to bg-4wu33 — the user moved it off the front with ctrl+shift+b. Still running in the
-background. Follow: pretty_task_bg_logs bg-4wu33 · Stop: pretty_task_bg_kill bg-4wu33. A long command
-belongs in pretty_task_bg_run from here: another one in the front would only be moved the same way.
+  I'll run the build and report back.
+  ● bash  npm run build
+    running · 2.1s · waiting for output
+    ctrl+shift+b moves this command to the background
 
-tick 1 at 2026-11-27T12:25:51.577Z
+===== session:detach (5 rows) =====
+  ❯ run the build and tell me when it's done
+
+  bash  npm run build  moved off the front
+  ↪ moved to bg-v5y1b — the user moved it off the front with Ctrl+Shift+B. Still running in the
+  background. Follow: pretty_task_bg_logs bg-v5y1b · Stop: pretty_task_bg_kill bg-v5y1b.
+
+===== session:card (18 rows) =====
+  ❯ run the build and tell me when it's done
+
+  bash  npm run build  moved off the front
+  ↪ moved to bg-v5y1b — the user moved it off the front with Ctrl+Shift+B. Still running in the
+  background. Follow: pretty_task_bg_logs bg-v5y1b · Stop: pretty_task_bg_kill bg-v5y1b.
+
+  ╭─ bg-v5y1b ─────────────────────────────────────────────────────────────────── ▣ pretty-task ─╮
+  │ ↪ detached · held 4.0s                                                                       │
+  │                                                                                              │
+  │ the user moved it off the front with ctrl+shift+b                                            │
+  │                                                                                              │
+  │ follow: pretty_task_bg_logs id=bg-v5y1b                                                      │
+  │ stop: pretty_task_bg_kill id=bg-v5y1b                                                        │
+  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+
+   ╭─ pretty-task ──────────────────────────────────────────────────────────────────────────────╮
+   │ 1 running · 3 finished · /pretty-task-tasks or Shift+↓                                     │
+   ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== story:start (9 rows) =====
+▍ Background Tasks
+ ● Running 1  ● Succeeded 2  ● Failed 1  ● Timeout 0  ● Killed 0
+  1 Processes 1    2 Loops 0    3 Chains 0 filter: all
+ › ● for i in $(seq 1 100); do e bg-v5y1b · proc running                         5m 12s 302 B · 0s ago
+   ● tsc + biome                 bg-7qp5b · proc completed   exit 0                5.4s 907 B · 0s ago
+   ● sleep 11; echo waited       bg-00nmk · proc completed   exit 0                 11.2s 7 B · 0s ago
+   ● demo-blocking               bg-4wu33 · proc failed      exit 7            3m 00s 2.1 KiB · 0s ago
+
+ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close
+
+===== story:open the log (19 rows) =====
+▍ task: for i in $(seq 1 100); do echo "front tick $i a…
+  bg-v5y1b · running · live tail refreshes every second
+
+Name:       for i in $(seq 1 100); do echo "front tick $i a…
+ID:         bg-v5y1b
+Status:     running
+Runtime:    5m 12s
+Updated:    13:20:46 · 0s ago
+Command:    for i in $(seq 1 100); do echo "front tick $i at $(date +%H:%M:%S)"; sleep 3; done
+  … 5 more fields — a taller pane shows them
+
+ Output tail:
+│  front tick 10 at 20:26:29
+│  front tick 11 at 20:26:32
+│  front tick 12 at 20:26:35
+│  … older output left out
+ following tail · ↑ scroll
+
+ ↑/↓ scroll · r follow · ← list · k stop · R rerun · c path · S save as template · alt+q close
+
+===== story:follow (19 rows) =====
+▍ task: for i in $(seq 1 100); do echo "front tick $i a…
+  bg-v5y1b · running · live tail refreshes every second
+
+Name:       for i in $(seq 1 100); do echo "front tick $i a…
+ID:         bg-v5y1b
+Status:     running
+Runtime:    5m 12s
+Updated:    13:20:46 · 0s ago
+Command:    for i in $(seq 1 100); do echo "front tick $i at $(date +%H:%M:%S)"; sleep 3; done
+  … 5 more fields — a taller pane shows them
+
+ Output tail:
+│  front tick 10 at 20:26:29
+│  front tick 11 at 20:26:32
+│  front tick 12 at 20:26:35
+│  … older output left out
+ following tail · ↑ scroll
+
+ ↑/↓ scroll · r follow · ← list · k stop · R rerun · c path · S save as template · alt+q close
+
+===== story:finished (9 rows) =====
+▍ Background Tasks
+ ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
+  1 Processes 0    2 Loops 0    3 Chains 0 filter: all
+ › ● for i in $(seq 1 100); do e bg-v5y1b · proc completed   exit 0          5m 12s 2.5 KiB +2.2 KiB ↑
+   ● tsc + biome                 bg-7qp5b · proc completed   exit 0                5.4s 907 B · 0s ago
+   ● sleep 11; echo waited       bg-00nmk · proc completed   exit 0                 11.2s 7 B · 0s ago
+   ● demo-blocking               bg-4wu33 · proc failed      exit 7            3m 00s 2.1 KiB · 0s ago
+
+ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close
+
+===== story:filter running (7 rows) =====
+▍ Background Tasks
+ ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
+  1 Processes 0    2 Loops 0    3 Chains 0 filter: running
+
+  Nothing is running on this page — f shows every status, so finished work is one keypress away.
+
+ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close
+
+===== story:filter failed (7 rows) =====
+▍ Background Tasks
+ ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
+  1 Processes 0    2 Loops 0    3 Chains 0 filter: failed
+ › ● demo-blocking bg-4wu33 · proc failed      exit 7                          3m 00s 2.1 KiB · 0s ago
+  showing failed
+
+ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close
+
+===== story:search (7 rows) =====
+▍ Background Tasks
+ ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
+  1 Processes 0    2 Loops 0    3 Chains 0 filter: failed
+ › ● demo-blocking bg-4wu33 · proc failed      exit 7                          3m 00s 2.1 KiB · 0s ago
+  showing failed
+
+ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close
+
+===== story:keep the query (8 rows) =====
+▍ Background Tasks
+ ● Running 0  ● Succeeded 3  ● Failed 1  ● Timeout 0  ● Killed 0
+  1 Processes 0    2 Loops 0    3 Chains 0 filter: failed
+ search: front
+
+  Nothing on this page matches the search — / , then backspace, widens it.
+
+ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close
+
+===== loops:prompt (3 rows) =====
+  ❯ set up two loops for the deploy
+  Tell me the schedule and command, and I'll create both.
+
+
+===== loops:tool (7 rows) =====
+  ❯ watch the deploy every 10 minutes and run a health check every 5 minutes
+
+  I'll create a prompt loop and a command loop.
+  ● pretty_task_loop_create  prompt · every 10m
+    deployment drift check
+  ● pretty_task_loop_create  command · every 5m
+    npm run health
+
+===== loops:result (16 rows) =====
+  ❯ watch the deploy every 10 minutes and run a health check every 5 minutes
+
+  Both loops are scheduled.
+  ✓ pretty_task_loop_create  lp-9f3kd  next in 10m
+  ✓ pretty_task_loop_create  lc-7k2m9  next in 5m
+
+   ╭─ hourly-review ──────────────────────────────────────────────────────────── ▣ pretty-task ─╮
+   │ ↻ loop fire  lp-9f3kd · 0 * * * * · fire #6                                                │
+   │                                                                                            │
+   │ Review the commits from the last hour, run the unit suite and report anything broken.      │
+   ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+   ╭─ pretty-task ──────────────────────────────────────────────────────────────────────────────╮
+   │ 10 running · 1 signal · 9 finished · /pretty-task-tasks or Shift+↓                         │
+   ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== iteration:loops (10 rows) =====
+▍ Background Tasks
+ ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 5    2 Loops 4    3 Chains 1 filter: all
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+ › ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago
+   ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago
+   ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago
+   ● browser-tabs  le-2m4vq · evt running                        source presence · listening · 25m 00s
+
+ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close
+
+===== iteration:older loop 1 (10 rows) =====
+▍ Background Tasks
+ ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 5    2 Loops 4    3 Chains 1 filter: all
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+   ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago
+ › ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago
+   ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago
+   ● browser-tabs  le-2m4vq · evt running                        source presence · listening · 25m 00s
+
+ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close
+
+===== iteration:older loop 2 (10 rows) =====
+▍ Background Tasks
+ ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 5    2 Loops 4    3 Chains 1 filter: all
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+   ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago
+   ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago
+ › ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago
+   ● browser-tabs  le-2m4vq · evt running                        source presence · listening · 25m 00s
+
+ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close
+
+===== iteration:open loop (17 rows) =====
+▍ loop: hourly-review
+  lp-9f3kd · paused · 0 * * * *
+
+Status:     paused
+Kind:       prompt-loop
+Runtime:    2h 00m
+Updated:    08:57:00 · 15m ago
+Schedule:   0 * * * *
+Fires:      5
+Next fire:  —
+Last fire:  08:57:00
+
+iterations · newest first · 3 kept
+› fire 5 · completed · 08:57:00 · 12 calls
+  … 2 older below
+
+ ↑/↓ select · Enter iteration · ← list · k stop · alt+q close
+
+===== iteration:open fire (14 rows) =====
+▍ fire 5
+  hourly-review · lp-9f3kd · completed
+
+Status:     completed
+Started:    08:57:00
+Calls:      12 calls
+
+calls 1–3 of 12 · oldest first
+  1. bash  git log --oneline -n 20  completed 0.1s
+  2. bash  git diff --stat HEAD~5  completed 0.1s
+  3. read  src/tasks/loop/pump.ts  completed 0.0s
+  … 9 more calls not shown
+
+ ↑/↓ scroll · ← loop · k stop · alt+q close
+
+===== cmd-loop:open the loop (18 rows) =====
+▍ loop: health-check
+  lc-3fw9h · running · 5m
+
+Status:     running
+Kind:       cmd-loop
+Runtime:    1h 00m
+Updated:    09:11:00 · 1m ago
+Schedule:   5m
+Fires:      14
+Next fire:  09:16:00 (in 4m 00s)
+Last fire:  09:11:00
+  … 10 more fields — a taller pane shows them
+
+fires · newest first · 3 kept · 11 older dropped
+› #14 · 09:11:00 · failed · exit 22 · 1.4s · 0 B
+  … 2 older below
+
+ ↑/↓ select · Enter fire · ← list · k stop · alt+q close
+
+===== sources:prompt (3 rows) =====
+  ❯ how do event loops get their events?
+  A wake source feeds keys into the event loop that listens on it.
+
+
+===== sources:tool (7 rows) =====
+  ❯ wake me when a GitHub issue or PR mentions me
+
+  I'll create an event loop and listen to the built-in GitHub source.
+  ● pretty_task_loop_create_event  source github
+    prompt: review mentions
+  ● pretty_task_loop_listen  le-4g7k2
+    github
+
+===== sources:result (10 rows) =====
+  ❯ wake me when a GitHub issue or PR mentions me
+
+  The loop is listening.
+  ✓ pretty_task_loop_create_event  le-4g7k2  waiting for github
+  ✓ pretty_task_loop_listen  le-4g7k2  listening
+  ● wake  github  issue #42 mentions you → loop le-4g7k2 woke · 1 fire
+
+   ╭─ pretty-task ──────────────────────────────────────────────────────────────────────────────╮
+   │ 10 running · 1 signal · 9 finished · /pretty-task-tasks or Shift+↓                         │
+   ╰────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== event-loop:loops (10 rows) =====
+▍ Background Tasks
+ ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 5    2 Loops 4    3 Chains 1 filter: all
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+ › ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago
+   ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago
+   ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago
+   ● browser-tabs  le-2m4vq · evt running                        source presence · listening · 25m 00s
+
+ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close
+
+===== event-loop:older loop 1 (10 rows) =====
+▍ Background Tasks
+ ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 5    2 Loops 4    3 Chains 1 filter: all
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+   ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago
+ › ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago
+   ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago
+   ● browser-tabs  le-2m4vq · evt running                        source presence · listening · 25m 00s
+
+ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close
+
+===== event-loop:older loop 2 (10 rows) =====
+▍ Background Tasks
+ ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 5    2 Loops 4    3 Chains 1 filter: all
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+   ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago
+   ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago
+ › ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago
+   ● browser-tabs  le-2m4vq · evt running                        source presence · listening · 25m 00s
+
+ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close
+
+===== event-loop:older loop 3 (10 rows) =====
+▍ Background Tasks
+ ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
+  1 Processes 5    2 Loops 4    3 Chains 1 filter: all
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+   ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago
+   ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago
+   ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago
+ › ● browser-tabs  le-2m4vq · evt running                        source presence · listening · 25m 00s
+
+ ↑/↓ · Enter logs · k stop · w source · f filter · / search · s settings · alt+q close
+
+===== sources:builtin (8 rows) =====
+▍ source: github
+  found · listeners none
+
+  GitHub notifications and checks · event 5m ago · error none
+ Wake history · 1
+  09:07:00 check_run completed on main source pending
+
+ ↑/↓ PgUp/PgDn scroll · Tab/Shift+Tab source · ←/Esc back · alt+q close
+
+===== sources:custom (8 rows) =====
+▍ source: presence
+  found · listeners this session, @a4c9e1
+
+  browser tab presence changes · event 2m ago · error provider timed out
+ Wake history · 1
+  09:10:00 tab focused #42 le-2m4vq woke
+
+ ↑/↓ PgUp/PgDn scroll · Tab/Shift+Tab source · ←/Esc back · alt+q close

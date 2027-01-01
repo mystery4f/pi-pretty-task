@@ -9,21 +9,23 @@
 import { visibleWidth } from "@earendil-works/pi-tui";
 
 export const PALETTE = {
-  text: "#e6edf3",
-  muted: "#96a0ad",
-  dim: "#68707e",
-  accent: "#b49cfc",
-  borderMuted: "#2b3242",
-  borderAccent: "#8b7bf0",
-  success: "#4cc38a",
-  error: "#f2777a",
-  warning: "#e3b341",
-  selectedBg: "#202636",
+  text: "#e2e2e4",
+  muted: "#a6a8b0",
+  dim: "#7e808c",
+  accent: "#ce81d5",
+  borderMuted: "#514b63",
+  borderAccent: "#8d7be8",
+  success: "#9fd68c",
+  error: "#f38b8b",
+  warning: "#f5c26b",
+  selectedBg: "#342d47",
   // The panel a detach card paints itself on: the host's `toolPendingBg` slot.
-  toolPendingBg: "#1a202d",
+  toolPendingBg: "#35303f",
   // The panel the host paints behind a message card (custom-message.js); a copy
   // of pi's own `violet` slot, so a card shot here matches the transcript.
-  customMessageBg: "#2a2040",
+  customMessageBg: "#2f2538",
+  // The user-message block in the pi transcript.
+  userBg: "#242a56",
 };
 
 const rgb = (hex) => {

@@ -9,7 +9,7 @@ Background processes and scheduled agent wake-ups for [pi](https://github.com/ea
 
 A build that takes six minutes. A watcher that runs all afternoon. A loop that wakes the model every ten minutes. They all land in the same list — readable, searchable, stoppable — and the output is still on disk when the turn is over.
 
-![A command is typed in an ordinary session and it runs in the foreground; ctrl+shift+b moves it to the background, and the card it leaves behind stays in the transcript — then /pretty-task-tasks, and the panel opens on every status, one task's output, following the log, back to the list, the task ends, f narrows to failed until the failed filter keeps the reason, and / search keeps the query; then built-in and custom wake sources sit above the event loop waiting on one, w opens a built-in source's history, and Tab switches to a custom source's history; then the notice a finished task leaves, one line above the editor while the panel is closed, and a wait: true call answering with its output](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview.gif)
+![A long command blocks the front; Enter starts the turn, the build runs in the front, ctrl+shift+b moves the call to the background, and a task card arrives with its id; Shift+↓ opens the task panel, Enter opens the task log, r follows the task output, and the finished line carries exit 0; f filters the list, the filter keeps only failed tasks, / searches the visible tasks, and alt+q leaves the search with the query kept — demo fixture data](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview.gif)
 
 ## Quick start
 
@@ -51,11 +51,9 @@ Rules: [ADR-0001](docs/adr/0001-loop-wakes-llm-not-shell.md) (a fire is a turn, 
 
 ![A chain opened: build, then release:test both done, release:publish still waiting](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-chain.png)
 
-![A command loop's page: every fire with its outcome and exit code](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-cmdloop.png)
+![Two loops start from one prompt — two loops are created from one prompt, the prompts run on every schedule, and a loop wake leaves a card in the transcript; The loops tab lists every schedule, a prompt loop keeps its fire strip, loops share one list, the prompt loop page holds its fires, an iteration lists its tool calls, and a command loop records every fire — demo fixture data](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-loops.gif)
 
-![A loop fire opened: the twelve tool calls that one wake-up made](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-iteration.png)
-
-![An event loop row next to its wake sources](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-eventloop.png)
+![In this demo the prompt asks for GitHub mentions, an event loop listens to a wake source, and the github event wakes the loop; Wake sources sit above event loops, scheduled and event loops share one list, the selected row shows its source, the event loop names its wake source, w opens a built-in source, and Tab switches to a custom source — demo fixture data](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-sources.gif)
 
 </details>
 
@@ -100,9 +98,6 @@ Search matches the name, the command and a loop's prompt at once, and keeps filt
 <details>
 <summary>Panel screenshots: filters, search, settings, summary card</summary>
 
-![The list filtered to failed: two rows, both showing exit 1, and the header still counting what the filter hides](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-failed.png)
-
-![The search box with a query that hits: seven records narrowed to the ones whose command contains "run"](https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/docs/preview-search.png)
 
 The settings page (`s`) shows one line per setting — name and effective value, grouped under tabs — with a search band at the top. The selected row's description names the four layers, the environment variable that owns the value, and a warning when one shadows the file. Keys: type to filter, `↑/↓` select, `Tab`/`Shift+Tab` walk the tabs (`All`, `Process`, `Notifications`, `Shell`, `Shortcuts`, `Templates`), `ctrl+t` switch target file (`project` / `agent`), `Enter` toggle a value or edit it, `alt+r` reset the selected setting by deleting it from the target file (or remove the template under the cursor on `Templates`; works while editing too), `←`/`Esc` back to the list, `alt+q` close.
 
@@ -120,7 +115,7 @@ The loops tab includes event loops. Each event-loop row shows its wake source an
 
 Press `w` on the list to open the selected event loop's source history (or the first source when no event loop is selected): each source event appears newest first with its time, key and every loop's outcome (`woke`, `merged`, `deduped`, `pending`, `dropped` or `invalid`), and `Tab`/`Shift+Tab` walks the discovered sources. The same history lives in an event loop's detail page under **History**, filtered to that loop. On the source page, `↑/↓` and `PageUp`/`PageDown` scroll, `Tab`/`Shift+Tab` switch source, and `←`/`Esc` go back to the list.
 
-Every image on this page is a screenshot of the shipped panel, not a mock-up: `npm run preview` renders them from `TasksPanel` itself, so a change in `src/ui/panel/` shows up in the next run instead of drifting away from the picture.
+Every image on this page is rendered from the shipped `TasksPanel` itself, not a mock-up: `npm run preview` drives the built components inside a deterministic pi-style shell, so a change in `src/ui/panel/` shows up in the next run instead of drifting away from the picture. The main animation replays a captured task record; all animations and the stills built from the sample scenario carry a `demo fixture` badge.
 
 ## What lands in the transcript
 

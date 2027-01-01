@@ -1,11 +1,8 @@
 /**
- * Turns captured panel frames into a standalone HTML page: one rounded terminal
- * window, the panel's ANSI lines inside it, and — real DOM, never fake terminal
- * rows — a strip under the text, a key badge in the bar, and the key trail on the
- * right.
- *
- * A frame is a list of rows that already carry colour; the page keeps them as
- * text so the browser renders them with a real monospace font.
+ * Turns captured panel or transcript frames into a standalone HTML page: a pi
+ * terminal window whose height follows its actual content, with a caption bar
+ * (step + action → result), a spotlight focus row, a demo-fixture badge, the
+ * current keycap, an optional composer and a contextual hint.
  */
 
 import { PALETTE } from "./theme.mjs";
@@ -14,7 +11,7 @@ import { PALETTE } from "./theme.mjs";
 const ESCAPE = /\u001b\[([0-9;]*)m/g;
 
 const escapeHtml = (text) =>
-  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const hex = (r, g, b) => `#${[r, g, b].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
 
@@ -71,12 +68,11 @@ export function ansiRuns(line) {
 function css(runStyle) {
   const { fg, bg, bold, italic, underline, inverse, strike } = runStyle;
   const rules = [];
-  // Inverse swaps the two colours, the way a terminal renders SGR 7.
   const foreground = inverse ? bg : fg;
   const background = inverse ? fg : bg;
   if (foreground !== null) rules.push(`color:${foreground}`);
   if (background !== null) rules.push(`background-color:${background}`);
-  if (bold) rules.push("font-weight:600");
+  if (bold) rules.push("font-weight:700");
   if (italic) rules.push("font-style:italic");
   const decorations = [underline ? "underline" : "", strike ? "line-through" : ""].join(" ").trim();
   if (decorations !== "") rules.push(`text-decoration:${decorations}`);
@@ -93,252 +89,230 @@ function lineHtml(line) {
     .join("");
 }
 
-/**
- * The height below the text: bar, its border, the pre's padding and the stage's.
- * Measured from a shipped frame — 965×468 holds 17 text rows at `LINE_HEIGHT` 19,
- * so 468 − 17 × 19 = 145 — and asserted against the gif by `gif-check.mjs`, so a
- * style change here fails the check instead of quietly resizing every image.
- */
-export const CANVAS_CHROME = 145;
+const MONO = `"Cascadia Mono", "Cascadia Code", "JetBrains Mono", "DejaVu Sans Mono", monospace`;
+const CAPTION_SANS = `"Segoe UI", "Noto Sans", system-ui, sans-serif`;
 
-/** One text row: the `pre`'s line-height, and the strip's too. */
-export const LINE_HEIGHT = 19;
-
-/** Rows a strip holds — the legend's three lines, or the editor's three. */
-export const STRIP_LINES = 3;
-
-const MONO = `"Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace`;
-
-/**
- * The strip under the text: either three lines of legend or the editor a reader
- * typed into. Both are real DOM and both are exactly `STRIP_LINES × LINE_HEIGHT`
- * plus the 16 px the `pre` hands over, so the canvas height stays predictable.
- */
-function stripHtml({ legend, editor }) {
-  // A still image passes neither, and gets no wrapper at all: its bytes must not move.
-  if (legend === undefined && editor === undefined) return "";
-  // One wrapper, always: the 16 px the `pre` hands over lives on it, so neither the
-  // key trail nor the badge (both absolutely placed after it in the DOM) can change
-  // the height by taking `:last-child` away from the strip.
-  if (editor !== undefined) {
-    return `<div class="stripwrap"><div class="editor">
-      <div class="editor-line"><span class="prompt">&gt;</span><span class="typed">${escapeHtml(editor.text)}</span><span class="caret"></span></div>
-      <div class="editor-line hint">${escapeHtml(editor.hint ?? "")}</div>
-      <div class="editor-line hint">${escapeHtml(editor.below ?? "")}</div>
-    </div></div>`;
-  }
-  const lines = legend ?? [];
-  return `<div class="stripwrap">${lines.map((line) => `<div class="strip legend">${escapeHtml(line)}</div>`).join("\n    ")}</div>`;
+function focusMatches(line, focus) {
+  if (focus === undefined) return false;
+  if (Array.isArray(focus)) return true;
+  if (typeof focus.contains === "string") return line.includes(focus.contains);
+  return false;
 }
 
-/**
- * The keys pressed so far, oldest first, as chips in the title bar.
- *
- * A trail, not a rail: the panel paints every text row to full width, so a column
- * against the right edge would sit on top of the rows. The bar has room the picture
- * does not otherwise use, and the newest chip is the key that produced this frame.
- * Only the tail is drawn — a reader needs to see where they came from, not the whole
- * history, and a bar that wrapped would change the window's height.
- */
-const TRAIL_CHIPS = 6;
-
-function hudHtml(hud) {
-  if (hud === undefined || hud.length === 0) return "";
-  const shown = hud.slice(-TRAIL_CHIPS);
-  const chips = shown
-    .map(
-      (key, index) =>
-        `<span class="chip${index === shown.length - 1 ? " now" : ""}">${escapeHtml(key)}</span>`,
-    )
-    .join("");
-  return `<span class="hud">${chips}</span>`;
+function rowsHtml(lines, focus) {
+  const hasFocus = focus !== undefined && focus !== null;
+  return lines
+    .map((line) => {
+      const focused = hasFocus && focusMatches(line, focus);
+      return `<div class="row${focused ? " focus" : ""}">${lineHtml(line) || " "}</div>`;
+    })
+    .join("\n");
 }
 
-/**
- * One terminal window holding `lines`.
- *
- * the same size and the window does not jump between frames. `caption` draws a
- * bar directly under the title bar, where it is read before the panel; `legend` or
- * `editor` draws the strip under the text — one or the other, never both. `badge` is the key
- * this frame answers to, `hud` the keys it answers to plus every one before it.
- * Every overlay is placed, never laid out, so none of them costs a row and a still
- * image that passes none of them keeps its exact bytes.
- */
-export function terminalPage({ lines, rows, title, caption, legend, editor, columns, badge, hud }) {
-  const body = [...lines];
-  // The panel ends with blank rows meant for a live terminal; a screenshot does not want them.
-  while (body.length > 0 && body.at(-1).trim() === "") body.pop();
-  // Every frame of an animation keeps the terminal's height, so the window does
-  // not jump between frames; the empty rows are the space a real terminal keeps.
-  while (rows !== undefined && body.length < rows) body.push("");
-  const strip = stripHtml({ legend, editor });
-  const captionHtml =
-    caption === undefined ? "" : `<div class="caption-bar">${escapeHtml(caption)}</div>\n    `;
-  const hasStrip = strip !== "";
-  // The key this frame answers to, as a real keycap in the window: absolutely placed,
-  // so it never takes a row and the canvas height stays predictable. When the key trail
-  // is drawn its newest chip is already that key, so the keycap would print it twice.
-  const keycap =
-    badge === undefined || badge === "" || hud !== undefined
-      ? ""
-      : `<span class="keycap">${escapeHtml(badge)}</span>`;
+function badgeHtml(badge, fixture) {
+  const parts = [];
+  if (fixture === true) parts.push(`<span class="fixture">demo fixture</span>`);
+  if (badge !== undefined && badge !== "")
+    parts.push(`<span class="keycap">${escapeHtml(badge)}</span>`);
+  return parts.join("");
+}
+
+function captionHtml({ step, action, result }) {
+  if (action === undefined && result === undefined) return "";
+  const number = step === undefined ? "" : `<span class="num">${escapeHtml(step)}</span>`;
+  const left = action === undefined ? "" : `<span class="action">${escapeHtml(action)}</span>`;
+  const arrow = action !== undefined && result !== undefined ? `<span class="arrow">→</span>` : "";
+  const right = result === undefined ? "" : `<span class="result">${escapeHtml(result)}</span>`;
+  return `<div class="caption">${number}${left}${arrow}${right}</div>`;
+}
+
+function editorHtml(editor) {
+  if (editor === undefined) return "";
+  const hint = editor.hint ? `<div class="editor-line hint">${escapeHtml(editor.hint)}</div>` : "";
+  const below = editor.below
+    ? `<div class="editor-line below">${escapeHtml(editor.below)}</div>`
+    : "";
+  return `<div class="editor">
+      <div class="editor-line"><span class="prompt">❯</span><span class="typed">${escapeHtml(editor.text)}</span><span class="caret"></span></div>
+      ${hint}${below}
+    </div>`;
+}
+
+function hintHtml(hint) {
+  if (hint === undefined || hint === "") return "";
+  return `<div class="hint-bar">${escapeHtml(hint)}</div>`;
+}
+
+function html({
+  lines,
+  title,
+  step,
+  action,
+  result,
+  hint,
+  editor,
+  badge,
+  fixture,
+  focus,
+  spotlight,
+}) {
+  const caption = captionHtml({ step, action, result });
+  const side = badgeHtml(badge, fixture);
+  const accent = spotlight === true ? " spotlight" : "";
+  const hasFocus = focus !== undefined && focus !== null ? " has-focus" : "";
   return `<!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <title>${escapeHtml(title)}</title>
 <style>
-  html, body { margin: 0; background: #0b0d12; }
-  body { display: inline-block; }
-  .stage {
-    display: inline-block;
-    padding: 40px 44px;
-    background:
-      radial-gradient(120% 140% at 10% -10%, #232b4d 0%, rgba(16,19,28,0) 55%),
-      radial-gradient(100% 120% at 100% 110%, #2a1f45 0%, rgba(16,19,28,0) 50%),
-      #0b0d12;
-  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #0d0c12; }
+  body { font-family: ${MONO}; color: ${PALETTE.text}; }
+  .stage { display: inline-block; padding: 24px; background: #0d0c12; }
   .window {
-    position: relative;
-    border: 1px solid #303a52;
+    border: 1px solid #453f58;
     border-radius: 12px;
     overflow: hidden;
-    box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(139, 123, 240, 0.08),
-      0 18px 60px -35px rgba(139, 123, 240, 0.55);
+    background: #27232f;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    display: inline-block;
+    min-width: 280px;
   }
-  /* The key a frame answers to. Placed, not laid out: it costs no row, so the height a
-     maintainer predicts stays the height the browser draws. */
-  .keycap {
-    position: absolute;
-    top: 5px;
-    right: 12px;
-    padding: 1px 9px;
-    border: 1px solid #4a5470;
-    border-radius: 6px;
-    background: #1c2333;
-    color: #e6ebf5;
-    font-family: ${MONO};
-    font-size: 13px;
-    line-height: 18px;
-    box-shadow: 0 1px 0 #0d1119;
+  .window.spotlight {
+    border-color: #b387e0;
+    box-shadow: 0 0 0 2px rgba(206, 129, 213, 0.28), 0 18px 60px rgba(180, 120, 230, 0.22);
   }
-  /* Every key pressed so far, newest last: one row of chips in the bar, kept clear of
-     the keycap on the right. The bar is a fixed 32 px and the chips do not wrap, so the
-     trail cannot change the canvas height. */
-  .hud {
-    display: flex;
-    justify-content: flex-end;
-    gap: 4px;
-    margin-left: auto;
-    margin-right: 104px;
-    min-width: 0;
-    overflow: hidden;
-    flex: 0 1 auto;
-  }
-  .chip {
-    padding: 1px 8px;
-    border: 1px solid #3a4459;
-    border-radius: 6px;
-    background: rgba(20, 25, 37, 0.94);
-    color: #8d97a9;
-    font-family: ${MONO};
-    font-size: 11.5px;
-    line-height: 17px;
-    white-space: nowrap;
-  }
-  .chip.now { border-color: #8b7bf0; color: #e6ebf5; }
   .bar {
     display: flex;
     align-items: center;
-    gap: 8px;
-    height: 32px;
-    padding: 0 14px;
-    background: #161b26;
-    border-bottom: 1px solid #262f42;
+    gap: 10px;
+    padding: 10px 18px;
+    background: #2d283a;
+    border-bottom: 1px solid #3f3952;
+    min-height: 44px;
   }
-  .dot { width: 9px; height: 9px; border-radius: 50%; }
-  .title {
-    margin-left: 8px;
+  .brand {
+    flex: none;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: ${PALETTE.accent};
+  }
+  .title { flex: 1; font-size: 13px; color: #b9b6c5; white-space: nowrap; }
+  .side { display: flex; align-items: center; gap: 8px; flex: none; }
+  .keycap {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f4ecff;
+    background: #4a3a66;
+    border: 1px solid #7860a0;
+    border-radius: 6px;
+    padding: 2px 9px;
+    white-space: nowrap;
+  }
+  .fixture {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #f6c177;
+    background: rgba(183, 121, 31, 0.18);
+    border: 1px solid #b7791f;
+    border-radius: 999px;
+    padding: 2px 8px;
+    white-space: nowrap;
+  }
+  .caption {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 12px 18px 13px;
+    background: #322b42;
+    border-bottom: 1px solid #4a415e;
+    font-family: ${CAPTION_SANS};
+    font-size: 20px;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  .num {
     font-family: ${MONO};
     font-size: 12px;
-    color: #7f8a9c;
-    letter-spacing: 0.02em;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #d6a4e2;
+    border: 1px solid #6f5a85;
+    border-radius: 5px;
+    padding: 1px 6px;
   }
-  pre {
-    margin: 0;
-    padding: 14px 16px 16px;
-    background: #0d1119;
+  .action { font-weight: 700; color: #faf7ff; }
+  .arrow { color: ${PALETTE.accent}; font-weight: 700; }
+  .result { color: #cdc8da; }
+  .screen {
+    padding: 18px 22px 20px;
+    font-size: 17px;
+    line-height: 1.38;
+    background: #27232f;
     color: ${PALETTE.text};
-    font-family: ${MONO};
-    font-size: 13.5px;
-    line-height: 19px;
-    font-variant-ligatures: none;
-    font-feature-settings: "calt" 0, "liga" 0;
-    white-space: pre;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: geometricPrecision;
   }
-  /* The strip is DOM text, not a terminal row: mono, dimmer, exactly LINE_HEIGHT tall
-     per line, and it takes over the pre's 16 px bottom padding. Three lines therefore
-     add 3 × 19 px and nothing else — that is what lets gif-check.mjs predict the height. */
-  .strip {
-    margin: 0;
-    padding: 0 16px;
-    background: #0d1119;
-    color: #66707f;
-    font-family: ${MONO};
-    font-size: 13px;
-    height: 19px;
-    line-height: 19px;
-    white-space: pre;
-    -webkit-font-smoothing: antialiased;
+  .row { min-height: 1.38em; white-space: pre; }
+  .screen.has-focus .row:not(.focus) { opacity: 0.72; }
+  .screen.has-focus .row.focus {
+    opacity: 1;
+    background: rgba(206, 129, 213, 0.22);
+    box-shadow: inset 3px 0 0 ${PALETTE.accent};
   }
-  /* The subtitle bar sits directly under the title bar where every frame is read. */
-  .caption-bar {
-    height: 19px;
-    line-height: 19px;
-    padding: 0 16px;
-    background: #1a2340;
-    color: #f3f6ff;
-    font-family: ${MONO};
-    font-size: 13px;
-    font-weight: 600;
-    white-space: pre;
-    overflow: hidden;
-    -webkit-font-smoothing: antialiased;
+  .editor {
+    padding: 12px 22px 13px;
+    border-top: 1px solid #3f3952;
+    background: #27232f;
+    font-size: 16px;
+    line-height: 1.45;
   }
-  /* The wrapper owns the 16 px the pre gives up, so the strip is exactly
-     STRIP_LINES × LINE_HEIGHT + 16 whatever else the window carries. */
-  .stripwrap { padding-bottom: 16px; }
-  .has-strip pre { padding-bottom: 0; }
-  .editor { padding: 0 16px; background: #0d1119; font-family: ${MONO}; font-size: 13px; }
-  /* The editor pi puts below the transcript: a prompt, the typed command, a cursor. */
-  .editor-line { height: 19px; line-height: 19px; display: flex; align-items: center; gap: 8px; }
-  .editor-line.hint { color: #4f5868; font-size: 12px; }
-  .prompt { color: #8b7bf0; }
-  .typed { color: #e6ebf5; }
+  .editor-line { white-space: pre-wrap; }
+  .prompt { color: ${PALETTE.accent}; font-weight: 700; margin-right: 10px; }
+  .typed { color: #faf7ff; }
   .caret {
     display: inline-block;
     width: 8px;
-    height: 15px;
-    background: #8b7bf0;
-    animation: none;
+    height: 17px;
+    margin-left: 3px;
+    vertical-align: -3px;
+    background: ${PALETTE.accent};
+  }
+  .below { color: #8f8b9d; font-size: 12.5px; margin-top: 2px; }
+  .hint { color: #a6a1b5; }
+  .hint-bar {
+    padding: 9px 18px 11px;
+    border-top: 1px solid #3f3952;
+    background: #2d283a;
+    color: #b0abbe;
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: nowrap;
   }
 </style>
-<div class="stage">
-  <div class="window${hasStrip ? " has-strip" : ""}">
-    <div class="bar">
-      <span class="dot" style="background:#ff5f57"></span>
-      <span class="dot" style="background:#febc2e"></span>
-      <span class="dot" style="background:#28c840"></span>
-      <span class="title">${escapeHtml(title)}</span>
-      ${hudHtml(hud)}
-      ${keycap}
+</head>
+<body>
+  <div class="stage">
+    <div class="window${accent}">
+      <div class="bar">
+        <span class="brand">Pi</span>
+        <span class="title">${escapeHtml(title)}</span>
+        <span class="side">${side}</span>
+      </div>
+      ${caption}
+      <div class="screen${hasFocus}">
+${rowsHtml(lines, focus)}
+      </div>
+      ${editorHtml(editor)}
+      ${hintHtml(hint)}
     </div>
-    ${captionHtml}
-    <pre${columns === undefined ? "" : ` style="width:${String(columns)}ch"`}>${body.map(lineHtml).join("\n")}</pre>
-    ${strip}
   </div>
-</div>
-</html>
-`;
+</body>
+</html>`;
+}
+
+export function terminalPage(options) {
+  return html(options);
 }

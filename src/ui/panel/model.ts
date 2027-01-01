@@ -45,10 +45,10 @@ export const LABEL_WIDTH = 12;
 export const DETAIL_WIDE_MIN_WIDTH = 60;
 
 /**
- * Rows a boxed page spends besides its body: border, title, subtitle, the blank
- * line above and below the body, the keys and the bottom border.
+ * Rows an unboxed page spends besides its body: title, subtitle, the blank above
+ * the body, the blank below it and the keys (ADR-0075).
  */
-export const FRAME_ROWS = 7;
+export const FRAME_ROWS = 5;
 /**
  * Rows kept back for a detail's fields before the window under them takes its
  * share: the core facts of a process, rounded up. A pane shorter than this keeps

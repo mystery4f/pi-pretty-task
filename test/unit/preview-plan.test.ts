@@ -7,12 +7,16 @@ const shots = [
   { label: "detach", out: "preview-detach.png", frame: "detach-card" },
   { label: "settings", out: "preview-settings.png" },
 ];
-const tourLabels = ["session:prompt", "story:open"];
+const gifs = [
+  { out: "preview.gif", labels: ["session:prompt", "story:open"] },
+  { out: "preview-loops.gif", labels: ["iteration:loops", "cmd-loop:open the loop"] },
+  { out: "preview-sources.gif", labels: ["sources:builtin"] },
+];
 
 function plan(overrides: Partial<Parameters<typeof planPreview>[0]> = {}) {
   return planPreview({
     shots,
-    tourLabels,
+    gifs,
     diff: { changed: [], added: [], removed: [] },
     only: undefined,
     all: false,
@@ -23,14 +27,14 @@ function plan(overrides: Partial<Parameters<typeof planPreview>[0]> = {}) {
 
 describe("preview image plan", () => {
   it("writes nothing when the frame text matches", () => {
-    expect(plan()).toEqual({ shots: [], gif: false });
+    expect(plan()).toEqual({ shots: [], gifs: [] });
   });
 
   it("renders only the still whose frame changed", () => {
     const result = plan({ diff: { changed: ["settings"], added: [], removed: [] } });
 
     expect(result.shots.map((shot) => shot.label)).toEqual(["settings"]);
-    expect(result.gif).toBe(false);
+    expect(result.gifs).toEqual([]);
   });
 
   it("maps a shot to the frame label it renders", () => {
@@ -39,51 +43,63 @@ describe("preview image plan", () => {
     expect(result.shots.map((shot) => shot.label)).toEqual(["detach"]);
   });
 
-  it("rebuilds the animation when a TOUR frame changed", () => {
-    const result = plan({ diff: { changed: ["story:open"], added: [], removed: [] } });
+  it("rebuilds only the animation whose frame changed", () => {
+    const main = plan({ diff: { changed: ["story:open"], added: [], removed: [] } });
+    expect(main.shots).toEqual([]);
+    expect(main.gifs).toEqual(["preview.gif"]);
 
-    expect(result.shots).toEqual([]);
-    expect(result.gif).toBe(true);
+    const loops = plan({ diff: { changed: ["iteration:loops"], added: [], removed: [] } });
+    expect(loops.gifs).toEqual(["preview-loops.gif"]);
+
+    const sources = plan({ diff: { changed: ["sources:builtin"], added: [], removed: [] } });
+    expect(sources.gifs).toEqual(["preview-sources.gif"]);
   });
 
-  it("leaves the animation alone when only a page outside the TOUR changed", () => {
+  it("leaves every animation alone when only a page outside them changed", () => {
     const result = plan({ diff: { changed: ["list"], added: [], removed: [] } });
 
     expect(result.shots.map((shot) => shot.label)).toEqual(["list"]);
-    expect(result.gif).toBe(false);
+    expect(result.gifs).toEqual([]);
   });
 
-  it("treats a removed frame as a whole-animation change", () => {
-    expect(plan({ diff: { changed: [], added: [], removed: ["story:old"] } }).gif).toBe(true);
+  it("treats a removed animation frame as a change to every animation", () => {
+    const result = plan({ diff: { changed: [], added: [], removed: ["story:old"] } });
+    expect(result.gifs).toEqual(gifs.map((gif) => gif.out));
   });
 
-  it("does not rebuild the animation when only a still frame disappeared", () => {
-    expect(plan({ diff: { changed: [], added: [], removed: ["list"] } }).gif).toBe(false);
+  it("does not rebuild an animation when only a still frame disappeared", () => {
+    expect(plan({ diff: { changed: [], added: [], removed: ["list"] } }).gifs).toEqual([]);
   });
 
   it("renders a missing image even when its text did not change", () => {
-    const result = plan({ missing: new Set(["preview.png", "preview.gif"]) });
+    const result = plan({
+      missing: new Set(["preview.png", "preview-loops.gif"]),
+    });
 
     expect(result.shots.map((shot) => shot.label)).toEqual(["list"]);
-    expect(result.gif).toBe(true);
+    expect(result.gifs).toEqual(["preview-loops.gif"]);
   });
 
   it("--only narrows to one still", () => {
     expect(plan({ only: "settings" })).toEqual({
       shots: [shots[2]],
-      gif: false,
+      gifs: [],
     });
   });
 
-  it("--only preview.gif writes only the animation", () => {
-    expect(plan({ only: "preview.gif" })).toEqual({ shots: [], gif: true });
+  it("--only names one animation", () => {
+    expect(plan({ only: "preview.gif" })).toEqual({ shots: [], gifs: ["preview.gif"] });
+    expect(plan({ only: "preview-sources.gif" })).toEqual({
+      shots: [],
+      gifs: ["preview-sources.gif"],
+    });
   });
 
   it("--all renders every image", () => {
-    expect(plan({ all: true })).toEqual({ shots, gif: true });
+    expect(plan({ all: true })).toEqual({ shots, gifs: gifs.map((gif) => gif.out) });
   });
 
   it("renders everything when no committed baseline exists", () => {
-    expect(plan({ diff: null })).toEqual({ shots, gif: true });
+    expect(plan({ diff: null })).toEqual({ shots, gifs: gifs.map((gif) => gif.out) });
   });
 });

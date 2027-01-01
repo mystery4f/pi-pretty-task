@@ -51,7 +51,7 @@ function emptyPageMessage(panel: PanelView): string {
 
 export function renderList(panel: PanelView, width: number): string[] {
   const theme = panel.theme;
-  const inner = Math.max(1, width - 2);
+  const inner = Math.max(1, width);
   const body: string[] = [...renderWakeSources(panel)];
 
   if (panel.rows.length === 0) {
@@ -98,35 +98,32 @@ export function renderList(panel: PanelView, width: number): string[] {
 }
 
 /**
- * The list's header, in the shape of the two-row banner the other task plugin
- * draws above its editor: a ruled title, then one tally per ending. The counts
- * come from every record in the session, so no page and no filter can hide a
- * failure (ADR-0012). Below them, the page band names where the reader is and
- * which status filter is on; the query line stays under it.
+/**
+ * The unboxed list header: an accent bar and bold title, one tally per ending, then
+ * the page band and its filter (ADR-0012, ADR-0075). Counts cover every record in
+ * the session, so no page and no filter can hide a failure.
  */
 export function listHeader(panel: PanelView, width: number): string[] {
   const theme = panel.theme;
-  const heading = theme.fg("border", "──") + theme.fg("text", " Background Tasks ");
-  const rule = Math.max(0, width - visibleWidth("── Background Tasks "));
   const lines = [
-    heading + theme.fg("border", "─".repeat(rule)),
-    ` ${countsLine(panel)} `,
-    ` ${tabBand(panel)} `,
+    `${theme.fg("accent", "▍")} ${theme.bold(theme.fg("text", "Background Tasks"))}`,
+    ` ${countsLine(panel)}`,
+    ` ${tabBand(panel)}`,
   ];
   // The query stays visible after search mode is left, so the reader can see why
   // rows are missing; the counts above still cover every task.
   if (panel.query.length > 0) {
-    lines.push(` ${theme.fg("muted", "search:")} ${theme.fg("accent", panel.query)} `);
+    lines.push(` ${theme.fg("muted", "search:")} ${theme.fg("accent", panel.query)}`);
   }
   return lines;
 }
 
 /**
- * `1 Processes 2 │ 2 Loops 1 │ 3 Chains · filter: running`: each tab carries how
- * much of its kind is live right now, so a page the reader is not on still says
- * whether it holds work. The page being read is washed with the selection colour,
- * so the band doubles as where-am-I and as the keys that get you elsewhere
- * (ADR-0012, `1`/`2`/`3`).
+ * `1 Processes 2  2 Loops 1  3 Chains  filter: running`: each tab carries how much
+ * of its kind is live right now, so a page the reader is not on still says whether
+ * it holds work. The page being read is washed with the selection colour, so the
+ * band doubles as where-am-I and as the keys that get you elsewhere (ADR-0012,
+ * `1`/`2`/`3`).
  */
 export function tabBand(panel: PanelView): string {
   const theme = panel.theme;
@@ -135,11 +132,10 @@ export function tabBand(panel: PanelView): string {
     const title = `${String(index + 1)} ${TAB_TITLE[tab]}`;
     const badge = theme.fg(live > 0 ? "accent" : "muted", String(live));
     return tab === panel.tab
-      ? theme.bg("selectedBg", theme.fg("text", ` ${title} ${String(live)} `))
+      ? theme.bg("selectedBg", theme.bold(theme.fg("text", ` ${title} ${String(live)} `)))
       : `${theme.fg("muted", ` ${title} `)}${badge} `;
   });
-  const divider = theme.fg("border", "│");
-  return `${pages.join(divider)}${theme.fg("muted", `· filter: ${panel.filter}`)}`;
+  return `${pages.join("  ")}${theme.fg("muted", `filter: ${panel.filter}`)}`;
 }
 
 /** How many rows on that page are live; a paused loop still counts as owed a turn. */
@@ -197,36 +193,27 @@ export function listFooter(_panel: PanelView, room: number): string {
   return fittedFooter(LIST_KEYS, room);
 }
 
-/** The box around the rows: the header sits above it, the keys inside the bottom. */
+/** The unboxed list page: header lines, body rows and the keys inside the width. */
 export function listFrame(panel: PanelView, body: string[], width: number): string[] {
   const theme = panel.theme;
-  const inner = Math.max(1, width - 2);
-  const edge = (glyph: string): string => theme.fg("borderAccent", glyph);
   const fitted = (text: string, room: number): string =>
     visibleWidth(text) > room ? truncateToWidth(text, room, "…", false) : text;
   const padded = (text: string, room: number): string => {
     const fit = fitted(text, room);
     return fit + " ".repeat(Math.max(0, room - visibleWidth(fit)));
   };
-  const row = (content = ""): string => `${edge("│")}${padded(content, inner)}${edge("│")}`;
 
-  const lines = [
-    // The bands above the box are full-width lines of their own, so they are cut to
-    // the terminal rather than padded to it: a tally that does not fit loses its
-    // tail instead of pushing the panel wider (ticket #34).
-    ...listHeader(panel, width).map((line) => fitted(line, width)),
-    edge(`╭${"─".repeat(inner)}╮`),
-  ];
-  for (const line of body) lines.push(row(line));
+  const lines = listHeader(panel, width).map((line) => fitted(line, width));
+  for (const line of body) lines.push(padded(line, width));
   // A command still in front is not a task, so it has no row; this line is where
   // the panel says it exists and which key moves it (ADR-0020).
   const inFront = inFrontHint(panel);
-  if (inFront !== undefined) lines.push(row(theme.fg("muted", ` ${inFront}`)));
+  if (inFront !== undefined) lines.push(padded(theme.fg("muted", ` ${inFront}`), width));
+  lines.push("");
   // The keys are chosen while still plain text: cutting a coloured string can slice
-  // an escape in half and leave the border one column off.
-  const footer = listFooter(panel, inner - 1);
-  lines.push(row(), row(theme.fg("muted", ` ${footer}`)));
-  lines.push(edge(`╰${"─".repeat(inner)}╯`));
+  // an escape in half and leave the line one column off.
+  const footer = listFooter(panel, Math.max(1, width - 1));
+  lines.push(padded(theme.fg("muted", ` ${footer}`), width));
   return lines;
 }
 
@@ -244,6 +231,9 @@ export function listRow(
 ): string {
   const theme = panel.theme;
   const task = row.task;
+  // Keep the text columns clear of the right edge, so a row has breathing room
+  // even though the frame no longer draws a border around it.
+  const content = Math.max(1, width - 4);
   const match = panel.matchScores.get(row);
   const lit = (field: MatchField): readonly number[] =>
     match?.field === field ? match.positions : [];
@@ -296,7 +286,7 @@ export function listRow(
     rightText(
       row,
       panel.now(),
-      width - 2 - visibleWidth(headCells) - visibleWidth(growth) - 1,
+      content - visibleWidth(headCells) - visibleWidth(growth) - 1,
       foreign(panel, row),
     ),
   );
@@ -308,14 +298,14 @@ export function listRow(
       ? fireStrip(
           panel,
           task,
-          width - 2 - visibleWidth(headPlain) - visibleWidth(right) - visibleWidth(growth) - 2,
+          content - visibleWidth(headPlain) - visibleWidth(right) - visibleWidth(growth) - 2,
         )
       : "";
   const head = strip === "" ? headPlain : `${headPlain}${strip} `;
   // The numbers sit against the right edge so a column of sizes can be compared
   // by eye, which is what a reader does with them.
   const tail = `${right}${growth}`;
-  const gap = Math.max(1, width - 2 - visibleWidth(head) - visibleWidth(tail));
+  const gap = Math.max(1, content - visibleWidth(head) - visibleWidth(tail));
   const line = `${head}${" ".repeat(gap)}${tail}`;
   // A selected row is washed in one block of background, the way the panel this
   // replaces marks its cursor: the eye finds it without a colour of its own.

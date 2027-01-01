@@ -3363,8 +3363,9 @@ describe("the frame never draws past the terminal", () => {
     const row = lines.find((line) => line.includes("›"));
     expect(row).toBeDefined();
     // Border, marker, border: the name gives way, the row does not.
-    expect(row?.startsWith("│")).toBe(true);
-    expect(row?.endsWith("│")).toBe(true);
+    // No border: the row starts at its marker and stays inside the width.
+    expect(row?.startsWith(" ›")).toBe(true);
+    expect(row).not.toContain("│");
     expect(row).toContain("bg-a1b2c");
     expect(row).toContain("running");
 
@@ -3558,10 +3559,10 @@ describe("a pane too narrow and too short for the full page", () => {
   const PANE_ROWS = 14;
 
   it("splits the pane's rows between the fields and the window under them", () => {
-    expect(detailRows(40, 3)).toEqual({ fields: 16, window: DETAIL_OUTPUT_LINES });
-    // A 14-row pane has room for two lines of tail or one field: the tail wins.
-    expect(detailRows(PANE_ROWS, 3)).toEqual({ fields: 0, window: 2 });
-    expect(detailRows(20, 2, LIST_VISIBLE_ROWS, 2)).toEqual({ fields: 7, window: 2 });
+    expect(detailRows(40, 3)).toEqual({ fields: 18, window: DETAIL_OUTPUT_LINES });
+    // A 14-row pane has room for the three-line tail minimum and one field: the tail wins.
+    expect(detailRows(PANE_ROWS, 3)).toEqual({ fields: 1, window: 3 });
+    expect(detailRows(20, 2, LIST_VISIBLE_ROWS, 2)).toEqual({ fields: 9, window: 2 });
   });
 
   it("draws no more rows than the pane holds, and keeps the output tail", async () => {
@@ -3780,18 +3781,39 @@ describe("wake sources and event loops", () => {
         listeners: [],
       },
     ];
+    source.rows = [eventLoopView("evt1")];
     const opened = openPanel(source, () => CLOCK);
     await opened.panel.settle();
 
     const frame = opened.render(200).join("\n");
-    expect(frame).toContain("Wake sources · 4");
-    expect(frame).toContain("presence [user] found · listening");
-    expect(frame).toContain("listeners this session, @other1");
-    expect(frame).toContain("event 2m ago · error provider timed out");
-    expect(frame).toContain("browser-tabs [project] pending confirmation · idle");
-    expect(frame).toContain("legacy [user] skipped: imports a dependency · idle");
-    expect(frame).toContain("broken [project] load failed: start() is not a function · idle");
+    expect(frame).toContain("Wake sources 4 · 1 listening · 1 pending · 1 skipped · 1 failed");
+    expect(frame).not.toContain("presence [user]");
     expect(frame).not.toMatch(/heartbeat|lock/i);
+
+    opened.panel.handleInput("w");
+    await opened.panel.settle();
+    let sourcePage = opened.render(200).join("\n");
+    expect(sourcePage).toContain("source: presence");
+    expect(sourcePage).toContain("found · listeners this session, @other1");
+    expect(sourcePage).toContain("tab presence · event 2m ago · error provider timed out");
+
+    opened.panel.handleInput("\t");
+    await opened.panel.settle();
+    sourcePage = opened.render(200).join("\n");
+    expect(sourcePage).toContain("source: browser-tabs");
+    expect(sourcePage).toContain("pending confirmation · listeners none");
+    expect(sourcePage).toContain("event never · error none");
+
+    opened.panel.handleInput("\t");
+    await opened.panel.settle();
+    expect(opened.render(200).join("\n")).toContain("skipped: imports a dependency");
+
+    opened.panel.handleInput("\t");
+    await opened.panel.settle();
+    const brokenPage = opened.render(200).join("\n");
+    expect(brokenPage).toContain("source: broken");
+    expect(brokenPage).toContain("load failed: start() is not a function");
+    expect(brokenPage).not.toMatch(/heartbeat|lock/i);
     opened.panel.dispose();
   });
 
@@ -3818,17 +3840,21 @@ describe("wake sources and event loops", () => {
         listeners: [],
       },
     ];
+    source.rows = [eventLoopView("evt1", { trigger: { source: "port" } })];
     const opened = openPanel(source, () => CLOCK);
     await opened.panel.settle();
     const frame = opened.render(200).join("\n");
-    expect(frame).toContain(
-      "port [user] found · listening · exclusive · listeners this session, @other1",
-    );
+    expect(frame).toContain("Wake sources 2 · 1 listening · 1 notice");
+    expect(frame).not.toContain("port [user] found");
     expect(frame).toContain(notice);
-    expect(frame).toContain("shared [user] found · idle · listeners none");
-    expect(frame).not.toContain("shared [user] found · idle · exclusive");
+    opened.panel.handleInput("w");
+    await opened.panel.settle();
+    const page = opened.render(200).join("\n");
+    expect(page).toContain("source: port");
+    expect(page).toContain("found · listeners this session, @other1 · exclusive");
+    expect(page).not.toContain("source: shared");
     expect(wakeSourceAreaRows({ wakeSources: source.wakeSourceRows } as unknown as PanelView)).toBe(
-      4,
+      2,
     );
     expect(
       wakeSourceAreaRows({
@@ -3837,7 +3863,7 @@ describe("wake sources and event loops", () => {
           { ...(source.wakeSourceRows[1] ?? {}), id: "other-shared" },
         ],
       } as unknown as PanelView),
-    ).toBe(3);
+    ).toBe(1);
     opened.panel.dispose();
   });
 
@@ -3866,7 +3892,7 @@ describe("wake sources and event loops", () => {
         listeners: [source.sessionId],
       },
       {
-        id: "presence",
+        id: "other",
         layer: "user",
         state: "found",
         describe: "tab presence",
@@ -3877,10 +3903,19 @@ describe("wake sources and event loops", () => {
     source.rows = [eventLoopView("evt1", { params: { b: 2, a: 1 } })];
     const opened = await openOn("loops", source, () => CLOCK);
 
-    const frame = opened.render(200).join("\n");
-    expect(frame).toContain('presence {"a":1,"b":2} [user] found · listening');
-    expect(frame).toContain("presence [user] found · idle");
+    let frame = opened.render(200).join("\n");
+    expect(frame).toContain("Wake sources 2 · 1 listening");
     expect(frame).toContain('source presence {"a":1,"b":2}');
+    opened.panel.handleInput("w");
+    await opened.panel.settle();
+    frame = opened.render(200).join("\n");
+    expect(frame).toContain('source: presence {"a":1,"b":2}');
+    expect(frame).toContain("found · listeners this session");
+    opened.panel.handleInput("\t");
+    await opened.panel.settle();
+    frame = opened.render(200).join("\n");
+    expect(frame).toContain("source: other");
+    expect(frame).toContain("found · listeners none");
     opened.panel.dispose();
   });
 

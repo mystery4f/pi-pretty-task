@@ -1,27 +1,23 @@
 #!/usr/bin/env node
 /**
- * Hold `docs/preview.gif` to the storyboard, without a browser.
+ * Hold every `docs/preview*.gif` to the manifest and the measured layout, without a browser.
  *
- * The animation is described in three places — `TOUR` (what plays), `README.md`'s alt
- * text (what a reader is told it shows) and `docs/previews.md` (what a maintainer reads
- * before regenerating it). A unit test keeps those three in step in words; this script
- * is the part only the bytes can answer: does the shipped file really play `TOUR`, with
- * `TOUR`'s timing, at the height the pages need?
+ * Capture and layout checks run in CI alongside the text gate; the stages are
+ * declared in `scripts/preview/manifest.mjs`. This script answers what only the
+ * bytes and measured DOM can: does the shipped gif play the manifest's frames,
+ * with its timing, inside the measured canvas and the declared limits?
  *
  *   node scripts/preview/gif-check.mjs        # exit 0, or exit 1 with what is off
- *
- * It reads the gif and re-drives the renderers in memory (`captureTour`), so it needs
- * `npm run build` and nothing else: no Chromium, no screenshots, no writes.
+ *   node scripts/preview/gif-check.mjs docs/preview.gif  # check one candidate
  */
-import { readFileSync } from "node:fs";
 
-import { CANVAS_CHROME, LINE_HEIGHT } from "./page.mjs";
-import { captureTour } from "./render.mjs";
-import { LEGEND, LIMITS, TOUR } from "./storyboard.mjs";
+import { readFileSync } from "node:fs";
+import { basename } from "node:path";
+
+import { GIFS, LIMITS } from "./manifest.mjs";
 
 const ROOT = new URL("../../", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
-// A path argument lets the same checks price a candidate encoder's output.
-const GIF = process.argv[2] ?? `${ROOT}docs/preview.gif`;
+const LAYOUT = `${ROOT}docs/preview-layout.json`;
 
 /** Frame count, canvas and the delay of each frame, straight out of the bytes. */
 function readGif(path) {
@@ -66,74 +62,115 @@ function readGif(path) {
   return { width, height, bytes: buf.length, frames };
 }
 
+const candidate = process.argv[2];
+const targets = candidate
+  ? [
+      {
+        spec: GIFS.find((gif) => basename(candidate) === gif.out) ?? GIFS[0],
+        path: candidate,
+      },
+    ]
+  : GIFS.map((spec) => ({ spec, path: `${ROOT}docs/${spec.out}` }));
+
+const layout = JSON.parse(readFileSync(LAYOUT, "utf8"));
+const gifLayouts = layout.gifs ?? {};
 const problems = [];
-const note = (message) => problems.push(message);
 
-const gif = readGif(GIF);
-const tour = await captureTour(TOUR);
+for (const { spec, path } of targets) {
+  const note = (message) => problems.push(`${spec.out}: ${message}`);
+  const gif = readGif(path);
+  const framesSpec = spec.frames;
+  const layoutGif = gifLayouts[spec.out];
 
-if (gif.frames.length !== TOUR.length) {
-  note(`the gif plays ${String(gif.frames.length)} frames, TOUR names ${String(TOUR.length)}`);
-}
-
-// Every frame is padded to the tallest page, and the legend sits below the window:
-// that is the whole height, so a frame that needs more rows than this cannot fit.
-// Two details a maintainer will otherwise spend an hour on:
-//   - `terminalPage` pops trailing blank rows, then pads back to `rows`, and a `<pre>`
-//     ending in a newline renders one line box fewer than it has blank rows — so the
-//     tallest frame renders `rows - 1` text lines.
-//   - a legend row renders one pixel shorter than a text row: its 19 px line box takes
-//     the place of the `pre`'s bottom padding (measured at rows 1 and 30).
-const rows = Math.max(...tour.map((frame) => frame.lines.length));
-const renderedRows = (() => {
-  const body = tour.find((frame) => frame.lines.length === rows)?.lines ?? [];
-  return (body.at(-1) ?? "x").trim() === "" ? rows - 1 : rows;
-})();
-// The caption bar sits under the title bar and the legend below the window: both
-// are 19 px DOM rows, so 1 caption + 3 legend lines add 4 × 19 px and nothing else.
-const captionLines = 1;
-const expectedHeight =
-  CANVAS_CHROME + LINE_HEIGHT * renderedRows + LINE_HEIGHT * (captionLines + LEGEND.length);
-if (gif.height !== expectedHeight) {
-  note(
-    `the gif is ${String(gif.height)} px tall; ${String(renderedRows)} text rows + ${String(captionLines)} caption line + ${String(LEGEND.length)} legend lines + ${String(CANVAS_CHROME)} of chrome is ${String(expectedHeight)}`,
-  );
-}
-for (const [index, step] of TOUR.entries()) {
-  const frame = gif.frames[index];
-  if (frame === undefined) break;
-  if (frame.delay !== step.ms) {
+  if (gif.frames.length !== framesSpec.length) {
     note(
-      `frame ${String(index)} (${step.label}) holds ${String(frame.delay)} ms, TOUR says ${String(step.ms)}`,
+      `the gif plays ${String(gif.frames.length)} frames, manifest names ${String(framesSpec.length)}`,
     );
+  }
+  if (!layoutGif) {
+    note("docs/preview-layout.json has no measured layout for this animation");
+  } else {
+    const frameLayouts = layoutGif.frames;
+    if (frameLayouts.length !== framesSpec.length) {
+      note(
+        `layout records ${String(frameLayouts.length)} frames, manifest names ${String(framesSpec.length)}`,
+      );
+    }
+    for (const [index, step] of framesSpec.entries()) {
+      if (frameLayouts[index]?.label !== step.label) {
+        note(
+          `layout frame ${String(index)} is ${String(frameLayouts[index]?.label)}, manifest says ${step.label}`,
+        );
+      }
+    }
+    if (frameLayouts.length > 0) {
+      const maxWidth = Math.max(...frameLayouts.map((frame) => frame.width));
+      const maxHeight = Math.max(...frameLayouts.map((frame) => frame.height));
+      const expectedWidth = maxWidth + layoutGif.padding * 2;
+      const expectedHeight = maxHeight + layoutGif.padding * 2;
+      if (layoutGif.width !== expectedWidth || layoutGif.height !== expectedHeight) {
+        note(
+          `layout canvas is ${String(layoutGif.width)}x${String(layoutGif.height)}; measured frames + ${String(layoutGif.padding)} padding need ${String(expectedWidth)}x${String(expectedHeight)}`,
+        );
+      }
+      if (gif.width !== layoutGif.width || gif.height !== layoutGif.height) {
+        note(
+          `the gif is ${String(gif.width)}x${String(gif.height)}; layout says ${String(layoutGif.width)}x${String(layoutGif.height)}`,
+        );
+      }
+    }
+    for (const [index, step] of framesSpec.entries()) {
+      if (layoutGif.delays[index] !== step.ms) {
+        note(
+          `layout delay ${String(index)} is ${String(layoutGif.delays[index])}, manifest says ${String(step.ms)}`,
+        );
+      }
+    }
+  }
+  for (const [index, step] of framesSpec.entries()) {
+    const frame = gif.frames[index];
+    if (frame === undefined) break;
+    if (frame.delay !== step.ms) {
+      note(
+        `frame ${String(index)} (${step.label}) holds ${String(frame.delay)} ms, manifest says ${String(step.ms)}`,
+      );
+    }
+  }
+  const loopMs = gif.frames.reduce((sum, frame) => sum + frame.delay, 0);
+  if (loopMs > LIMITS.maxLoopMs) {
+    note(`one loop is ${String(loopMs)} ms, over the ${String(LIMITS.maxLoopMs)} ms limit`);
+  }
+  if (loopMs > spec.targetLoopMs) {
+    note(`one loop is ${String(loopMs)} ms, over the ${String(spec.targetLoopMs)} ms target`);
+  }
+  if (loopMs < spec.minLoopMs) {
+    note(`one loop is ${String(loopMs)} ms, under the ${String(spec.minLoopMs)} ms target`);
+  }
+  if (gif.bytes > LIMITS.maxBytes) {
+    note(`the gif is ${String(gif.bytes)} bytes, over the ${String(LIMITS.maxBytes)} byte limit`);
   }
 }
 
-const loopMs = gif.frames.reduce((sum, frame) => sum + frame.delay, 0);
-if (loopMs > LIMITS.maxLoopMs) {
-  note(`one loop is ${String(loopMs)} ms, over the ${String(LIMITS.maxLoopMs)} ms limit`);
-}
-if (gif.bytes > LIMITS.maxBytes) {
-  note(`the gif is ${String(gif.bytes)} bytes, over the ${String(LIMITS.maxBytes)} byte limit`);
-}
-
 if (problems.length > 0) {
-  console.error(`docs/preview.gif does not match TOUR (${String(problems.length)} problem(s)):`);
+  console.error(
+    `preview animations do not match the manifest / layout (${String(problems.length)} problem(s)):`,
+  );
   for (const problem of problems) console.error(`  - ${problem}`);
-  console.error("\nRe-run `npm run preview -- --only preview.gif` after changing TOUR or a page.");
+  console.error("\nRe-run `npm run preview -- --all` after changing the manifest or a page.");
   process.exit(1);
 }
 
-const kb = (gif.bytes / 1024).toFixed(1);
-console.log(
-  `docs/preview.gif matches TOUR: ${String(TOUR.length)} frames, ${String(gif.width)}x${String(gif.height)}, ${kb} KB, one loop ${(loopMs / 1000).toFixed(1)} s`,
-);
-console.log(
-  `  ${String(renderedRows)} text rows (the tallest page) + ${String(captionLines)} caption line + ${String(LEGEND.length)} legend lines`,
-);
-for (const [index, step] of TOUR.entries()) {
-  const frame = gif.frames[index];
+for (const { spec, path } of targets) {
+  const gif = readGif(path);
+  const loopMs = gif.frames.reduce((sum, frame) => sum + frame.delay, 0);
+  const kb = (gif.bytes / 1024).toFixed(1);
   console.log(
-    `  ${String(index + 1).padStart(2, "0")} ${step.label.padEnd(26)} ${String(step.ms).padStart(5)} ms  ${(frame.bytes / 1024).toFixed(1)} KB`,
+    `${basename(path)} matches manifest and layout: ${String(spec.frames.length)} frames, ${String(gif.width)}x${String(gif.height)}, ${kb} KB, one loop ${(loopMs / 1000).toFixed(1)} s`,
   );
+  for (const [index, step] of spec.frames.entries()) {
+    const frame = gif.frames[index];
+    console.log(
+      `  ${String(index + 1).padStart(2, "0")} ${step.label.padEnd(26)} ${String(step.ms).padStart(5)} ms  ${(frame.bytes / 1024).toFixed(1)} KB`,
+    );
+  }
 }

@@ -1,0 +1,328 @@
+{
+  "stills": {
+    "preview.png": {
+      "width": 2352,
+      "height": 1026
+    },
+    "preview-tail.png": {
+      "width": 2352,
+      "height": 1120
+    },
+    "preview-chain.png": {
+      "width": 2352,
+      "height": 978
+    },
+    "preview-settings.png": {
+      "width": 2352,
+      "height": 1214
+    },
+    "preview-detach.png": {
+      "width": 2162,
+      "height": 1072
+    },
+    "preview-cards.png": {
+      "width": 2162,
+      "height": 2010
+    },
+    "preview-status.png": {
+      "width": 2148,
+      "height": 510
+    }
+  },
+  "gif": {
+    "width": 979,
+    "height": 831,
+    "padding": 24,
+    "frames": [
+      {
+        "label": "session:prompt",
+        "width": 925,
+        "height": 238
+      },
+      {
+        "label": "session:running",
+        "width": 925,
+        "height": 256
+      },
+      {
+        "label": "session:detach",
+        "width": 925,
+        "height": 353
+      },
+      {
+        "label": "session:card",
+        "width": 931,
+        "height": 426
+      },
+      {
+        "label": "story:start",
+        "width": 925,
+        "height": 500
+      },
+      {
+        "label": "story:open the log",
+        "width": 925,
+        "height": 783
+      },
+      {
+        "label": "story:follow",
+        "width": 925,
+        "height": 783
+      },
+      {
+        "label": "story:finished",
+        "width": 925,
+        "height": 498
+      },
+      {
+        "label": "story:filter running",
+        "width": 925,
+        "height": 500
+      },
+      {
+        "label": "story:filter failed",
+        "width": 925,
+        "height": 500
+      },
+      {
+        "label": "story:search",
+        "width": 925,
+        "height": 500
+      },
+      {
+        "label": "story:keep the query",
+        "width": 925,
+        "height": 536
+      }
+    ],
+    "delays": [
+      1300,
+      1000,
+      1900,
+      1400,
+      1200,
+      1400,
+      1000,
+      1300,
+      800,
+      1300,
+      1300,
+      1000
+    ]
+  },
+  "gifs": {
+    "preview.gif": {
+      "width": 1199,
+      "height": 693,
+      "padding": 32,
+      "frames": [
+        {
+          "label": "session:prompt",
+          "width": 1128,
+          "height": 317
+        },
+        {
+          "label": "session:thinking",
+          "width": 1128,
+          "height": 301
+        },
+        {
+          "label": "session:tool",
+          "width": 1128,
+          "height": 348
+        },
+        {
+          "label": "session:detach",
+          "width": 1128,
+          "height": 324
+        },
+        {
+          "label": "session:card",
+          "width": 1135,
+          "height": 629
+        },
+        {
+          "label": "story:start",
+          "width": 1128,
+          "height": 349
+        },
+        {
+          "label": "story:open the log",
+          "width": 1128,
+          "height": 583
+        },
+        {
+          "label": "story:follow",
+          "width": 1128,
+          "height": 583
+        },
+        {
+          "label": "story:finished",
+          "width": 1128,
+          "height": 349
+        },
+        {
+          "label": "story:filter running",
+          "width": 1128,
+          "height": 302
+        },
+        {
+          "label": "story:filter failed",
+          "width": 1128,
+          "height": 302
+        },
+        {
+          "label": "story:search",
+          "width": 1128,
+          "height": 302
+        },
+        {
+          "label": "story:keep the query",
+          "width": 1128,
+          "height": 364
+        }
+      ],
+      "delays": [
+        1600,
+        1000,
+        1700,
+        2000,
+        1700,
+        1500,
+        1300,
+        1100,
+        1600,
+        1000,
+        1700,
+        1300,
+        1800
+      ]
+    },
+    "preview-loops.gif": {
+      "width": 1199,
+      "height": 663,
+      "padding": 32,
+      "frames": [
+        {
+          "label": "loops:prompt",
+          "width": 1128,
+          "height": 317
+        },
+        {
+          "label": "loops:tool",
+          "width": 1128,
+          "height": 371
+        },
+        {
+          "label": "loops:result",
+          "width": 1135,
+          "height": 582
+        },
+        {
+          "label": "iteration:loops",
+          "width": 1128,
+          "height": 372
+        },
+        {
+          "label": "iteration:older loop 1",
+          "width": 1128,
+          "height": 372
+        },
+        {
+          "label": "iteration:older loop 2",
+          "width": 1128,
+          "height": 372
+        },
+        {
+          "label": "iteration:open loop",
+          "width": 1128,
+          "height": 536
+        },
+        {
+          "label": "iteration:open fire",
+          "width": 1128,
+          "height": 466
+        },
+        {
+          "label": "cmd-loop:open the loop",
+          "width": 1128,
+          "height": 599
+        }
+      ],
+      "delays": [
+        1300,
+        1600,
+        1400,
+        1400,
+        1200,
+        1200,
+        1500,
+        2000,
+        2200
+      ]
+    },
+    "preview-sources.gif": {
+      "width": 1192,
+      "height": 506,
+      "padding": 32,
+      "frames": [
+        {
+          "label": "sources:prompt",
+          "width": 1128,
+          "height": 317
+        },
+        {
+          "label": "sources:tool",
+          "width": 1128,
+          "height": 371
+        },
+        {
+          "label": "sources:result",
+          "width": 1128,
+          "height": 442
+        },
+        {
+          "label": "event-loop:loops",
+          "width": 1128,
+          "height": 372
+        },
+        {
+          "label": "event-loop:older loop 1",
+          "width": 1128,
+          "height": 372
+        },
+        {
+          "label": "event-loop:older loop 2",
+          "width": 1128,
+          "height": 372
+        },
+        {
+          "label": "event-loop:older loop 3",
+          "width": 1128,
+          "height": 372
+        },
+        {
+          "label": "sources:builtin",
+          "width": 1128,
+          "height": 325
+        },
+        {
+          "label": "sources:custom",
+          "width": 1128,
+          "height": 364
+        }
+      ],
+      "delays": [
+        1300,
+        1600,
+        1400,
+        1400,
+        1200,
+        1200,
+        1400,
+        2000,
+        2200
+      ]
+    }
+  }
+}

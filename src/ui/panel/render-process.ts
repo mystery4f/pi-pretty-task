@@ -58,7 +58,7 @@ export function renderProcessDetail(panel: PanelView, row: PanelTaskView, width:
   const tailRows = budget.window;
   const body = fitFields(panel, groups, budget.fields);
   body.push("", theme.fg("muted", " Output tail:"));
-  body.push(...outputBox(panel, width - 2, tailRows));
+  body.push(...outputBox(panel, width, tailRows));
   body.push(theme.fg("muted", ` ${position(panel)}`));
 
   if (panel.notice !== undefined) body.push(theme.fg("warning", `  ${panel.notice}`));
@@ -74,7 +74,7 @@ export function renderProcessDetail(panel: PanelView, row: PanelTaskView, width:
   );
 }
 
-/** The output tail, inside its own thin border so it reads as a window, not a field. */
+/** The output tail: a quiet left rule instead of a box around it (ADR-0075). */
 export function outputBox(
   panel: PanelView,
   width: number,
@@ -82,13 +82,13 @@ export function outputBox(
 ): string[] {
   const theme = panel.theme;
   const inner = Math.max(1, width - 2);
-  const edge = (glyph: string): string => theme.fg("borderAccent", glyph);
+  const edge = theme.fg("borderAccent", "│");
   const row = (content = ""): string => {
     const cut =
       visibleWidth(content) > inner ? truncateToWidth(content, inner, "…", false) : content;
-    return `${edge("│")}${cut}${" ".repeat(Math.max(0, inner - visibleWidth(cut)))}${edge("│")}`;
+    return `${edge} ${cut}`;
   };
-  const lines = [edge(`╭${"─".repeat(inner)}╮`)];
+  const lines: string[] = [];
   if (panel.detailError !== undefined) {
     lines.push(row(theme.fg("error", ` output unavailable: ${panel.detailError}`)));
   } else if (panel.detailLines.length === 0) {
@@ -98,10 +98,9 @@ export function outputBox(
     for (const line of panel.detailLines.slice(from, to)) lines.push(row(` ${line}`));
     if (panel.detailTruncated) lines.push(row(theme.fg("muted", " … older output left out")));
   }
-  // Keep the window the same height whatever the output does: a box that grows
+  // Keep the window the same height whatever the output does: a block that grows
   // and shrinks under the reader's eyes is harder to scan than an empty one.
-  while (lines.length < rows + 1) lines.push(row());
-  lines.push(edge(`╰${"─".repeat(inner)}╯`));
+  while (lines.length < rows) lines.push(edge);
   return lines;
 }
 

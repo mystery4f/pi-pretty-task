@@ -12,9 +12,14 @@ export interface PreviewShot {
   readonly frame?: string;
 }
 
+export interface PreviewGif {
+  readonly out: string;
+  readonly labels: readonly string[];
+}
+
 export interface PreviewPlanInput {
   readonly shots: readonly PreviewShot[];
-  readonly tourLabels: readonly string[];
+  readonly gifs: readonly PreviewGif[];
   readonly diff: FrameDiff | null;
   readonly only: string | undefined;
   readonly all: boolean;
@@ -23,7 +28,7 @@ export interface PreviewPlanInput {
 
 export interface PreviewPlan {
   readonly shots: readonly PreviewShot[];
-  readonly gif: boolean;
+  readonly gifs: readonly string[];
 }
 
 export declare function planPreview(input: PreviewPlanInput): PreviewPlan;

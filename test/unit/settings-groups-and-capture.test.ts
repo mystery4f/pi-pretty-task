@@ -123,7 +123,9 @@ describe("the settings page in groups", () => {
     const lines = panel.render(120);
     expect(lines.join("\n")).toContain("settings.notifyy was ignored");
     // Above the search line: a warning under ten rows is a warning nobody scrolls to.
-    const searchRow = lines.findIndex((line) => line.includes("│ > "));
+    const searchRow = lines.findIndex(
+      (line) => line.includes(" > ") && !line.includes("precedence:"),
+    );
     expect(searchRow).toBeGreaterThan(-1);
     expect(lines.findIndex((line) => line.includes("settings.notifyy"))).toBeLessThan(searchRow);
   });

@@ -87,13 +87,15 @@ const viewOf = (task) => ({
 
 /** The story at this moment: running until `finishStory()`. */
 function storyView() {
-  if (ended) return viewOf(STORY);
+  if (ended) return viewOf({ ...STORY, updatedAt: CLOCK });
   const text = logLines(STORY_ID).slice(0, 12).join("\n");
   return viewOf({
     ...STORY,
     status: "running",
     endedAt: undefined,
     exitCode: undefined,
+    createdAt: CLOCK - 311_884,
+    updatedAt: CLOCK,
     outputBytes: Buffer.byteLength(text),
   });
 }
@@ -103,7 +105,7 @@ export const SOURCE = {
   sessionId: RECORD.source.sessionId.slice(0, 8),
   /** The keys a default load binds: the hint above the panel's keys names the release one. */
   shortcuts: defaultShortcuts(process.platform),
-  list: async () => (detached ? [...OTHERS, storyView().task] : OTHERS).map(viewOf),
+  list: async () => (detached ? [storyView().task, ...OTHERS] : OTHERS).map(viewOf),
   tail: async (id) => {
     const lines = logLines(id);
     const text = (id === STORY_ID && !ended ? lines.slice(0, 12) : lines).join("\n");
