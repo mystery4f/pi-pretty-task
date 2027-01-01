@@ -7,7 +7,7 @@
 ## 背景
 
 - ADR-0072 在根目录 `boot.ts` 里自带 mtime 比较、esbuild 配置、`import.meta.url` 改写、时间戳命名和旧产物清理。
-- 这套启动壳已抽成公共包 `@mystery4f/pi-boot`（0.1.0），本包不再维护一份重复实现；抽取任务见 issue #111 / #114。
+- 这套启动壳已抽成公共包 `@mystery4f/pi-boot`（0.1.0），本包不再维护一份重复实现；抽取任务见 issue #110 / #114。
 
 ## 决策
 
@@ -23,3 +23,8 @@
 - 干净安装只要装了本包的生产依赖，就自带 `@mystery4f/pi-boot` 与其 `esbuild`，不再依赖根包的 devDependencies。
 - `test/integration/boot-cache.test.ts` 的产物匹配改为 `^pi-bundle\.[a-f0-9]{32}\.js$`；仍需验证改源码重建与二次加载复用。
 - 文档索引页加 ADR-0077 行；ADR-0072 不再作为当前启动壳实现的描述。
+
+## 补充 2027-01-02
+
+- `@mystery4f/pi-boot` 的源码在 `mystery4f/m4f-pi-libs` 的 `packages/pi-boot`；`0.1.1` 已通过 CI OIDC Trusted Publisher 发布并带 provenance，本包仍固定 `0.1.0`，升级单独做。
+- 共享库当前状态与后续步骤见 `m4f-pi-libs/docs/handoff-2027-01-02.md`。
