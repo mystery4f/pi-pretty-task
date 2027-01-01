@@ -19,6 +19,10 @@
 - `Space` 不再切换开关（它现在是查询里的空格），`Enter` 是唯一的提交键。
 - 页面结构变了，`docs/preview-frames.txt` 与截图随之重出；`npm run preview:check` 是唯一守住「README 里的图就是代码画出来的那张」的地方。
 
+
+## 修订 2027-01-02
+
+ADR-0079 取代本 ADR 的样式决策与「`SETTING_SPECS` 手写一张表」的形态：唯一来源升格为 `schema/pretty-task.schema.json`，设置页由它动态生成；`All` 页补画分组标题，选中行改为竖条 + 粗体，搜索并入页签行，说明区压缩为两行。输入即搜索、键位重排、写字与生效边界继续有效。
 ## 修订 2026-12-17
 
 ADR-0050 在 `SETTING_SPECS` 中新增 `panel` 分组（页签标签 `PANEL`，排在 `SHORTCUTS` 之后）与两行：`panelHeight`（number）与 `panelPosition`（enum，`editor-slot` / `overlay`）。页签、行、搜索与还原默认继续从同一张表派生，交互键位不变；默认 20 行使 `docs/preview-frames.txt` 与截图按新布局重出。
