@@ -84,6 +84,7 @@
 - [Observation: Event loop expiry now completes on the pump (ADR-0069)](obs-2026-12-29-event-loop-expiry-now-completes-on-the-pump-adr-0069.md)
 - [Observation: ADR-0070: 唤醒源自启动声明（.autostart.json）已接受并实现中](obs-2026-12-30-adr-0070-%E5%94%A4%E9%86%92%E6%BA%90%E8%87%AA%E5%90%AF%E5%8A%A8%E5%A3%B0%E6%98%8E-autostart-json-%E5%B7%B2%E6%8E%A5%E5%8F%97%E5%B9%B6%E5%AE%9E%E7%8E%B0%E4%B8%AD.md)
 - [Observation: Wake bus stale metadata from hard-killed daemon broke Windows CI](obs-2026-12-30-wake-bus-stale-metadata-from-hard-killed-daemon-broke-window.md)
+- [Observation: ADR number collides with main after rebase](obs-2027-01-01-adr-number-collides-with-main-after-rebase.md)
 - [按键分支放错位置：测试全绿、实际不生效](panel-input-branch-nested-passes-tests-live-dead.md)
 - [Diagnosing a pi extension that is installed but not loaded](pi-extension-not-loaded-diagnosis-load-check.md)
 - [pi 扩展实例失效后的 sendMessage 抛出会杀死进程](pi-extension-stale-instance-unhandled-rejection.md)
