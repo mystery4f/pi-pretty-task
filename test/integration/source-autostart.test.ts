@@ -38,7 +38,7 @@ const SOURCE_TEXT = `export default () => ({
   stop() {},
 });\n`;
 
-async function setup() {
+async function setup(sourceText: string = SOURCE_TEXT) {
   const root = await makeTempDir();
   cleanup.push(() => root.dispose());
   const agentDir = join(root.path, "agent");
@@ -49,14 +49,21 @@ async function setup() {
   const sessions = new TaskSessions({ now: () => Date.now() });
   const loops = new LoopTasks({ sessions });
   await loops.attach(scope);
-  const runtime = new EventRuntime({ loops, wakes: wakeDesk, agentDir, projectDir });
+  const logs: string[] = [];
+  const runtime = new EventRuntime({
+    loops,
+    wakes: wakeDesk,
+    agentDir,
+    projectDir,
+    log: (message) => logs.push(message),
+  });
   cleanup.push(async () => {
     await runtime.shutdown();
   });
   const sourcePath = join(userWakeSourcesDirectory(agentDir), "job.ts");
   const autostartPath = join(userWakeSourcesDirectory(agentDir), "job.autostart.json");
   async function writeSource(): Promise<void> {
-    await writeFile(sourcePath, SOURCE_TEXT);
+    await writeFile(sourcePath, sourceText);
   }
   async function writeDeclaration(body: unknown): Promise<void> {
     await writeFile(autostartPath, JSON.stringify(body));
@@ -80,6 +87,7 @@ async function setup() {
     writeDeclaration,
     eventLoops,
     listing,
+    logs,
   };
 }
 
@@ -299,5 +307,161 @@ describe("source autostart on reload", () => {
       expect(source.autostart.loopId).toBe(asEventLoop(after[0]).id);
       expect(source.autostart.problem).toContain("unlisten boom");
     }
+  });
+});
+
+describe("source-defined autostartWhen (ADR-0071)", () => {
+  it("does not call autostartWhen when the source has no declaration", async () => {
+    const s = await setup(`export default () => ({
+  id: "job",
+  autostartWhen() {
+    throw new Error("must not be called");
+  },
+  watch() {},
+  stop() {},
+});\n`);
+    await s.writeSource();
+    await s.runtime.attach(s.scope);
+    expect(await s.eventLoops()).toHaveLength(0);
+    expect((await s.listing())?.autostart).toBeUndefined();
+    expect(s.logs.some((line) => line.includes("could not evaluate autostart condition"))).toBe(
+      false,
+    );
+  });
+
+  it("ands the sidecar when with autostartWhen and creates/arms on a true result", async () => {
+    const key = `PI_PRETTY_TASK_AUTOSTART_WHEN_${String(Math.random()).slice(2)}`;
+    process.env[key] = "1";
+    envMarkers.push(key);
+    const s = await setup(`export default () => ({
+  id: "job",
+  autostartWhen() {
+    return process.env[${JSON.stringify(key)}] === "1";
+  },
+  watch() {},
+  stop() {},
+});\n`);
+    await s.writeSource();
+    await s.writeDeclaration({ when: { path: "missingdir" }, loop: { prompt: "go" } });
+    await s.runtime.attach(s.scope);
+    expect(await s.eventLoops()).toHaveLength(0);
+
+    await s.writeDeclaration({ loop: { prompt: "go" } });
+    await s.runtime.reload(s.scope);
+    const loops = await s.eventLoops();
+    expect(loops).toHaveLength(1);
+    const task = asEventLoop(loops[0]);
+    expect(task.listening).toBe(true);
+    expect((await s.listing())?.autostart).toEqual({
+      status: "ok",
+      met: true,
+      loopId: task.id,
+    });
+  });
+
+  it("accepts a Promise<boolean> and re-evaluates on reload while reusing the module", async () => {
+    const key = `PI_PRETTY_TASK_AUTOSTART_RELOAD_${String(Math.random()).slice(2)}`;
+    process.env[key] = "1";
+    envMarkers.push(key);
+    const s = await setup(`export default () => ({
+  id: "job",
+  async autostartWhen() {
+    return process.env[${JSON.stringify(key)}] === "1";
+  },
+  watch() {},
+  stop() {},
+});\n`);
+    await s.writeSource();
+    await s.writeDeclaration({ loop: { prompt: "go" } });
+    await s.runtime.attach(s.scope);
+    const created = await s.eventLoops();
+    expect(created).toHaveLength(1);
+    const id = asEventLoop(created[0]).id;
+    expect(asEventLoop(created[0]).listening).toBe(true);
+
+    delete process.env[key];
+    const report = await s.runtime.reload(s.scope);
+    expect(report.ok).toBe(true);
+    const after = await s.eventLoops();
+    expect(after).toHaveLength(1);
+    expect(asEventLoop(after[0]).id).toBe(id);
+    expect(asEventLoop(after[0]).listening).toBe(false);
+    expect((await s.listing())?.autostart).toEqual({ status: "ok", met: false, loopId: id });
+  });
+
+  it("treats non-boolean, thrown and rejected conditions as unmet with a problem and log line", async () => {
+    const cases: Array<[string, string]> = [
+      ["nonboolean", 'return "true";'],
+      ["throw", 'throw new Error("condition boom");'],
+      ["reject", 'return Promise.reject(new Error("condition rejected"));'],
+    ];
+    for (const [label, body] of cases) {
+      const s = await setup(`export default () => ({
+  id: "job",
+  autostartWhen() {
+    ${body}
+  },
+  watch() {},
+  stop() {},
+});\n`);
+      await s.writeSource();
+      await s.writeDeclaration({ loop: { prompt: "go" } });
+      await s.runtime.attach(s.scope);
+      expect(await s.eventLoops(), label).toHaveLength(0);
+      const source = await s.listing();
+      expect(source?.status, label).toBe("loaded");
+      expect(source?.autostart?.status, label).toBe("ok");
+      if (source?.autostart?.status === "ok") {
+        expect(source.autostart.met, label).toBe(false);
+        expect(source.autostart.problem, label).toContain(
+          "could not evaluate autostart condition for job",
+        );
+      }
+      expect(
+        s.logs.some((line) => line.includes("could not evaluate autostart condition for job")),
+        label,
+      ).toBe(true);
+    }
+  });
+
+  it("keeps the source watchable after a condition failure", async () => {
+    const s = await setup(`export default () => ({
+  id: "job",
+  autostartWhen() {
+    throw new Error("condition boom");
+  },
+  watch() {},
+  stop() {},
+});\n`);
+    await s.writeSource();
+    await s.writeDeclaration({ loop: { prompt: "go" } });
+    await s.runtime.attach(s.scope);
+    expect((await s.listing())?.status).toBe("loaded");
+
+    const view = await s.loops.createEvent({
+      ...s.scope,
+      source: "job",
+      prompt: "manual",
+    });
+    await s.runtime.listen({ ...s.scope, id: view.task.id });
+    const listening = asEventLoop(await s.loops.get(s.scope, view.task.id));
+    expect(listening.listening).toBe(true);
+  });
+
+  it("evaluates autostartWhen on the base source object regardless of loop.params", async () => {
+    const s = await setup(`export default (ctx) => ({
+  id: "job",
+  autostartWhen() {
+    return ctx.params === undefined;
+  },
+  watch() {},
+  stop() {},
+});\n`);
+    await s.writeSource();
+    await s.writeDeclaration({ loop: { prompt: "go", params: { flag: "off" } } });
+    await s.runtime.attach(s.scope);
+    const loops = await s.eventLoops();
+    expect(loops).toHaveLength(1);
+    expect(asEventLoop(loops[0]).params).toEqual({ flag: "off" });
   });
 });

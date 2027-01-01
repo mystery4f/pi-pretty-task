@@ -99,6 +99,44 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Maximum time the host waits for a source's `autostartWhen` (ADR-0071). */
+export const AUTOSTART_CONDITION_TIMEOUT_MS = 3000;
+
+/** Outcome of evaluating a source-defined autostart condition. */
+export type AutostartWhenResult =
+  | { readonly ok: true; readonly met: boolean }
+  | { readonly ok: false; readonly reason: string };
+
+/**
+ * Call a source's `autostartWhen` thunk with a bounded wait (ADR-0071). A
+ * synchronous throw, rejection, non-boolean return or timeout becomes
+ * `{ ok: false, reason }`; only a real boolean counts.
+ */
+export async function evaluateAutostartWhen(
+  evaluate: () => unknown,
+  timeoutMs: number = AUTOSTART_CONDITION_TIMEOUT_MS,
+): Promise<AutostartWhenResult> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const raw = evaluate();
+    const value = await Promise.race([
+      Promise.resolve(raw),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`timed out after ${timeoutMs}ms`)), timeoutMs);
+      }),
+    ]);
+    if (typeof value !== "boolean") {
+      const kind = value === null ? "null" : typeof value;
+      return { ok: false, reason: `autostartWhen must return a boolean (got ${kind})` };
+    }
+    return { ok: true, met: value };
+  } catch (error) {
+    return { ok: false, reason: errorMessage(error) };
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

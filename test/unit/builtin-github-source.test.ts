@@ -1,9 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { execFile } from "node:child_process";
+import { describe, expect, it, vi } from "vitest";
 import {
   createGitHubWakeSource,
   GITHUB_POLL_INTERVAL_MS,
   parseGitHubNotifications,
+  runGhCli,
 } from "../../src/sources/builtin/github.js";
+
+vi.mock("node:child_process", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:child_process")>();
+  return { ...actual, execFile: vi.fn() };
+});
+
 import type { WakeEventInput, WakeSource, WakeSourceContext } from "../../src/sources/contract.js";
 
 interface Poll {
@@ -156,5 +164,50 @@ describe("built-in GitHub wake source", () => {
       JSON.stringify([[firstNotification], [subscribedNotification, secondNotification]]),
     );
     expect(parsed.map((notification) => notification.id)).toEqual(["2", "1"]);
+  });
+});
+
+describe("runGhCli transient retries", () => {
+  it("retries transient failures with backoff and returns the eventual output", async () => {
+    vi.useFakeTimers();
+    try {
+      const mockExec = vi.mocked(execFile);
+      let calls = 0;
+      mockExec.mockImplementation(((
+        _file: string,
+        _args: readonly string[],
+        _options: unknown,
+        callback: (error: Error | null, stdout: string, stderr: string) => void,
+      ) => {
+        calls += 1;
+        if (calls < 3) callback(new Error("read ECONNRESET"), "", "read ECONNRESET");
+        else callback(null, "ok\n", "");
+        return undefined;
+      }) as never);
+      const pending = runGhCli(["api", "notifications"]);
+      await vi.advanceTimersByTimeAsync(500);
+      await vi.advanceTimersByTimeAsync(1500);
+      await expect(pending).resolves.toBe("ok\n");
+      expect(calls).toBe(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not retry a non-transient failure", async () => {
+    const mockExec = vi.mocked(execFile);
+    let calls = 0;
+    mockExec.mockImplementation(((
+      _file: string,
+      _args: readonly string[],
+      _options: unknown,
+      callback: (error: Error | null, stdout: string, stderr: string) => void,
+    ) => {
+      calls += 1;
+      callback(new Error("HTTP 404: Not Found"), "", "HTTP 404: Not Found");
+      return undefined;
+    }) as never);
+    await expect(runGhCli(["api", "notifications"])).rejects.toThrow("HTTP 404");
+    expect(calls).toBe(1);
   });
 });

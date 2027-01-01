@@ -155,6 +155,12 @@ log) while the source keeps loading. Copyable example:
   exists (`stat`), a relative one resolved against the session directory; both
   present means both must hold. Only these two pure-data predicates — no
   commands, no network.
+- `autostartWhen({ cwd })` (optional, on the base source object): the host calls
+  it only on `attach`/`reload` when a valid declaration exists, never during
+  discovery and never on a `loop.params` instance; only a real boolean counts,
+  `throw new Error(...)` gives the reason, and a non-boolean/throw/rejection/
+  3-second timeout is unmet with the reason logged and shown as
+  `autostart.problem` while the source still loads and watches.
 - `loop` (required): a subset of `pretty_task_loop_create_event` fields —
   `prompt` (required, non-empty), `name`, `params` (loop instance selector,
   validated like a loop's own `params`, at most 4096 bytes), `guard`, `maxFires`,
@@ -189,7 +195,12 @@ A source may import third-party packages declared in the work directory's
 the plugin's declarations in the editor and are stripped before execution.
 
 ```ts
-import type { WakeEmit, WakeSource, WakeSourceContext } from "pi-pretty-task/wake-source";
+import type {
+  WakeEmit,
+  WakeSource,
+  WakeSourceAutostartContext,
+  WakeSourceContext,
+} from "pi-pretty-task/wake-source";
 
 export default (ctx: WakeSourceContext): WakeSource => ({
   id: "mail", // required, non-empty string
@@ -201,6 +212,10 @@ export default (ctx: WakeSourceContext): WakeSource => ({
   },
   stop() {
     // required, idempotent; late emit() calls are dropped after this
+  },
+  autostartWhen(context: WakeSourceAutostartContext): boolean | Promise<boolean> {
+    // optional; called only on attach/reload when a valid .autostart.json exists
+    return context.cwd.length > 0;
   },
   fetchDetail(key: string): unknown | Promise<unknown> {
     // optional; return undefined for an unknown key

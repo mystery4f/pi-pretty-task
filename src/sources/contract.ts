@@ -18,6 +18,8 @@
  * declaring when a fresh session should create and arm an event loop on that
  * source; it is pure data read beside the source, outside the trust hash, and an
  * invalid one never skips the source (ADR-0070).
+ * A source may also implement `autostartWhen(context)` to add a code-defined
+ * condition to that declaration (ADR-0071).
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
@@ -101,6 +103,15 @@ export interface WakeSourceContext {
   readonly params?: Readonly<Record<string, unknown>>;
 }
 
+/**
+ * Context passed to a source's `autostartWhen` (ADR-0071): only the session
+ * directory. The source's own directory, fixed params and time come from the
+ * factory `ctx` closure.
+ */
+export interface WakeSourceAutostartContext {
+  readonly cwd: string;
+}
+
 /** What the factory returns; validated before the source is ever started. */
 export interface WakeSource {
   readonly id: string;
@@ -121,6 +132,15 @@ export interface WakeSource {
   stop(): void | Promise<void>;
   /** Optional lookup returning the full detail for one key, sync or async. */
   fetchDetail?(key: string): unknown | Promise<unknown>;
+  /**
+   * Optional extra autostart condition (ADR-0071): called by the host only on
+   * `attach` and `reload`, only when a valid `.autostart.json` exists, on the
+   * base source object (not a params instance). Returns true/false or a Promise
+   * of one; any non-boolean is unmet. Throw to give a reason: the message goes
+   * to the log and `wake_sources.autostart.problem`. Not called during
+   * discovery/loading; host waits at most 3 seconds.
+   */
+  autostartWhen?(context: WakeSourceAutostartContext): boolean | Promise<boolean>;
 }
 
 /** The module shape a `.ts` file (or a reserved built-in) must expose. */
@@ -259,6 +279,9 @@ export function checkSourceShape(value: unknown): SourceShapeCheck {
   }
   if (value.fetchDetail !== undefined && typeof value.fetchDetail !== "function") {
     return { ok: false, reason: "source fetchDetail must be a function when present" };
+  }
+  if (value.autostartWhen !== undefined && typeof value.autostartWhen !== "function") {
+    return { ok: false, reason: "source autostartWhen must be a function when present" };
   }
   const versionProblem = checkSourceApiVersion(value.apiVersion);
   if (versionProblem !== undefined) return { ok: false, reason: versionProblem };

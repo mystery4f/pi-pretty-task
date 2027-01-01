@@ -19,6 +19,7 @@ import {
   canonicalizeBusInstance,
   effectiveWakeParams,
   evaluateAutostartCondition,
+  evaluateAutostartWhen,
   type LoadedWakeSource,
   loadWakeSources,
   readWakePresence,
@@ -338,7 +339,8 @@ export class EventRuntime {
       const matched = views.find(
         (view) => view.task.kind === "event-loop" && view.task.autoStartFile === file,
       );
-      let met: boolean;
+      let met = false;
+      let problem: string | undefined;
       try {
         met = await evaluateAutostartCondition(declaration.when, {
           env: process.env,
@@ -350,6 +352,19 @@ export class EventRuntime {
         this.log(message);
         session.autostart.set(file, { met: false, problem: message });
         continue;
+      }
+      const handle = entry.handle;
+      if (met && handle?.hasAutostartWhen() === true) {
+        const evaluated = await evaluateAutostartWhen(() =>
+          handle.callAutostartWhen({ cwd: scope.cwd }),
+        );
+        if (evaluated.ok) {
+          met = evaluated.met;
+        } else {
+          met = false;
+          problem = `could not evaluate autostart condition for ${sourceId}: ${evaluated.reason}`;
+          this.log(problem);
+        }
       }
       if (met) {
         if (matched === undefined) {
@@ -399,19 +414,23 @@ export class EventRuntime {
           session.autostart.set(file, { met: true, loopId: matched.task.id });
         }
       } else {
-        let problem: string | undefined;
+        let failure: string | undefined;
         if (matched !== undefined && matched.task.kind === "event-loop" && matched.task.listening) {
           try {
             await this.unlisten({ ...scope, id: matched.task.id });
           } catch (error) {
-            problem = `could not autostart event loop ${matched.task.id} for ${file}: ${errorMessage(error)}`;
-            this.log(problem);
+            failure = `could not autostart event loop ${matched.task.id} for ${file}: ${errorMessage(error)}`;
+            this.log(failure);
           }
         }
+        const unmetProblem =
+          problem !== undefined && failure !== undefined
+            ? `${problem}; ${failure}`
+            : (problem ?? failure);
         session.autostart.set(file, {
           met: false,
           ...(matched === undefined ? {} : { loopId: matched.task.id }),
-          ...(problem === undefined ? {} : { problem }),
+          ...(unmetProblem === undefined ? {} : { problem: unmetProblem }),
         });
       }
     }

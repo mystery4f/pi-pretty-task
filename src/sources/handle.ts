@@ -18,6 +18,7 @@ import {
   type WakeEmit,
   type WakeEventSink,
   type WakeSource,
+  type WakeSourceAutostartContext,
   type WakeSourceLayer,
 } from "./contract.js";
 import {
@@ -169,6 +170,18 @@ export class LoadedWakeSource {
       throw new Error(`wake source ${this.id} does not define fetchDetail(key)`);
     }
     return await fetch.call(this.source, key);
+  }
+
+  /** Whether the source defines a source-defined autostart condition (ADR-0071). */
+  hasAutostartWhen(): boolean {
+    return typeof this.source.autostartWhen === "function";
+  }
+
+  /** Invoke autostartWhen on this base source object (ADR-0071). */
+  callAutostartWhen(context: WakeSourceAutostartContext): unknown {
+    const condition = this.source.autostartWhen;
+    if (typeof condition !== "function") return undefined;
+    return condition.call(this.source, context);
   }
 
   /** Stop the source once: late emits drop, signal aborts, poll timers clear, state flushes. */

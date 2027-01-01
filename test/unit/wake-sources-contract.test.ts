@@ -16,6 +16,7 @@ import {
   WAKE_DETAIL_MAX_CHARS,
   WAKE_PAYLOAD_COMBINED_MAX_CHARS,
   WAKE_PAYLOAD_MAX_CHARS,
+  WAKE_SOURCE_API_VERSION,
   WAKE_TRUNCATED_MARKER,
   WakeDedupeRing,
   type WakeEvent,
@@ -256,6 +257,27 @@ describe("WakeSource shape with optional exclusive", () => {
       expect(checkSourceShape(make(value))).toEqual({
         ok: false,
         reason: "source exclusive must be a boolean when present",
+      });
+    }
+  });
+});
+
+describe("WakeSource shape with optional autostartWhen", () => {
+  it("accepts absent and function, rejects non-function values, keeps apiVersion 1", () => {
+    const make = (autostartWhen?: unknown): unknown => ({
+      id: "x",
+      ...(autostartWhen === undefined ? {} : { autostartWhen }),
+      apiVersion: 1,
+      watch() {},
+      stop() {},
+    });
+    expect(WAKE_SOURCE_API_VERSION).toBe(1);
+    expect(checkSourceShape(make()).ok).toBe(true);
+    expect(checkSourceShape(make(() => true)).ok).toBe(true);
+    for (const value of ["true", 1, true, null, {}, []]) {
+      expect(checkSourceShape(make(value))).toEqual({
+        ok: false,
+        reason: "source autostartWhen must be a function when present",
       });
     }
   });

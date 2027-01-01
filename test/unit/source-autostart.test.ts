@@ -8,12 +8,14 @@
  */
 
 import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
+  AUTOSTART_CONDITION_TIMEOUT_MS,
   autostartPathExists,
   autostartStatus,
   evaluateAutostartCondition,
+  evaluateAutostartWhen,
   parseWakeAutostartConfig,
   type WakeAutostartCondition,
   wakeAutostartConfigPath,
@@ -207,6 +209,32 @@ describe("autostartStatus listing shape", () => {
     expect(autostartStatus({ file: FILE, reason: "bad json" }, undefined)).toEqual({
       status: "invalid",
       reason: "bad json",
+    });
+  });
+});
+
+describe("evaluateAutostartWhen", () => {
+  it("bounds a never-settling condition at the 3 second timeout", async () => {
+    vi.useFakeTimers();
+    try {
+      expect(AUTOSTART_CONDITION_TIMEOUT_MS).toBe(3000);
+      const pending = evaluateAutostartWhen(() => new Promise<boolean>(() => {}));
+      await vi.advanceTimersByTimeAsync(AUTOSTART_CONDITION_TIMEOUT_MS);
+      await expect(pending).resolves.toEqual({ ok: false, reason: "timed out after 3000ms" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("accepts booleans and rejects non-booleans", async () => {
+    await expect(evaluateAutostartWhen(() => true)).resolves.toEqual({ ok: true, met: true });
+    await expect(evaluateAutostartWhen(() => Promise.resolve(false))).resolves.toEqual({
+      ok: true,
+      met: false,
+    });
+    await expect(evaluateAutostartWhen(() => "true")).resolves.toEqual({
+      ok: false,
+      reason: "autostartWhen must return a boolean (got string)",
     });
   });
 });
