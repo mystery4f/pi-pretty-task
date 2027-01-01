@@ -219,6 +219,39 @@ A prompt loop is a clock: every fire delivers a message into the session and sta
 
 Event loops wake only when a discovered wake source reports something: a built-in source ships with the package, or a TypeScript module (`sources/*.ts`) placed in a work directory. `pretty_task_loop_create_event` names the source, and `pretty_task_loop_listen` arms it for this session (pass `listen: true` at create to arm it in the same call).
 
+### Quick guide
+
+Built-in GitHub sources need no source file. Authenticate `gh` first (`gh auth login`, or set `GH_TOKEN` / `GITHUB_TOKEN`), then create an event loop naming the source and arm it in the same call:
+
+```text
+pretty_task_loop_create_event source: "github", prompt: "Check new GitHub notifications and decide what needs action.", listen: true
+```
+
+`github-pr` and `github-issue` work the same way. `pretty_task_wake_sources` shows the discovered sources and whether a loop is listening.
+
+For a custom source:
+
+- Put `~/.pi/agent/pretty-task/sources/<name>.ts` at user level (loaded automatically), or `<project>/.pi/pretty-task/sources/<name>.ts` at project level (needs `/pretty-task-trust-source` before it runs).
+- Default-export a factory; the minimal shape is:
+
+```ts
+import type { WakeEmit, WakeSource, WakeSourceContext } from "pi-pretty-task/wake-source";
+
+export default (ctx: WakeSourceContext): WakeSource => ({
+  id: "my-source",
+  describe: "What this source watches",
+  watch(emit: WakeEmit, signal?: AbortSignal) {
+    ctx.poll(60_000, async () => {
+      // check the outside world; call emit({ key: "unique-key" }) for something new
+    });
+  },
+  stop() {},
+});
+```
+
+- Run `/pretty-task-reload-sources`, inspect `pretty_task_wake_sources`, trust a project source with `/pretty-task-trust-source`, and try `/pretty-task-test-source <id> --listen 5` before creating the loop: `pretty_task_loop_create_event source: "<id>", prompt: "...", listen: true` (optional `params: {...}`).
+- Declare third-party dependencies in that work directory's `package.json`; the plugin installs them on reload. Sibling `<stem>.params.json` and `<stem>.autostart.json` files are described below, and the bundled `pretty-task-sources` skill has the full contract and examples.
+
 ### Built-in GitHub sources
 
 Three GitHub wake sources ship with the package and need no source file:
@@ -233,8 +266,8 @@ All three use the authenticated `gh` CLI every 120 seconds; a cold start records
 
 A wake source is a TypeScript module (`sources/*.ts`) placed in a work directory:
 
-- `~/.pi/agent/pretty-task/` — user level, loaded automatically.
-- `<project>/.pi/pretty-task/` — project level, trusted per file content with `/pretty-task-trust-source`.
+- `~/.pi/agent/pretty-task/sources/*.ts` — user level, loaded automatically.
+- `<project>/.pi/pretty-task/sources/*.ts` — project level, trusted per file content with `/pretty-task-trust-source`.
 
 Each work directory carries a `package.json` for third-party dependencies (installed on reload when its declaration changes) and a generated `tsconfig.json` that maps `pi-pretty-task/wake-source` to the plugin's types; discovery, the `ctx` contract and dedupe are described in [ADR-0056](docs/adr/0056-wake-sources-are-zero-import-factories.md) and [ADR-0057](docs/adr/0057-wake-sources-are-typescript-workspaces.md), the optional `AbortSignal` passed to `watch(emit, signal)` in [ADR-0060](docs/adr/0060-wake-source-watch-takes-an-abort-signal.md), per-session arming in [ADR-0036](docs/adr/0036-a-trigger-source-is-armed-per-session.md); the bundled `pretty-task-sources` skill walks through writing one.
 
