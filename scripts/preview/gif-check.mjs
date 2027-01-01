@@ -89,8 +89,8 @@ const renderedRows = (() => {
   const body = tour.find((frame) => frame.lines.length === rows)?.lines ?? [];
   return (body.at(-1) ?? "x").trim() === "" ? rows - 1 : rows;
 })();
-// A caption plus the legend are DOM text, not terminal rows: they stand in for
-// the pre's bottom padding, so 1 caption + 3 legend lines add 4 × 19 px and 16 px once.
+// The caption bar sits under the title bar and the legend below the window: both
+// are 19 px DOM rows, so 1 caption + 3 legend lines add 4 × 19 px and nothing else.
 const captionLines = 1;
 const expectedHeight =
   CANVAS_CHROME + LINE_HEIGHT * renderedRows + LINE_HEIGHT * (captionLines + LEGEND.length);

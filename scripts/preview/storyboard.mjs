@@ -19,7 +19,7 @@
  * a typed letter is not a key the panel binds. `surface` names the user-visible
  * surface the frame proves, one of `SURFACES`.
  *
- * `ms` is how long the frame stays, `topic` is the subtitle drawn under the window, and `mark` is the
+ * `ms` is how long the frame stays, `topic` is the subtitle drawn under the title bar, and `mark` is the
  * phrase both `README.md`'s gif alt text and the `docs/previews.md` row must contain,
  * in this same order — that is what keeps the three descriptions from drifting apart.
  *
