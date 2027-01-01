@@ -15,9 +15,13 @@
  * without a local `node_modules`. A `.mjs` entry is native-imported by jiti
  * and skips those aliases, failing in a clean install.
  *
+ * Each rebuild writes a fresh timestamped filename: jiti normalizes dynamic
+ * import specifiers by stripping query strings, so `?v=<mtime>` keeps returning
+ * the cached module. A new path is the cache bust.
+ *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -25,7 +29,13 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(root, "src");
-const bundlePath = join(root, "dist", "pi-bundle.js");
+const distDir = join(root, "dist");
+const BUNDLE_PATTERN = /^pi-bundle\..+\.js$/;
+
+interface Bundle {
+  path: string;
+  mtime: number;
+}
 
 function newestMtime(dir: string): number {
   let newest = 0;
@@ -37,21 +47,40 @@ function newestMtime(dir: string): number {
   return newest;
 }
 
-function bundleIsFresh(): boolean {
+function listBundles(): Bundle[] {
   try {
-    return statSync(bundlePath).mtimeMs >= newestMtime(srcDir);
+    return readdirSync(distDir)
+      .filter((name) => BUNDLE_PATTERN.test(name))
+      .map((name) => {
+        const path = join(distDir, name);
+        return { path, mtime: statSync(path).mtimeMs };
+      });
   } catch {
-    return false;
+    return [];
   }
 }
 
-async function buildBundle(): Promise<void> {
+function newestBundle(): Bundle | null {
+  const bundles = listBundles();
+  bundles.sort((a, b) => b.mtime - a.mtime);
+  return bundles[0] ?? null;
+}
+
+function bundleIsFresh(bundle: Bundle | null): boolean {
+  return bundle !== null && bundle.mtime >= newestMtime(srcDir);
+}
+
+async function buildBundle(): Promise<string> {
   const { build } = createRequire(import.meta.url)("esbuild") as typeof import("esbuild");
-  const outDir = dirname(bundlePath);
+  mkdirSync(distDir, { recursive: true });
+  let stamp = Date.now();
+  while (existsSync(join(distDir, `pi-bundle.${String(stamp)}.js`))) stamp += 1;
+  const outfile = join(distDir, `pi-bundle.${String(stamp)}.js`);
+  const outDir = dirname(outfile);
   await build({
     absWorkingDir: root,
     entryPoints: [join(srcDir, "index.ts")],
-    outfile: bundlePath,
+    outfile,
     bundle: true,
     format: "esm",
     platform: "node",
@@ -75,14 +104,24 @@ async function buildBundle(): Promise<void> {
       },
     ],
   });
+  // dist/ keeps one bundle: drop the older timestamped files and any legacy name.
+  for (const name of readdirSync(distDir)) {
+    if (!name.startsWith("pi-bundle") || !name.endsWith(".js")) continue;
+    const path = join(distDir, name);
+    if (path !== outfile) rmSync(path, { force: true });
+  }
+  return outfile;
+}
+
+async function resolveBundle(): Promise<string> {
+  const current = newestBundle();
+  if (bundleIsFresh(current)) return current.path;
+  return buildBundle();
 }
 
 export default async function extension(pi: ExtensionAPI): Promise<void> {
-  if (!bundleIsFresh()) await buildBundle();
-  // Bust the ESM cache when the bundle is rebuilt; a plain file URL keeps the
-  // first import for the life of the process even after `/reload`.
-  const version = statSync(bundlePath).mtimeMs;
-  const mod = (await import(`${pathToFileURL(bundlePath).href}?v=${String(version)}`)) as {
+  const bundlePath = await resolveBundle();
+  const mod = (await import(pathToFileURL(bundlePath).href)) as {
     default: (pi: ExtensionAPI) => void;
   };
   mod.default(pi);

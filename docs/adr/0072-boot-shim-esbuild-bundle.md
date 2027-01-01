@@ -39,3 +39,5 @@
 `esbuild` 从 devDependencies 挪到 dependencies（仍为 `0.28.2`）。原决定在干净安装下不成立：npm 安装不会装依赖包的 devDependencies，pi 装 git 包也跑 `install --omit=dev --legacy-peer-deps`，而 `dist/pi-bundle.js` 被 gitignore、prepack 只跑 tsc，导致 `boot.mjs` 启动即报 `Cannot find module 'esbuild'`；`boot.mjs` 的打包逻辑、缓存失效查询和其余决定不变。代价是每个安装多带一份 esbuild（约 10MB）。
 
 启动壳从 `boot.mjs` 改为 `boot.ts`（`pi.extensions` 指 `./boot.ts`，`files` 补 `"boot.ts"`），打包逻辑不变。原 `.mjs` 在干净安装下还有第二个断点：pi 的加载器用 jiti 并给 `@earendil-works/pi-coding-agent` 等 peer 包配了 alias，但 jiti 对 `.mjs` 走原生 import，不经过 alias，打包产物里 `packages: "external"` 留下的 peer 导入在干净环境报 `Cannot find package '@earendil-works/pi-coding-agent'`。`.ts` 入口由 jiti 转译，动态 `import()` 经过 alias，peer 依赖按 pi 自带模块解析；根目录 `boot.ts` 因此进入 biome includes，语法与类型由 `npm run lint` 检查。
+
+第三处修订：缓存失效从 `?v=<mtime>` 查询串改为带时间戳的产物文件名 `dist/pi-bundle.<stamp>.js`，加载时导入该文件路径，重建后删除旧的 `pi-bundle*.js`，`dist/` 只留一个产物。原因：jiti 2.7.0 会把动态 `import()` 的 specifier 归一成文件路径并丢掉 query，同一路径换 query 仍拿回旧模块，`/reload` 吃旧代码；新文件名才能让 jiti 当新模块加载。
