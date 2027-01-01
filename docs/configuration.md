@@ -289,7 +289,7 @@ settings.shortcuts.tasks (from project) and settings.shortcuts.release (from age
 
 ```json
 {
-  "$schema": "https://unpkg.com/pi-pretty-task/src/config/pretty-task.schema.json",
+  "$schema": "https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/src/config/pretty-task.schema.json",
   "settings": {
     "outputCapBytes": 20971520,
     "maxRunningTasks": 20,

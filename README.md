@@ -345,7 +345,7 @@ Every task's child process starts with `PYTHONUNBUFFERED=1`: Python block-buffer
 
 ## Configuration
 
-Every setting lives in a `pretty-task.json` file — `<project>/.pi/pretty-task.json` (`"settings"`) wins over `~/.pi/agent/pretty-task.json` (`"settings"`), and built-in defaults sit underneath — and can also be inspected and edited from the `/pretty-task-tasks` panel by pressing `s`. A value that cannot be honoured fails the extension load with the key or file name instead of silently falling back. Every file references one JSON Schema — `"$schema": "https://unpkg.com/pi-pretty-task/src/config/pretty-task.schema.json"` — which is the single source the key list, the validation and the settings page are generated from (ADR-0079); any save the extension makes stamps the reference in as the first key, and a file without it loads silently.
+Every setting lives in a `pretty-task.json` file — `<project>/.pi/pretty-task.json` (`"settings"`) wins over `~/.pi/agent/pretty-task.json` (`"settings"`), and built-in defaults sit underneath — and can also be inspected and edited from the `/pretty-task-tasks` panel by pressing `s`. A value that cannot be honoured fails the extension load with the key or file name instead of silently falling back. Every file references one JSON Schema — `"$schema": "https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/src/config/pretty-task.schema.json"` — which is the single source the key list, the validation and the settings page are generated from (ADR-0079); any save the extension makes stamps the reference in as the first key, and a file without it loads silently.
 
 | Key (`"settings"`) | Default | Meaning |
 |---|---|---|

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://unpkg.com/pi-pretty-task/src/config/pretty-task.schema.json",
+  "$id": "https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/src/config/pretty-task.schema.json",
   "title": "pi-pretty-task configuration",
   "description": "The one source of truth for pretty-task.json (ADR-0079). Setting keys, defaults, validation and the settings page are all derived from this file. The x-* keywords are this package's own annotations; editors use the standard keywords for completion and validation.",
   "type": "object",

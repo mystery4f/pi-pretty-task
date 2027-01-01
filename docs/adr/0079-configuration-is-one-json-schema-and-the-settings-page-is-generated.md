@@ -14,7 +14,7 @@
 ## 决策
 
 - **唯一来源是一份真正的 JSON Schema 文件**：`src/config/pretty-task.schema.json`（draft 2020-12；落 `src/` 是因为 tsconfig `rootDir=src` 且 npm 本来就发布整个 `src/`，不另建顶层 `schema/` 目录），每个设置叶子带 `x-label`、`x-summary`、`x-group`、`x-control`、`x-env`、`x-reload`、`x-platform` 注解与 `default`、数值上下限、枚举。`KNOWN_SETTING_KEYS`、`SETTING_ENV_BY_KEY`、`RELOAD_REQUIRED_SETTING_KEYS`、`SettingsFileLayer` 的键集合、配置文件校验、`SETTING_SPECS` 全部由它派生；加一个键只改 schema 一处。运行态 `Settings`（含解析后的快捷键）仍是手写类型。
-- **`pretty-task.json` 必须引用它。** 扩展写出的文件第一个键恒为 `"$schema": "https://unpkg.com/pi-pretty-task/src/config/pretty-task.schema.json"`（npm 发布物即 schema 载体，`src/` 已在发布清单内，`package.json` 不用加 `files` 项）；读取时缺失 `$schema` 静默不警告（老板 2027-01-02 明令去掉该警告），下一次由扩展发起的保存自动补上。旧扁平键名的拒绝策略（ADR-0039）不变。
+- **`pretty-task.json` 必须引用它。** 扩展写出的文件第一个键恒为 `"$schema": "https://raw.githubusercontent.com/mystery4f/pi-pretty-task/main/src/config/pretty-task.schema.json"`（JSON Schema 直接取仓库里的那份文件，不再依赖 npm/unpkg）；读取时缺失 `$schema` 静默不警告（老板 2027-01-02 明令去掉该警告），下一次由扩展发起的保存自动补上。旧扁平键名的拒绝策略（ADR-0039）不变。
 - **校验用 typebox 的 `Compile`**（`typebox/compile`，已是 peer 依赖，实测可编译带 `x-` 注解的 schema），编译一次缓存；报错沿用现有逐键文案，由 schema 约束映射生成，不新增 ajv 类依赖。
 - **设置页动态生成**：`SETTING_SPECS` 改为从 schema JSON 派生的常量，UI 不再持有任何键清单；分组顺序、页签标签仍由分组元数据给出。
 - **页面重排（取代 ADR-0047 的样式决策）**：
