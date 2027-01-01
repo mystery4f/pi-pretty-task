@@ -9,18 +9,25 @@
  * source file is rewritten to point at the file on disk, so paths into `src/`
  * resolve exactly as they do when loading the source directly.
  *
+ * This entry stays `.ts` on purpose: jiti transforms `.ts` and intercepts its
+ * dynamic `import()` with the loader's aliases, so the bundle's external peer
+ * imports (`@earendil-works/pi-coding-agent`, `pi-tui`, `typebox`) resolve
+ * without a local `node_modules`. A `.mjs` entry is native-imported by jiti
+ * and skips those aliases, failing in a clean install.
+ *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(root, "src");
 const bundlePath = join(root, "dist", "pi-bundle.js");
 
-function newestMtime(dir) {
+function newestMtime(dir: string): number {
   let newest = 0;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
@@ -30,7 +37,7 @@ function newestMtime(dir) {
   return newest;
 }
 
-function bundleIsFresh() {
+function bundleIsFresh(): boolean {
   try {
     return statSync(bundlePath).mtimeMs >= newestMtime(srcDir);
   } catch {
@@ -38,8 +45,8 @@ function bundleIsFresh() {
   }
 }
 
-async function buildBundle() {
-  const { build } = createRequire(import.meta.url)("esbuild");
+async function buildBundle(): Promise<void> {
+  const { build } = createRequire(import.meta.url)("esbuild") as typeof import("esbuild");
   const outDir = dirname(bundlePath);
   await build({
     absWorkingDir: root,
@@ -54,8 +61,8 @@ async function buildBundle() {
     plugins: [
       {
         name: "keep-source-url",
-        setup(build) {
-          build.onLoad({ filter: /[\\/]src[\\/].*\.ts$/ }, (args) => {
+        setup(esbuild) {
+          esbuild.onLoad({ filter: /[\\/]src[\\/].*\.ts$/ }, (args) => {
             const source = readFileSync(args.path, "utf8");
             if (!source.includes("import.meta.url")) {
               return { contents: source, loader: "ts" };
@@ -70,11 +77,13 @@ async function buildBundle() {
   });
 }
 
-export default async function extension(pi) {
+export default async function extension(pi: ExtensionAPI): Promise<void> {
   if (!bundleIsFresh()) await buildBundle();
   // Bust the ESM cache when the bundle is rebuilt; a plain file URL keeps the
   // first import for the life of the process even after `/reload`.
   const version = statSync(bundlePath).mtimeMs;
-  const mod = await import(`${pathToFileURL(bundlePath).href}?v=${String(version)}`);
-  return mod.default(pi);
+  const mod = (await import(`${pathToFileURL(bundlePath).href}?v=${String(version)}`)) as {
+    default: (pi: ExtensionAPI) => void;
+  };
+  mod.default(pi);
 }

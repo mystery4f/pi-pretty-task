@@ -33,3 +33,9 @@
 - 改 `src/` 下次启动直接生效、不用手动编译；`touch src/index.ts` 后下次启动产物 mtime 自己更新（已实测）。
 - `boot.mjs` 不在 biome includes（`src/**`、`test/**`、`*.ts`、`*.json`、`scripts/**/*.mjs`）里，语法靠 `node --check` 或 `npm run load-check` 验证。
 - `dist/` 里同时可能有 tsc 产物与打包产物；`npm run clean` 后首次启动会自己重建 bundle。
+
+## 修订 2027-01-01
+
+`esbuild` 从 devDependencies 挪到 dependencies（仍为 `0.28.2`）。原决定在干净安装下不成立：npm 安装不会装依赖包的 devDependencies，pi 装 git 包也跑 `install --omit=dev --legacy-peer-deps`，而 `dist/pi-bundle.js` 被 gitignore、prepack 只跑 tsc，导致 `boot.mjs` 启动即报 `Cannot find module 'esbuild'`；`boot.mjs` 的打包逻辑、缓存失效查询和其余决定不变。代价是每个安装多带一份 esbuild（约 10MB）。
+
+启动壳从 `boot.mjs` 改为 `boot.ts`（`pi.extensions` 指 `./boot.ts`，`files` 补 `"boot.ts"`），打包逻辑不变。原 `.mjs` 在干净安装下还有第二个断点：pi 的加载器用 jiti 并给 `@earendil-works/pi-coding-agent` 等 peer 包配了 alias，但 jiti 对 `.mjs` 走原生 import，不经过 alias，打包产物里 `packages: "external"` 留下的 peer 导入在干净环境报 `Cannot find package '@earendil-works/pi-coding-agent'`。`.ts` 入口由 jiti 转译，动态 `import()` 经过 alias，peer 依赖按 pi 自带模块解析；根目录 `boot.ts` 因此进入 biome includes，语法与类型由 `npm run lint` 检查。
