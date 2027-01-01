@@ -1,4 +1,4 @@
-# 0072 — 启动壳 boot.mjs：源码变更才用 esbuild 打包
+# 0072 — 启动壳 boot.ts：源码变更才用 esbuild 打包
 
 ## 状态
 

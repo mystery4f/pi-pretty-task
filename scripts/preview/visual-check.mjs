@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Local visual regression on key preview stills: compare the committed image
- * against a baseline copy with a global luminance SSIM score. CI keeps the text
- * and byte gates; this check is for local/on-demand detector of caption size,
- * spotlight contrast, or crop regressions that text snapshots cannot see.
+ * against a baseline copy with a global luminance SSIM score. CI runs this
+ * check alongside the text and byte gates; it catches caption size, spotlight
+ * contrast, or crop regressions that text snapshots cannot see.
  *
  *   node scripts/preview/visual-check.mjs          # compare
  *   node scripts/preview/visual-check.mjs --write  # accept current images as baseline

@@ -54,7 +54,7 @@ README 引用的每一张都必须在上表里、也必须在磁盘上：`test/u
 - `dump.mjs` — 不起浏览器，把静图与三张 GIF 的每一帧按纯文本打出来（`--only <label>` 只看那一帧）。GIF 的每帧 PNG 默认删掉，`PREVIEW_FRAMES=1 npm run preview` 保留到 `.tmp/preview/`。
 - `check-frames.mjs` — 比对 `docs/preview-frames.txt` 与当前文本帧，一次报出全部 changed/added/removed；`--write` 重写快照。
 - `gif-check.mjs` — 不用浏览器，遍历 `GIFS` 从每张 GIF 的字节里读帧数、画布、逐帧延时与每帧数据量：要求帧数等于 manifest、布局里的帧标签顺序一致、画布宽高等于 `layout.gifs[out]` 实测的最大帧 + padding、逐帧延时等于 `ms`，并守住每张的时长区间（主图 18–20 s；专题 12–15 s）、36 s 硬上限与 1 MiB 体积上限。`node scripts/preview/gif-check.mjs [gif 路径]` 可单独量一个候选文件。
-- `visual-check.mjs` — 本地视觉回归：对 manifest 里 `visual: true` 的关键静图（`preview.png`、`preview-settings.png`）与基线做全局亮度 SSIM 对比（默认阈值 0.99）；`--write` 接受当前图为基线。CI 仍以文本与字节门禁为主，视觉基线供本地/按需检查字幕字号、聚光对比或裁切回归。
+- `visual-check.mjs` — 视觉回归：对 manifest 里 `visual: true` 的关键静图（`preview.png`、`preview-settings.png`）与基线做全局亮度 SSIM 对比（默认阈值 0.99）；`--write` 接受当前图为基线。CI 的 `verify` 作业也会跑 `npm run preview:visual`，用来抓字幕字号、聚光对比或裁切回归。
 - `fixtures.mjs` — 固定的样例场景（面板静图与专题 GIF 共用）；时间基准是常量 `CLOCK`（2026-11-21 09:12 UTC）。
 - `card.mjs` / `transcript.mjs` — 卡片、消息卡、摘要卡，全部调用 `dist/` 里的真实渲染函数，不复制一份文案；任何一行超宽就抛错。
 - `capture-record.mjs` — 采证脚本：把本机真实会话的 `.pi/tasks/<sessionId>/tasks.json` 原样抄进 `record/session.json`，连同输出尾巴（每文件最多 200 行 / 32 KB）。
@@ -66,7 +66,7 @@ README 引用的每一张都必须在上表里、也必须在磁盘上：`test/u
 
 - 文本层：`npm run preview:check` 先 build，再跑 `check-frames.mjs`（`docs/preview-frames.txt` 与现场文本帧逐帧一致）和 `gif-check.mjs`（字节、画布、延时、时长、体积）。
 - 单元层：`test/unit/preview-tour.test.ts` 验 manifest 唯一性、字幕/提示/按键白名单、README alt、`docs/previews.md` 行、三张 GIF 的帧顺序与时长；`test/unit/preview-plan.test.ts` 验多 GIF 的计划选择；`test/unit/readme-coverage.test.ts` 验 README ↔ 表格 ↔ 磁盘覆盖。
-- 视觉层：`npm run preview:visual` 对关键静图做 SSIM 对比（本地按需；基线在 `docs/preview-baseline/`）。
+- 视觉层：`npm run preview:visual` 对关键静图做 SSIM 对比（基线在 `docs/preview-baseline/`）；CI 的 `verify` 作业也会运行。
 - 编码器没换，因为量过之后不划算：同一版长图，`gifenc`（192 色）出 794.8 KB；`gifsicle -O3` 是 687.8 KB、`--lossy=80` 是 539.6 KB，但都会把逻辑画布按帧并集重写，违反画布实测断言；`gifenc` 降到 128 色是 719.9 KB，代价是深色渐变起带。体积是帧数与像素数的函数，不是编码器的锅。
 - 像素量化：现用 `gifenc` 256 色 + pi 深色底，字幕用高亮前景色，让画面字幕在 256 色量化后仍清楚。
 

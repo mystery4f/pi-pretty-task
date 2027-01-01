@@ -41,6 +41,7 @@ jobs:
       # silently — which is what happened between cdda8d1 and the commit
       # that finally noticed.
       - run: npm run preview:check
+      - run: npm run preview:visual
 
   # The pinned dev dependencies prove the locked surface. This job overlays the
   # latest published pi packages on top of the lock and typechecks against that

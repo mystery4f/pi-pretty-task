@@ -161,6 +161,7 @@ Across the two families: one task carries one wake channel. A task a turn starte
 - `npm run test` — vitest over both projects (`unit`, `integration`); `npm run test:unit` runs the pure half in seconds.
 - A test that waits is a cost paid on every run: when a case spends seconds asleep, shrink the wait it asks for (a grace, a poll interval, a fixture's sleep) instead of raising its timeout, and treat a timeout bump as the last resort after the wait itself is gone. `npx vitest run --project integration --reporter=verbose` names the slow ones; the suite is expected to stay in minutes, not tens of minutes.
 - `npm run preview:check` — the panel's text against the committed `docs/preview-frames.txt` (the dump `npm run preview` rendered from). A wording change without a regenerated dump fails here, which is the only thing tying the README's screenshots to the code; `node scripts/preview/check-frames.mjs --write` after an intended change, then `npm run preview`. CI runs it too.
+- `npm run preview:visual` — image SSIM check of key stills against `docs/preview-baseline/`; CI runs it too.
 - `npm run verify` — check, lint and test in one run; CI (`.github/workflows/verify.yml`) runs the same three. Run the gates one by one and read each exit code: a chained `a && b` has already hidden a broken typecheck.
 - Acceptance for v0.1 is the five lines at the bottom of `docs/scope-v1.md`. A change that breaks any of them is not done.
 - `npm run lint` output is piped through a plugin in this environment and occasionally comes back as `ESLint output (JSON parse failed…)` instead of Biome's report; when that happens run `./node_modules/.bin/biome check src test scripts` and read its exit code, do not call the gate green on the mangled run.
@@ -175,6 +176,8 @@ Across the two families: one task carries one wake channel. A task a turn starte
 Personal/GitHub repository: Conventional Commits in English, author `mystery4f <40482524+mystery4f@users.noreply.github.com>`. Never commit `.tmp/`, `.pi/`, or `dist/`.
 
 Version follows the change, not the mood: a capability a user has to learn about bumps the minor (`1.3.0` → `1.4.0`); everything else — a small feature included — bumps the patch (`1.3.0` → `1.3.1`). One bump per release, in `package.json` and `package-lock.json`, before the Release is created — the publish workflow refuses a tag that disagrees with the manifest.
+
+- Before computing a release range or creating a tag, check remote tags (`gh release list`, `git ls-remote --tags origin`); a fresh clone can lack them even when the GitHub Release exists. Run `git fetch --tags` when a local range base is missing.
 
 A bug found right after a release is fixed and released again under the same version number, not as a patch. Delete the release and its tag (`gh release delete v<version> --yes`, `gh api -X DELETE repos/mystery4f/pi-pretty-task/git/refs/tags/v<version>`), land the fix, move the tag onto the fixed commit (`git tag -f -a v<version> -m v<version>`), push that tag, and re-create the release with the notes it had.
 

@@ -368,7 +368,7 @@ describe("/pretty-task-tasks command", () => {
 
     const { panel, closed } = await openPanel(harness);
     const drawn = panel.render(200).join("\n");
-    expect(drawn).toContain("Wake sources 4 · 1 listening");
+    expect(drawn).toContain("Wake sources 4 · 1 listening · w details");
     expect(drawn).not.toContain("@dead-");
     expect(existsSync(wakePresencePath(agentDir, "presence", "dead-session"))).toBe(false);
     panel.handleInput("w");

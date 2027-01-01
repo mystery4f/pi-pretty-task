@@ -3,7 +3,7 @@
 ▍ Background Tasks
  ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
   1 Processes 5    2 Loops 4    3 Chains 1 filter: all
- Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed · w details
  › ● npx vitest --watch bg-n3w9k · proc running                                  8.0s 1.8 KiB · 0s ago
    ● web                bg-7h3q2 · proc running                    4m 12s 87.1 KiB · 2s ago +4.1 KiB ↑
    ● api                bg-c41my · proc running                               1m 05s 12.1 KiB · 5s ago
@@ -324,7 +324,7 @@ Command:    for i in $(seq 1 100); do echo "front tick $i at $(date +%H:%M:%S)";
 ▍ Background Tasks
  ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
   1 Processes 5    2 Loops 4    3 Chains 1 filter: all
- Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed · w details
  › ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago
    ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago
    ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago
@@ -336,7 +336,7 @@ Command:    for i in $(seq 1 100); do echo "front tick $i at $(date +%H:%M:%S)";
 ▍ Background Tasks
  ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
   1 Processes 5    2 Loops 4    3 Chains 1 filter: all
- Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed · w details
    ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago
  › ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago
    ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago
@@ -348,7 +348,7 @@ Command:    for i in $(seq 1 100); do echo "front tick $i at $(date +%H:%M:%S)";
 ▍ Background Tasks
  ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
   1 Processes 5    2 Loops 4    3 Chains 1 filter: all
- Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed · w details
    ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago
    ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago
  › ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago
@@ -441,7 +441,7 @@ fires · newest first · 3 kept · 11 older dropped
 ▍ Background Tasks
  ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
   1 Processes 5    2 Loops 4    3 Chains 1 filter: all
- Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed · w details
  › ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago
    ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago
    ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago
@@ -453,7 +453,7 @@ fires · newest first · 3 kept · 11 older dropped
 ▍ Background Tasks
  ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
   1 Processes 5    2 Loops 4    3 Chains 1 filter: all
- Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed · w details
    ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago
  › ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago
    ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago
@@ -465,7 +465,7 @@ fires · newest first · 3 kept · 11 older dropped
 ▍ Background Tasks
  ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
   1 Processes 5    2 Loops 4    3 Chains 1 filter: all
- Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed · w details
    ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago
    ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago
  › ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago
@@ -477,7 +477,7 @@ fires · newest first · 3 kept · 11 older dropped
 ▍ Background Tasks
  ● Running 11  ● Succeeded 4  ● Failed 2  ● Timeout 1  ● Killed 0
   1 Processes 5    2 Loops 4    3 Chains 1 filter: all
- Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed
+ Wake sources 5 · 1 listening · 1 pending · 1 skipped · 1 failed · w details
    ● health-check  lc-3fw9h · cmd running     exit 22 #14✗    1h 00m · 14 fires · next 4m 00s · 1m ago
    ● ci-poll       lc-7k2m9 · cmd running     ⚑ signal #9•    18m 00s · 9 fires · next 1m 00s · 2m ago
    ● hourly-review lp-9f3kd · llm paused                                    2h 00m · 5 fires · 15m ago

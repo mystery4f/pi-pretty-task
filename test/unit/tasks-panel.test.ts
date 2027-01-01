@@ -3786,7 +3786,9 @@ describe("wake sources and event loops", () => {
     await opened.panel.settle();
 
     const frame = opened.render(200).join("\n");
-    expect(frame).toContain("Wake sources 4 · 1 listening · 1 pending · 1 skipped · 1 failed");
+    expect(frame).toContain(
+      "Wake sources 4 · 1 listening · 1 pending · 1 skipped · 1 failed · w details",
+    );
     expect(frame).not.toContain("presence [user]");
     expect(frame).not.toMatch(/heartbeat|lock/i);
 
@@ -3904,7 +3906,7 @@ describe("wake sources and event loops", () => {
     const opened = await openOn("loops", source, () => CLOCK);
 
     let frame = opened.render(200).join("\n");
-    expect(frame).toContain("Wake sources 2 · 1 listening");
+    expect(frame).toContain("Wake sources 2 · 1 listening · w details");
     expect(frame).toContain('source presence {"a":1,"b":2}');
     opened.panel.handleInput("w");
     await opened.panel.settle();

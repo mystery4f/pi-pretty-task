@@ -1,6 +1,7 @@
 /**
  * The panel's wake-source area: one compact summary line above the list, with the
  * detailed state of each source behind `w` on the source page (ADR-0063, ADR-0075).
+ * The trailing `w details` hint keeps that entry visible after the collapse.
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
@@ -28,6 +29,7 @@ function summaryLine(panel: PanelView): string {
   if (skipped > 0) line += theme.fg("warning", ` · ${String(skipped)} skipped`);
   if (failed > 0) line += theme.fg("error", ` · ${String(failed)} failed`);
   if (notices > 0) line += theme.fg("warning", ` · ${String(notices)} notice`);
+  line += theme.fg("muted", " · w details");
   return line;
 }
 
