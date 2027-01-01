@@ -219,6 +219,8 @@ A prompt loop is a clock: every fire delivers a message into the session and sta
 
 Event loops wake only when a discovered wake source reports something: a built-in source ships with the package, or a TypeScript module (`sources/*.ts`) placed in a work directory. `pretty_task_loop_create_event` names the source, and `pretty_task_loop_listen` arms it for this session (pass `listen: true` at create to arm it in the same call).
 
+> **Wake sources are experimental and unstable.** The source contract, config files, built-in sources, and event-loop behavior may change between releases without compatibility guarantees. If you hit a problem or have an idea, please [open an issue](https://github.com/mystery4f/pi-pretty-task/issues/new) or send a [pull request](https://github.com/mystery4f/pi-pretty-task/pulls).
+
 ### Quick guide
 
 Built-in GitHub sources need no source file. Authenticate `gh` first (`gh auth login`, or set `GH_TOKEN` / `GITHUB_TOKEN`), then create an event loop naming the source and arm it in the same call:
