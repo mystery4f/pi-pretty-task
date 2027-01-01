@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unpkg.com/pi-pretty-task/src/config/pretty-task.schema.json",
+  "title": "pi-pretty-task configuration",
+  "description": "The one source of truth for pretty-task.json (ADR-0079). Setting keys, defaults, validation and the settings page are all derived from this file. The x-* keywords are this package's own annotations; editors use the standard keywords for completion and validation.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Points at this schema so editors complete and validate the file."
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "outputCapBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 20971520,
+          "x-label": "Output cap",
+          "x-summary": "Maximum bytes kept in a process task's output file before it is stopped.",
+          "x-group": "process",
+          "x-control": "number",
+          "x-env": "PI_PRETTY_TASK_OUTPUT_CAP_BYTES",
+          "x-error": "must be a positive whole number of bytes"
+        },
+        "maxRunningTasks": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 20,
+          "x-label": "Max running tasks",
+          "x-summary": "Maximum concurrent running process tasks in one session (children included).",
+          "x-group": "process",
+          "x-control": "number",
+          "x-env": "PI_PRETTY_TASK_MAX_RUNNING_TASKS",
+          "x-error": "must be a positive whole number of tasks"
+        },
+        "adoptForeground": {
+          "type": "string",
+          "enum": ["on", "off"],
+          "default": "off",
+          "x-label": "Adopt foreground commands",
+          "x-summary": "Whether built-in bash/powershell tools and ! commands are adopted (on | off).",
+          "x-group": "process",
+          "x-control": "toggle",
+          "x-env": "PI_PRETTY_TASK_ADOPT_FOREGROUND",
+          "x-reload": true
+        },
+        "foregroundTimeoutSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483,
+          "default": 0,
+          "x-label": "Foreground detach timeout",
+          "x-summary": "Whole seconds a foreground command waits before detaching to a background task (0 = off).",
+          "x-group": "process",
+          "x-control": "number",
+          "x-env": "PI_PRETTY_TASK_FOREGROUND_TIMEOUT",
+          "x-error": "must be a whole number of seconds no larger than 2147483, or 0 to keep a command in the foreground"
+        },
+        "notify": {
+          "type": "string",
+          "enum": ["on", "off"],
+          "default": "on",
+          "x-label": "Terminal notification",
+          "x-summary": "Whether an ending task emits an OSC 9 terminal notification (on | off).",
+          "x-group": "notify",
+          "x-control": "toggle",
+          "x-env": "PI_PRETTY_TASK_NOTIFY"
+        },
+        "retentionDays": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 7,
+          "x-label": "Retention",
+          "x-summary": "Whole days a finished session's records and outputs are kept before pruning.",
+          "x-group": "notify",
+          "x-control": "number",
+          "x-env": "PI_PRETTY_TASK_RETENTION_DAYS",
+          "x-reload": true,
+          "x-error": "must be a positive whole number of days"
+        },
+        "shell": {
+          "type": "string",
+          "enum": ["cmd", "bash"],
+          "default": "bash",
+          "x-label": "Shell",
+          "x-summary": "Default Windows shell for process tasks (bash | cmd).",
+          "x-group": "shell",
+          "x-control": "enum",
+          "x-platform": "win32",
+          "x-env": "PI_PRETTY_TASK_SHELL"
+        },
+        "shellPath": {
+          "type": "string",
+          "x-label": "Shell path",
+          "x-summary": "Explicit Windows executable path for the configured shell (paired with shell).",
+          "x-group": "shell",
+          "x-control": "text",
+          "x-platform": "win32",
+          "x-env": "PI_PRETTY_TASK_SHELL_PATH"
+        },
+        "posixShell": {
+          "type": "string",
+          "enum": ["inherit", "bash", "sh"],
+          "default": "bash",
+          "x-label": "POSIX shell",
+          "x-summary": "Default POSIX shell for process tasks (bash | sh | inherit).",
+          "x-group": "shell",
+          "x-control": "enum",
+          "x-platform": "posix",
+          "x-env": "PI_PRETTY_TASK_POSIX_SHELL"
+        },
+        "posixShellPath": {
+          "type": "string",
+          "x-label": "POSIX shell path",
+          "x-summary": "Explicit POSIX executable path for the configured posixShell (paired with posixShell).",
+          "x-group": "shell",
+          "x-control": "text",
+          "x-platform": "posix",
+          "x-env": "PI_PRETTY_TASK_POSIX_SHELL_PATH"
+        },
+        "shortcuts": {
+          "type": "object",
+          "properties": {
+            "tasks": {
+              "type": "string",
+              "x-label": "Panel shortcut",
+              "x-summary": "Key that opens this panel: a pi KeyId such as shift+down (needs /reload).",
+              "x-group": "shortcuts",
+              "x-control": "shortcut",
+              "x-reload": true
+            },
+            "release": {
+              "type": "string",
+              "x-label": "Release shortcut",
+              "x-summary": "Key that lets one waiting command go: a pi KeyId such as ctrl+shift+b (/reload).",
+              "x-group": "shortcuts",
+              "x-control": "shortcut",
+              "x-reload": true
+            }
+          }
+        },
+        "wakeBus": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false,
+              "x-label": "Shared wake bus",
+              "x-summary": "Use one machine-wide wake source watch shared across sessions (true | false; needs /reload).",
+              "x-group": "wakebus",
+              "x-control": "toggle",
+              "x-reload": true
+            }
+          }
+        },
+        "panelHeight": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 60,
+          "default": 20,
+          "x-label": "Panel height",
+          "x-summary": "Fixed rows the list and settings pages draw (10-60); a shorter pane wins.",
+          "x-group": "panel",
+          "x-control": "number",
+          "x-error": "must be a whole number from 10 to 60 rows"
+        },
+        "panelPosition": {
+          "type": "string",
+          "enum": ["editor-slot", "overlay"],
+          "default": "editor-slot",
+          "x-label": "Panel position",
+          "x-summary": "Where the panel opens: editor-slot (inline) or overlay; changing moves it.",
+          "x-group": "panel",
+          "x-control": "enum"
+        }
+      }
+    },
+    "templates": {
+      "type": "object",
+      "description": "Named command templates, saved from a process task's detail page."
+    }
+  }
+}

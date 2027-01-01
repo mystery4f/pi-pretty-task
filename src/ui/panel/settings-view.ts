@@ -18,7 +18,6 @@ import {
   layerValue,
   MAX_PANEL_HEIGHT_ROWS,
   MIN_PANEL_HEIGHT_ROWS,
-  PANEL_POSITIONS,
   SETTING_ENV_BY_KEY,
   type SettingKey,
   type SettingScope,
@@ -26,14 +25,14 @@ import {
   type SettingsFileLayer,
   type SettingsPatch,
 } from "../../config/settings.js";
+import {
+  SETTING_LEAVES,
+  type SettingControlKind,
+  type SettingGroupName,
+} from "../../config/settings-schema.js";
 import { formatBytes } from "../../tasks/base/format.js";
 import { parseShortcutKey, shortcutLabel } from "../../tasks/base/shortcut.js";
-import {
-  POSIX_SHELL_ENV,
-  POSIX_SHELLS,
-  SHELL_ENV,
-  WINDOWS_SHELLS,
-} from "../../tasks/process/shell.js";
+import { POSIX_SHELL_ENV, SHELL_ENV } from "../../tasks/process/shell.js";
 import {
   fittedFooter,
   pad,
@@ -49,13 +48,12 @@ import type { PanelView } from "./view.js";
 const LABEL_COL_WIDTH = 35;
 
 /** Lines the selected row's detail block always occupies, warning slot included. */
-const DETAIL_LINES = 5;
-
+const DETAIL_LINES = 3;
 /** The group a setting belongs to; the tab bar and the page headings share it. */
-export type SettingGroupId = "process" | "notify" | "shell" | "shortcuts" | "wakebus" | "panel";
+export type SettingGroupId = SettingGroupName;
 
 /** How Enter behaves on a row: cycle a closed set, or open the inline editor. */
-export type SettingControl = "toggle" | "enum" | "number" | "text" | "shortcut";
+export type SettingControl = SettingControlKind;
 
 /** One row of the settings page, and the only place its wording lives. */
 export interface SettingSpec {
@@ -75,126 +73,15 @@ export interface SettingSpec {
  * group's position in `GROUP_ORDER` is the tab order, and a group's keys are
  * listed here in the order the cursor walks them.
  */
-export const SETTING_SPECS: readonly SettingSpec[] = [
-  {
-    key: "outputCapBytes",
-    label: "Output cap",
-    summary: "Maximum bytes kept in a process task's output file before it is stopped.",
-    control: "number",
-    group: "process",
-  },
-  {
-    key: "maxRunningTasks",
-    label: "Max running tasks",
-    summary: "Maximum concurrent running process tasks in one session (children included).",
-    control: "number",
-    group: "process",
-  },
-  {
-    key: "adoptForeground",
-    label: "Adopt foreground commands",
-    summary: "Whether built-in bash/powershell tools and ! commands are adopted (on | off).",
-    control: "toggle",
-    values: ["on", "off"],
-    group: "process",
-  },
-  {
-    key: "foregroundTimeoutSeconds",
-    label: "Foreground detach timeout",
-    summary:
-      "Whole seconds a foreground command waits before detaching to a background task (0 = off).",
-    control: "number",
-    group: "process",
-  },
-  {
-    key: "notify",
-    label: "Terminal notification",
-    summary: "Whether an ending task emits an OSC 9 terminal notification (on | off).",
-    control: "toggle",
-    values: ["on", "off"],
-    group: "notify",
-  },
-  {
-    key: "retentionDays",
-    label: "Retention",
-    summary: "Whole days a finished session's records and outputs are kept before pruning.",
-    control: "number",
-    group: "notify",
-  },
-  {
-    key: "shell",
-    label: "Shell",
-    summary: "Default Windows shell for process tasks (bash | cmd).",
-    control: "enum",
-    values: WINDOWS_SHELLS,
-    group: "shell",
-    platform: "win32",
-  },
-  {
-    key: "shellPath",
-    label: "Shell path",
-    summary: "Explicit Windows executable path for the configured shell (paired with shell).",
-    control: "text",
-    group: "shell",
-    platform: "win32",
-  },
-  {
-    key: "posixShell",
-    label: "POSIX shell",
-    summary: "Default POSIX shell for process tasks (bash | sh | inherit).",
-    control: "enum",
-    values: POSIX_SHELLS,
-    group: "shell",
-    platform: "posix",
-  },
-  {
-    key: "posixShellPath",
-    label: "POSIX shell path",
-    summary:
-      "Explicit POSIX executable path for the configured posixShell (paired with posixShell).",
-    control: "text",
-    group: "shell",
-    platform: "posix",
-  },
-  {
-    key: "shortcuts.tasks",
-    label: "Panel shortcut",
-    summary: "Key that opens this panel: a pi KeyId such as shift+down (needs /reload).",
-    control: "shortcut",
-    group: "shortcuts",
-  },
-  {
-    key: "shortcuts.release",
-    label: "Release shortcut",
-    summary: "Key that lets one waiting command go: a pi KeyId such as ctrl+shift+b (/reload).",
-    control: "shortcut",
-    group: "shortcuts",
-  },
-  {
-    key: "wakeBus.enabled",
-    label: "Shared wake bus",
-    summary:
-      "Use one machine-wide wake source watch shared across sessions (true | false; needs /reload).",
-    control: "toggle",
-    values: ["false", "true"],
-    group: "wakebus",
-  },
-  {
-    key: "panelHeight",
-    label: "Panel height",
-    summary: "Fixed rows the list and settings pages draw (10-60); a shorter pane wins.",
-    control: "number",
-    group: "panel",
-  },
-  {
-    key: "panelPosition",
-    label: "Panel position",
-    summary: "Where the panel opens: editor-slot (inline) or overlay; changing moves it.",
-    control: "enum",
-    values: PANEL_POSITIONS,
-    group: "panel",
-  },
-];
+export const SETTING_SPECS: readonly SettingSpec[] = SETTING_LEAVES.map((leaf) => ({
+  key: leaf.key as SettingKey,
+  label: leaf.label,
+  summary: leaf.summary,
+  control: leaf.control,
+  ...(leaf.values !== undefined ? { values: leaf.values } : {}),
+  group: leaf.group,
+  ...(leaf.platform !== undefined ? { platform: leaf.platform } : {}),
+}));
 
 const GROUP_ORDER: readonly SettingGroupId[] = [
   "process",
@@ -446,7 +333,7 @@ export function formatSettingValue(
 ): string {
   if (value === undefined) return "auto (default)";
   if (key === "outputCapBytes" && typeof value === "number") {
-    return `${String(value)} (${formatBytes(value)})`;
+    return formatBytes(value);
   }
   if (key === "foregroundTimeoutSeconds" && typeof value === "number") {
     return value === 0 ? "0 (off)" : `${String(value)}s`;
@@ -475,8 +362,8 @@ function renderSettingsTabs(
   active: SettingsTab,
   width: number,
   theme: Theme,
+  query: string,
 ): string {
-  if (tabs.length === 0) return " ".repeat(width);
   const labels = tabs.map((tab) => ` ${tab.label} `);
   const widths = labels.map((label) => visibleWidth(label));
   const activeIndex = Math.max(
@@ -523,7 +410,12 @@ function renderSettingsTabs(
   const cells = tabs.slice(start, end).map((tab) => tabPill(theme, tab.label, tab.id === active));
   if (start > 0) cells.unshift(theme.fg("muted", "‹"));
   if (end < tabs.length) cells.push(theme.fg("muted", "›"));
-  return pad(cells.join(" "), width);
+  // The query sits at the right end of the same line (ADR-0079); the cursor block
+  // is the reminder that printable keys go straight into the search.
+  const search = `${theme.fg("muted", ` > ${query}`)}${theme.inverse(" ")}`;
+  const base = cells.join(" ");
+  const room = width - visibleWidth(base) - visibleWidth(search);
+  return room > 0 ? `${base}${" ".repeat(room)}${search}` : `${base}${search}`;
 }
 
 /**
@@ -533,12 +425,7 @@ function renderSettingsTabs(
  * open editor is `accent` (ADR-0047); the description under the selected row names its
  * layer and whether the change waits for `/reload`.
  */
-function renderSettingRow(
-  panel: PanelView,
-  key: SettingKey,
-  selected: boolean,
-  width: number,
-): string {
+function renderSettingRow(panel: PanelView, key: SettingKey, selected: boolean): string {
   const theme = panel.theme;
   const settings = panel.currentSettings();
   const spec = settingSpec(key);
@@ -557,8 +444,11 @@ function renderSettingRow(
       : settings.sources[key] === "default"
         ? "muted"
         : "success";
-  const row = ` ${pad(spec.label, LABEL_COL_WIDTH)}${theme.fg(tone, valueText)}`;
-  return selected ? theme.bg("selectedBg", pad(row, width)) : row;
+  // Selection is an accent bar plus a bold name, not a full-width colour block
+  // (ADR-0079); the value's colour still says which layer supplied it.
+  const marker = selected ? theme.fg("accent", "▎") : " ";
+  const label = selected ? theme.bold(spec.label) : spec.label;
+  return `${marker}${pad(label, LABEL_COL_WIDTH)}${theme.fg(tone, valueText)}`;
 }
 
 /** One template row inside the TEMPLATES tab, shaped like a setting row. */
@@ -572,8 +462,9 @@ function renderTemplateRow(
   const template = panel.currentTemplates().templates.get(name);
   const command = template?.command.replace(/\s+/gu, " ") ?? "";
   const value = truncateToWidth(command, Math.max(1, width - 1 - LABEL_COL_WIDTH), "…", false);
-  const row = ` ${pad(name, LABEL_COL_WIDTH)}${theme.fg(selected ? "text" : "muted", value)}`;
-  return selected ? theme.bg("selectedBg", pad(row, width)) : row;
+  const marker = selected ? theme.fg("accent", "▎") : " ";
+  const label = selected ? theme.bold(name) : name;
+  return `${marker}${pad(label, LABEL_COL_WIDTH)}${theme.fg(selected ? "text" : "muted", value)}`;
 }
 
 /**
@@ -590,28 +481,21 @@ function renderSettingDetail(panel: PanelView, key: SettingKey, width: number): 
   // because the ten `PI_PRETTY_TASK_*` variables are frozen (ADR-0037).
   const envName = SETTING_ENV_BY_KEY[key];
   const applyLine = isReloadRequiredSetting(key) ? "applies after /reload" : "applies immediately";
-  const summary = truncateToWidth(
-    `${spec.label} — ${spec.summary}`,
-    Math.max(1, width - 4),
-    "…",
-    false,
-  );
-  const lines = [`    ${theme.fg("muted", summary)}`];
+  const clip = (text: string): string => truncateToWidth(text, Math.max(1, width - 4), "…", false);
+  // Two lines, never the label repeated (ADR-0079): the summary, then provenance
+  // and the four layers on one line; a shadow warning takes the third.
+  const lines = [`    ${theme.fg("muted", clip(spec.summary))}`];
   const origin = `from ${settings.sources[key]}${envName === undefined ? "" : ` (${envName})`} · ${applyLine}`;
-  lines.push(`    ${theme.fg("muted", origin)}`);
+  const layers = `env=${formatLayerEntry(key, settings.layers.env)} · project=${formatLayerEntry(key, settings.layers.project)} · agent=${formatLayerEntry(key, settings.layers.agent)} · default=${formatLayerEntry(key, settings.layers.default)}`;
+  lines.push(`    ${theme.fg("muted", clip(`${origin} · ${layers}`))}`);
   const shadowedBy = shadowingEnvVar(key, settings);
   if (shadowedBy !== undefined) {
     lines.push(
-      `    ${theme.fg("warning", `⚠ ${shadowedBy} is set in process.env: ${scope} edits save but stay inactive.`)}`,
+      `    ${theme.fg("warning", clip(`⚠ ${shadowedBy} is set in process.env: ${scope} edits save but stay inactive.`))}`,
     );
   }
-  lines.push(
-    `    ${theme.fg("muted", `env=${formatLayerEntry(key, settings.layers.env)} · project=${formatLayerEntry(key, settings.layers.project)} · agent=${formatLayerEntry(key, settings.layers.agent)} · default=${formatLayerEntry(key, settings.layers.default)}`)}`,
-  );
-  // The block keeps one height whatever the selected key says: a warning, a
-  // longer summary or a missing shadow line must not resize the panel under the
-  // cursor. Five lines hold the widest case (two summary lines, origin, layers,
-  // warning) and leave the rest blank.
+  // The block keeps one height whatever the selected key says: a warning must not
+  // resize the panel under the cursor.
   while (lines.length < DETAIL_LINES) lines.push("");
   return lines;
 }
@@ -647,15 +531,9 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
   const hasTemplates = panel.source.updateTemplates !== undefined;
   const tabs = settingsTabs(settings.platform, hasTemplates);
   const activeTab = tabs.some((tab) => tab.id === panel.settingsTab) ? panel.settingsTab : "all";
-  body.push(renderSettingsTabs(tabs, activeTab, inner, theme));
-  // The search field is a full-width band, the way the reference panel draws it: the
-  // line itself is its own state, not one more row inside the list. The fixed frame
-  // spends its rows on the rows the reader can act on, not on blank separators.
-  const searchLine = theme.bg(
-    "toolPendingBg",
-    pad(` > ${panel.settingsQuery}${theme.inverse(" ")}`, inner),
-  );
-  body.push(searchLine);
+  // The search field shares the tab bar's line (ADR-0079): typing still goes straight
+  // into the query, but the band no longer costs a row of its own.
+  body.push(renderSettingsTabs(tabs, activeTab, inner, theme, panel.settingsQuery));
 
   const reservedNotice = panel.notice === undefined ? 0 : 1;
   const contentRoom = Math.max(0, capacity - body.length - reservedNotice);
@@ -663,9 +541,6 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
   const templates = activeTab === "templates" ? [...panel.currentTemplates().templates.keys()] : [];
   const rowCount = activeTab === "templates" ? templates.length : keys.length;
   const selectedIndex = Math.min(Math.max(0, rowCount - 1), Math.max(0, panel.settingsIndex));
-
-  const windowStart = (visible: number): number =>
-    Math.max(0, Math.min(selectedIndex - Math.floor(visible / 2), rowCount - visible));
 
   if (contentRoom > 0) {
     if (activeTab === "templates") {
@@ -675,8 +550,11 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
         );
       } else {
         const visible = Math.min(templates.length, contentRoom);
-        const start = windowStart(visible);
-        for (let index = start; index < start + visible; index += 1) {
+        const start = Math.max(
+          0,
+          Math.min(selectedIndex - Math.floor(visible / 2), templates.length - visible),
+        );
+        for (let index = start; index < start + visible; index++) {
           const name = templates[index];
           if (name !== undefined) {
             body.push(renderTemplateRow(panel, name, index === selectedIndex, inner));
@@ -686,18 +564,60 @@ export function renderSettingsView(panel: PanelView, width: number): string[] {
     } else if (keys.length === 0) {
       body.push(theme.fg("muted", "No matching settings."));
     } else {
-      const detailCount = panel.settingsEditing ? 0 : Math.min(3, Math.max(0, contentRoom - 1));
-      const visibleKeys = Math.max(1, Math.min(keys.length, contentRoom - detailCount));
-      const start = windowStart(visibleKeys);
-      for (let index = start; index < start + visibleKeys; index += 1) {
-        const key = keys[index];
-        if (key === undefined) continue;
-        body.push(renderSettingRow(panel, key, index === selectedIndex, inner));
-        // The description belongs to the selected row and sits right under it, as in
-        // the reference panel — not in a block after the whole list.
-        if (index === selectedIndex && !panel.settingsEditing) {
-          body.push(...renderSettingDetail(panel, key, inner).slice(0, detailCount));
+      // The description sits in a fixed pane at the bottom (divider + DETAIL_LINES),
+      // so moving the cursor changes the list, never where the description lives.
+      const detailBlock = panel.settingsEditing ? 0 : DETAIL_LINES + 1;
+      // The ALL tab draws its group headings (ADR-0079); a search or a single-group
+      // tab is a flat list, so the cursor never lands on a heading.
+      const items: Array<{ heading?: string; key?: SettingKey; keyIndex?: number }> = [];
+      if (activeTab === "all" && panel.settingsQuery.trim() === "") {
+        let first = true;
+        for (const group of settingGroups(settings.platform)) {
+          const groupKeys = group.keys.filter((key) => keys.includes(key));
+          if (groupKeys.length === 0) continue;
+          if (!first) items.push({});
+          first = false;
+          items.push({ heading: group.title });
+          for (const key of groupKeys) items.push({ key, keyIndex: keys.indexOf(key) });
         }
+      } else {
+        keys.forEach((key, keyIndex) => {
+          items.push({ key, keyIndex });
+        });
+      }
+      const selectedItem = Math.max(
+        0,
+        items.findIndex((item) => item.keyIndex === selectedIndex),
+      );
+      const visibleItems = Math.max(
+        1,
+        Math.min(items.length, Math.max(1, contentRoom - detailBlock)),
+      );
+      const start = Math.max(
+        0,
+        Math.min(selectedItem - Math.floor(visibleItems / 2), items.length - visibleItems),
+      );
+      const listTop = body.length;
+      for (const item of items.slice(start, start + visibleItems)) {
+        if (item.heading !== undefined) {
+          body.push(` ${theme.fg("accent", theme.bold(item.heading))}`);
+          continue;
+        }
+        if (item.key === undefined || item.keyIndex === undefined) {
+          body.push("");
+          continue;
+        }
+        body.push(renderSettingRow(panel, item.key, item.keyIndex === selectedIndex));
+      }
+      if (detailBlock > 0) {
+        while (body.length < listTop + Math.max(0, contentRoom - detailBlock)) body.push("");
+        body.push(` ${theme.fg("muted", "─".repeat(Math.max(1, inner - 1)))}`);
+        const selectedKey = keys[selectedIndex];
+        body.push(
+          ...(selectedKey === undefined
+            ? Array<string>(DETAIL_LINES).fill("")
+            : renderSettingDetail(panel, selectedKey, inner)),
+        );
       }
     }
   }

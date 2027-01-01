@@ -66,6 +66,13 @@ import {
 } from "../tasks/process/shell.js";
 import { type TemplateConfigPaths, templateConfigPaths } from "../tasks/process/templates.js";
 
+import {
+  isNestedLeafKey,
+  isValidSettingValue,
+  SETTING_LEAVES,
+  type SettingLeaf,
+  settingLeaf,
+} from "./settings-schema.js";
 /** Whether an ending task may raise a terminal notification: `on` or `off`. */
 export const NOTIFY_ENV = "PI_PRETTY_TASK_NOTIFY";
 
@@ -103,18 +110,9 @@ export type PanelPosition = (typeof PANEL_POSITIONS)[number];
 export const DEFAULT_PANEL_POSITION: PanelPosition = "editor-slot";
 
 /** Every `PI_PRETTY_TASK_*` key this version reads. Anything else is a typo. */
-const KNOWN_KEYS: readonly string[] = [
-  OUTPUT_CAP_ENV,
-  NOTIFY_ENV,
-  RETENTION_DAYS_ENV,
-  MAX_RUNNING_TASKS_ENV,
-  SHELL_ENV,
-  SHELL_PATH_ENV,
-  POSIX_SHELL_ENV,
-  POSIX_SHELL_PATH_ENV,
-  ADOPT_FOREGROUND_ENV,
-  FOREGROUND_TIMEOUT_ENV,
-];
+const KNOWN_KEYS: readonly string[] = SETTING_LEAVES.flatMap((leaf) =>
+  leaf.env === undefined ? [] : [leaf.env],
+);
 
 const KEY_PREFIX = "PI_PRETTY_TASK_";
 
@@ -186,23 +184,9 @@ export type SettingKey =
   | "wakeBus.enabled";
 
 /** Every setting key accepted inside `"settings"` in `pretty-task.json`. */
-export const KNOWN_SETTING_KEYS: readonly SettingKey[] = [
-  "outputCapBytes",
-  "maxRunningTasks",
-  "notify",
-  "retentionDays",
-  "adoptForeground",
-  "foregroundTimeoutSeconds",
-  "shell",
-  "shellPath",
-  "posixShell",
-  "posixShellPath",
-  "shortcuts.tasks",
-  "shortcuts.release",
-  "wakeBus.enabled",
-  "panelHeight",
-  "panelPosition",
-];
+export const KNOWN_SETTING_KEYS: readonly SettingKey[] = SETTING_LEAVES.map(
+  (leaf) => leaf.key as SettingKey,
+);
 
 /** One file edit: a key and its new value, or `undefined` to remove that key. */
 export type SettingsPatch = Partial<Record<SettingKey, unknown>>;
@@ -228,29 +212,14 @@ const RENAMED_SETTING_KEYS: Readonly<Record<string, SettingKey>> = {
  * variable and no entry: a JSON key without an env counterpart is the honest shape,
  * and inventing a variable to keep the type tidy would thaw that list (ADR-0037).
  */
-export const SETTING_ENV_BY_KEY: Readonly<Partial<Record<SettingKey, string>>> = {
-  outputCapBytes: OUTPUT_CAP_ENV,
-  maxRunningTasks: MAX_RUNNING_TASKS_ENV,
-  notify: NOTIFY_ENV,
-  retentionDays: RETENTION_DAYS_ENV,
-  adoptForeground: ADOPT_FOREGROUND_ENV,
-  foregroundTimeoutSeconds: FOREGROUND_TIMEOUT_ENV,
-  shell: SHELL_ENV,
-  shellPath: SHELL_PATH_ENV,
-  posixShell: POSIX_SHELL_ENV,
-  posixShellPath: POSIX_SHELL_PATH_ENV,
-};
+export const SETTING_ENV_BY_KEY: Readonly<Partial<Record<SettingKey, string>>> = Object.fromEntries(
+  SETTING_LEAVES.flatMap((leaf) => (leaf.env === undefined ? [] : [[leaf.key, leaf.env]])),
+) as Readonly<Partial<Record<SettingKey, string>>>;
 
 /** Settings whose effect happens only at extension startup and therefore require `/reload`. */
-export const RELOAD_REQUIRED_SETTING_KEYS: readonly SettingKey[] = [
-  "adoptForeground",
-  "retentionDays",
-  "shortcuts.tasks",
-  "shortcuts.release",
-  "wakeBus.enabled",
-  // Both keys are registered with pi at load, and a registration cannot be undone:
-  // a changed value takes effect on the next `/reload` (ADR-0037).
-];
+export const RELOAD_REQUIRED_SETTING_KEYS: readonly SettingKey[] = SETTING_LEAVES.filter(
+  (leaf) => leaf.reload,
+).map((leaf) => leaf.key as SettingKey);
 
 /** Whether changing this setting in `pretty-task.json` requires `/reload` to take effect. */
 export function isReloadRequiredSetting(key: SettingKey): boolean {
@@ -396,23 +365,13 @@ export interface SettingsOptions {
   readonly layerOverride?: { readonly filePath: string; readonly layer: SettingsFileLayer };
 }
 
-const SCALAR_KEYS = [
-  "outputCapBytes",
-  "maxRunningTasks",
-  "notify",
-  "retentionDays",
-  "adoptForeground",
-  "foregroundTimeoutSeconds",
-  "panelHeight",
-  "panelPosition",
-  // Both merge as plain scalars: the highest layer that names one owns it, and the
-  // default layer carries the platform's own value (ADR-0037).
-  "shortcuts.tasks",
-  "shortcuts.release",
-  "wakeBus.enabled",
-] as const;
+// The shell quartet merges as an atomic pair instead (ADR-0037); every other leaf,
+// nested ones included, merges as a plain scalar owned by the highest layer naming it.
+const SCALAR_KEYS = SETTING_LEAVES.filter((leaf) => leaf.platform === undefined).map(
+  (leaf) => leaf.key as SettingKey,
+);
 
-const TOP_LEVEL_CONFIG_KEYS: ReadonlySet<string> = new Set(["settings", "templates"]);
+const TOP_LEVEL_CONFIG_KEYS: ReadonlySet<string> = new Set(["$schema", "settings", "templates"]);
 
 /**
  * Read the whole configuration across all four layers (`env` > `project` > `agent` > `default`).
@@ -445,23 +404,10 @@ export function readSettings(options: SettingsOptions = {}): Settings {
     ["agent", agentLayer],
   ];
 
-  const sources: Record<SettingKey, SettingSource> = {
-    outputCapBytes: "default",
-    maxRunningTasks: "default",
-    notify: "default",
-    retentionDays: "default",
-    adoptForeground: "default",
-    foregroundTimeoutSeconds: "default",
-    shell: "default",
-    shellPath: "default",
-    posixShell: "default",
-    posixShellPath: "default",
-    "shortcuts.tasks": "default",
-    "shortcuts.release": "default",
-    panelHeight: "default",
-    panelPosition: "default",
-    "wakeBus.enabled": "default",
-  };
+  const sources = Object.fromEntries(SETTING_LEAVES.map((leaf) => [leaf.key, "default"])) as Record<
+    SettingKey,
+    SettingSource
+  >;
   const effective: Record<string, unknown> = {};
 
   for (const key of SCALAR_KEYS) {
@@ -751,12 +697,32 @@ function readSettingsFileLayer(
   for (const key of Object.keys(raw)) {
     if (!TOP_LEVEL_CONFIG_KEYS.has(key)) {
       warn(
-        `${file}: unsupported field ${JSON.stringify(key)} was ignored; pretty-task.json only reads "settings" and "templates"`,
+        `${file}: unsupported field ${JSON.stringify(key)} was ignored; pretty-task.json only reads "$schema", "settings" and "templates"`,
       );
     }
   }
+  // A missing `$schema` is not a warning: the next save this extension performs
+  // stamps it in as the first key (ADR-0079).
   if (!("settings" in raw) || raw.settings === undefined) return {};
   return parseSettingsObject(raw.settings, file, platform, probe, warn);
+}
+
+/** The leaf names nested under one object key (`shortcuts` → `["tasks", "release"]`). */
+function nestedLeafNames(group: string): string[] {
+  return SETTING_LEAVES.filter((leaf) => leaf.key.startsWith(`${group}.`)).map((leaf) =>
+    leaf.key.slice(group.length + 1),
+  );
+}
+
+/** The user-facing refusal for one leaf, worded the way that key has always been worded. */
+function invalidSettingMessage(file: string, leaf: SettingLeaf, value: unknown): string {
+  if (leaf.schema.type === "boolean") {
+    return `${file}: settings.${leaf.key} must be true or false; received ${describeValue(value)}`;
+  }
+  if (leaf.values !== undefined) {
+    return `${file}: settings.${leaf.key} does not accept ${JSON.stringify(value)}; it is one of: ${leaf.values.join(", ")}`;
+  }
+  return `${file}: settings.${leaf.key} ${leaf.error ?? "is invalid"}; received ${JSON.stringify(value)}`;
 }
 
 /**
@@ -772,9 +738,10 @@ export function parseSettingsObject(
   if (!isPlainObject(raw)) {
     throw new Error(`${file}: settings must be an object; received ${describeValue(raw)}`);
   }
+  const topLevelKeys = KNOWN_SETTING_KEYS.filter((key) => !isNestedLeafKey(key));
   for (const key of Object.keys(raw)) {
     if (key === "shortcuts" || key === "wakeBus") continue;
-    if (KNOWN_SETTING_KEYS.includes(key as SettingKey)) continue;
+    if (topLevelKeys.includes(key as SettingKey)) continue;
     const renamedTo = RENAMED_SETTING_KEYS[key];
     warn(
       renamedTo !== undefined
@@ -785,94 +752,16 @@ export function parseSettingsObject(
 
   const layer: Record<string, unknown> = {};
 
-  if (raw.outputCapBytes !== undefined) {
-    const value = raw.outputCapBytes;
-    if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
-      throw new Error(
-        `${file}: settings.outputCapBytes must be a positive whole number of bytes; received ${JSON.stringify(value)}`,
-      );
+  // Every platform-independent scalar leaf validates against its own schema node;
+  // the shell quartet and the nested groups follow below.
+  for (const leaf of SETTING_LEAVES) {
+    if (isNestedLeafKey(leaf.key) || leaf.platform !== undefined) continue;
+    const value = raw[leaf.key];
+    if (value === undefined) continue;
+    if (!isValidSettingValue(leaf.key, value)) {
+      throw new Error(invalidSettingMessage(file, leaf, value));
     }
-    layer.outputCapBytes = value;
-  }
-
-  if (raw.maxRunningTasks !== undefined) {
-    const value = raw.maxRunningTasks;
-    if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
-      throw new Error(
-        `${file}: settings.maxRunningTasks must be a positive whole number of tasks; received ${JSON.stringify(value)}`,
-      );
-    }
-    layer.maxRunningTasks = value;
-  }
-
-  if (raw.notify !== undefined) {
-    const value = raw.notify;
-    if (value !== "on" && value !== "off") {
-      throw new Error(
-        `${file}: settings.notify does not accept ${JSON.stringify(value)}; it is one of: on, off`,
-      );
-    }
-    layer.notify = value;
-  }
-
-  if (raw.retentionDays !== undefined) {
-    const value = raw.retentionDays;
-    if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
-      throw new Error(
-        `${file}: settings.retentionDays must be a positive whole number of days; received ${JSON.stringify(value)}`,
-      );
-    }
-    layer.retentionDays = value;
-  }
-
-  if (raw.adoptForeground !== undefined) {
-    const value = raw.adoptForeground;
-    if (value !== "on" && value !== "off") {
-      throw new Error(
-        `${file}: settings.adoptForeground does not accept ${JSON.stringify(value)}; it is one of: on, off`,
-      );
-    }
-    layer.adoptForeground = value;
-  }
-
-  if (raw.foregroundTimeoutSeconds !== undefined) {
-    const value = raw.foregroundTimeoutSeconds;
-    if (
-      typeof value !== "number" ||
-      !Number.isSafeInteger(value) ||
-      value < 0 ||
-      value > MAX_FOREGROUND_TIMEOUT_SECONDS
-    ) {
-      throw new Error(
-        `${file}: settings.foregroundTimeoutSeconds must be a whole number of seconds no larger than ${String(MAX_FOREGROUND_TIMEOUT_SECONDS)}, or 0 to keep a command in the foreground; received ${JSON.stringify(value)}`,
-      );
-    }
-    layer.foregroundTimeoutSeconds = value;
-  }
-
-  if (raw.panelHeight !== undefined) {
-    const value = raw.panelHeight;
-    if (
-      typeof value !== "number" ||
-      !Number.isSafeInteger(value) ||
-      value < MIN_PANEL_HEIGHT_ROWS ||
-      value > MAX_PANEL_HEIGHT_ROWS
-    ) {
-      throw new Error(
-        `${file}: settings.panelHeight must be a whole number from ${String(MIN_PANEL_HEIGHT_ROWS)} to ${String(MAX_PANEL_HEIGHT_ROWS)} rows; received ${JSON.stringify(value)}`,
-      );
-    }
-    layer.panelHeight = value;
-  }
-
-  if (raw.panelPosition !== undefined) {
-    const value = raw.panelPosition;
-    if (value !== "editor-slot" && value !== "overlay") {
-      throw new Error(
-        `${file}: settings.panelPosition does not accept ${JSON.stringify(value)}; it is one of: ${PANEL_POSITIONS.join(", ")}`,
-      );
-    }
-    layer.panelPosition = value;
+    layer[leaf.key] = value;
   }
 
   // One rule for both leaves: a value that is not a key pi can press fails here, with
@@ -884,15 +773,16 @@ export function parseSettingsObject(
         `${file}: settings.shortcuts must be an object; received ${describeValue(raw.shortcuts)}`,
       );
     }
+    const names = nestedLeafNames("shortcuts");
     for (const name of Object.keys(raw.shortcuts)) {
-      if (name !== "tasks" && name !== "release") {
+      if (!names.includes(name)) {
         warn(
-          `${file}: settings.shortcuts.${name} was ignored; it is not a key this version reads (known keys: shortcuts.tasks, shortcuts.release)`,
+          `${file}: settings.shortcuts.${name} was ignored; it is not a key this version reads (known keys: ${names.map((name) => `shortcuts.${name}`).join(", ")})`,
         );
       }
     }
     const shortcuts: Record<string, string> = {};
-    for (const name of ["tasks", "release"] as const) {
+    for (const name of names) {
       const value = raw.shortcuts[name];
       if (value === undefined) continue;
       parseShortcutKey(value, `${file}: settings.shortcuts.${name}`);
@@ -907,21 +797,22 @@ export function parseSettingsObject(
         `${file}: settings.wakeBus must be an object; received ${describeValue(raw.wakeBus)}`,
       );
     }
+    const names = nestedLeafNames("wakeBus");
     for (const name of Object.keys(raw.wakeBus)) {
-      if (name !== "enabled") {
+      if (!names.includes(name)) {
         warn(
-          `${file}: settings.wakeBus.${name} was ignored; it is not a key this version reads (known keys: wakeBus.enabled)`,
+          `${file}: settings.wakeBus.${name} was ignored; it is not a key this version reads (known keys: ${names.map((name) => `wakeBus.${name}`).join(", ")})`,
         );
       }
     }
-    const enabled = raw.wakeBus.enabled;
-    if (enabled !== undefined) {
-      if (typeof enabled !== "boolean") {
-        throw new Error(
-          `${file}: settings.wakeBus.enabled must be true or false; received ${describeValue(enabled)}`,
-        );
+    for (const name of names) {
+      const value = raw.wakeBus[name];
+      if (value === undefined) continue;
+      const key = `wakeBus.${name}`;
+      if (!isValidSettingValue(key, value)) {
+        throw new Error(invalidSettingMessage(file, settingLeaf(key), value));
       }
-      layer.wakeBus = { enabled };
+      layer.wakeBus = { ...((layer.wakeBus as Record<string, unknown>) ?? {}), [name]: value };
     }
   }
 

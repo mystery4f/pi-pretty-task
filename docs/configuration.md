@@ -278,17 +278,18 @@ settings.shortcuts.tasks (from project) and settings.shortcuts.release (from age
 
 ## 四层配置、面板编辑与为什么只从一个地方读
 
-`"settings"` 一共十五个合法键：十二个扁平项（十个原项含两个平台的 shell 对，加上 `panelHeight` 与 `panelPosition`）加两个点分快捷键 `shortcuts.tasks` / `shortcuts.release`，再加嵌套项 `wakeBus.enabled`（默认 `false`，需 `/reload`，见 [ADR-0064](adr/0064-machine-wide-wake-source-event-bus.md)）；页面按平台显示十三行（另一平台的 shell 对不列），并按 `PROCESS`、`NOTIFICATIONS & RETENTION`、`SHELL`、`SHORTCUTS`、`WAKE BUS`、`PANEL` 六组排版。它们全部在 `src/config/settings.ts` 里统一读取并合成一个 `Settings` 值交给需要它的模块（[ADR-0029](adr/0029-settings-in-config-files-and-panel.md)），按四层优先级从高到低决出当前生效值：
+`"settings"` 一共十五个合法键：十二个扁平项（十个原项含两个平台的 shell 对，加上 `panelHeight` 与 `panelPosition`）加两个点分快捷键 `shortcuts.tasks` / `shortcuts.release`，再加嵌套项 `wakeBus.enabled`（默认 `false`，需 `/reload`，见 [ADR-0064](adr/0064-machine-wide-wake-source-event-bus.md)）；页面按平台显示十三行（另一平台的 shell 对不列），并按 `PROCESS`、`NOTIFICATIONS & RETENTION`、`SHELL`、`SHORTCUTS`、`WAKE BUS`、`PANEL` 六组排版。键清单、逐键约束与设置页全部由 `src/config/pretty-task.schema.json` 这一份 JSON Schema 派生（[ADR-0079](adr/0079-configuration-is-one-json-schema-and-the-settings-page-is-generated.md)），`src/config/settings.ts` 统一读取并合成一个 `Settings` 值交给需要它的模块（[ADR-0029](adr/0029-settings-in-config-files-and-panel.md)），按四层优先级从高到低决出当前生效值：
 
 - `env`：`process.env` 中的十个 `PI_PRETTY_TASK_*` 环境变量（已冻结为最高优先级覆盖层，未来新增配置项只进 `pretty-task.json`，不再新增环境变量）；
 - `project`：项目级 `<项目根>/.pi/pretty-task.json` 的 `"settings"` 对象；
 - `agent`：全局 `$PI_CODING_AGENT_DIR/pretty-task.json`（默认 `~/.pi/agent/pretty-task.json`）的 `"settings"` 对象；
 - `default`：内置默认值。
 
-两层 `pretty-task.json` 同时承载 `"settings"` 与 `"templates"`，顶层只允许这两个键：
+两层 `pretty-task.json` 同时承载 `"settings"` 与 `"templates"`，顶层只读 `"$schema"`、`"settings"`、`"templates"` 三个键。`"$schema"` 引用上面那份 schema，扩展每次保存都会把它写成第一个键；旧文件缺了它照常加载，不出警告：
 
 ```json
 {
+  "$schema": "https://unpkg.com/pi-pretty-task/src/config/pretty-task.schema.json",
   "settings": {
     "outputCapBytes": 20971520,
     "maxRunningTasks": 20,

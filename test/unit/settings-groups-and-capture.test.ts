@@ -102,7 +102,10 @@ describe("the settings page in groups", () => {
       expect(text).toContain(title);
     }
     // The selected row keeps its effective value beside the label (ADR-0047).
-    expect(lines.find((line) => line.includes("Output cap"))).toContain("20971520");
+    expect(lines.find((line) => line.includes("Output cap"))).toContain("20.0 MiB");
+    // The raw byte count still shows in the selected row's layer line (ADR-0079);
+    // at 120 columns that line is truncated, so read it on a wide render.
+    expect(panel.render(200).join("\n")).toContain("default=20971520");
     const keys = visibleSettingKeys(freshSettings());
     const target = keys.indexOf("shortcuts.tasks");
     while (panel.settingsIndex < target) panel.handleInput("\u001b[B");

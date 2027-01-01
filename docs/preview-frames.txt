@@ -58,21 +58,21 @@ Steps:      2 of 3 done · step 3 of 3
 ▍ SETTINGS · target: project (/home/mystery/work/storefront/.pi/pretty-task.json)
   precedence: env > project (.pi/pretty-task.json) > agent (pretty-task.json) > default
 
- All   Process   Notifications   Shell   Shortcuts   Wake bus   Panel
- >
- Output cap                         20971520 (20.0 MiB)
- Max running tasks                  6
-    Max running tasks — Maximum concurrent running process tasks in one session (children included).
-    from env (PI_PRETTY_TASK_MAX_RUNNING_TASKS) · applies immediately
-    ⚠ PI_PRETTY_TASK_MAX_RUNNING_TASKS is set in process.env: project edits save but stay inactive.
+ All   Process   Notifications   Shell   Shortcuts   Wake bus   Panel                                >
+ PROCESS
+ Output cap                         20.0 MiB
+▎Max running tasks                  6
  Adopt foreground commands          off
  Foreground detach timeout          120s
+
+ NOTIFICATIONS & RETENTION
  Terminal notification              off
  Retention                          14d
- Shell                              bash
- Shell path                         auto (default)
- Panel shortcut                     Shift+↓
- Release shortcut                   Ctrl+Shift+B
+
+ ───────────────────────────────────────────────────────────────────────────────────────────────────────
+    Maximum concurrent running process tasks in one session (children included).
+    from env (PI_PRETTY_TASK_MAX_RUNNING_TASKS) · applies immediately · env=6 · project=10 · agent=— · …
+    ⚠ PI_PRETTY_TASK_MAX_RUNNING_TASKS is set in process.env: project edits save but stay inactive.
 
  type to search · ↑/↓ · Enter edit · alt+r reset · Tab tabs · ctrl+t target · Esc back
 

@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { readSettings } from "../../dist/config/settings.js";
+import { PRETTY_TASK_SCHEMA_ID } from "../../dist/config/settings-schema.js";
 import { LOOP_WAKE_CUSTOM_TYPE } from "../../dist/ui/loop-wake.js";
 import { LOOP_SIGNAL_CUSTOM_TYPE, TASK_FINISHED_CUSTOM_TYPE } from "../../dist/ui/notification.js";
 import {
@@ -73,13 +74,17 @@ function buildSettingsSnapshot() {
   writeFileSync(
     join(projectDir, ".pi", "pretty-task.json"),
     JSON.stringify({
+      $schema: PRETTY_TASK_SCHEMA_ID,
       settings: { maxRunningTasks: 10, notify: "off" },
       templates: { test: { command: "npm test" } },
     }),
   );
   writeFileSync(
     join(agentDir, "pretty-task.json"),
-    JSON.stringify({ settings: { retentionDays: 14, foregroundTimeoutSeconds: 120 } }),
+    JSON.stringify({
+      $schema: PRETTY_TASK_SCHEMA_ID,
+      settings: { retentionDays: 14, foregroundTimeoutSeconds: 120 },
+    }),
   );
   // The page the images carry is the one a Windows reader sees, and the committed text
   // has to be the same wherever it is rendered, so the platform is pinned — keys, values

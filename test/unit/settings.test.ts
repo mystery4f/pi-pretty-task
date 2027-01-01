@@ -31,6 +31,7 @@ import {
   type SettingsOptions,
   writeSettingsFile,
 } from "../../src/config/settings.js";
+import { PRETTY_TASK_SCHEMA_ID } from "../../src/config/settings-schema.js";
 import { defaultShortcuts } from "../../src/tasks/base/shortcut.js";
 import { MAX_TIMEOUT_MS } from "../../src/tasks/process/limits.js";
 import {
@@ -1193,7 +1194,11 @@ describe("four-layer settings precedence and file validation (ADR-0029)", () => 
       /no template "test"/,
     );
     await writeTemplateFile(filePath, { name: "lint" });
-    expect(JSON.parse(await readFile(filePath, "utf8"))).toEqual({});
+    // Removing the last template empties the section, but the schema reference
+    // this package stamps on every write stays (ADR-0079).
+    expect(JSON.parse(await readFile(filePath, "utf8"))).toEqual({
+      $schema: PRETTY_TASK_SCHEMA_ID,
+    });
   });
 
   it("lists templates in the settings view and removes the one under the cursor with d", async () => {

@@ -13,10 +13,11 @@
  */
 import { mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { PRETTY_TASK_SCHEMA_ID } from "../../config/settings-schema.js";
 import { writeAtomic } from "./atomic.js";
 
 /** The only sections a `pretty-task.json` may hold. */
-const TOP_LEVEL_KEYS: ReadonlySet<string> = new Set(["settings", "templates"]);
+const TOP_LEVEL_KEYS: ReadonlySet<string> = new Set(["$schema", "settings", "templates"]);
 
 /**
  * The raw object of the file at `filePath`, or `{}` when it does not exist.
@@ -34,7 +35,7 @@ export async function readConfigDocument(filePath: string): Promise<Record<strin
     for (const key of Object.keys(parsed)) {
       if (!TOP_LEVEL_KEYS.has(key)) {
         throw new Error(
-          `${filePath}: unsupported field ${JSON.stringify(key)}; pretty-task.json only holds "settings" and "templates"`,
+          `${filePath}: unsupported field ${JSON.stringify(key)}; pretty-task.json only holds "$schema", "settings" and "templates"`,
         );
       }
     }
@@ -51,7 +52,13 @@ export async function writeConfigDocument(
   doc: Record<string, unknown>,
 ): Promise<void> {
   await mkdir(dirname(filePath), { recursive: true });
-  await writeAtomic(filePath, `${JSON.stringify(doc, null, 2)}\n`);
+  // Every file this package writes references the schema as its first key (ADR-0079):
+  // the editor completes and validates the file, and the next load sees no warning.
+  const stamped: Record<string, unknown> = { $schema: PRETTY_TASK_SCHEMA_ID };
+  for (const [key, value] of Object.entries(doc)) {
+    if (key !== "$schema") stamped[key] = value;
+  }
+  await writeAtomic(filePath, `${JSON.stringify(stamped, null, 2)}\n`);
 }
 
 /** `doc` with `section` replaced by `value`, or dropped when `value` is empty. */
