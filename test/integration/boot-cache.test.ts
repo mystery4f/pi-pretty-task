@@ -89,7 +89,9 @@ describe("boot.ts bundle cache busting", () => {
     expect(first.errors).toEqual([]);
     const firstDescription = first.extensions[0]?.tools.get("probe")?.definition.description;
     expect(firstDescription).toBe("MARKER_ONE");
-    const firstBundles = readdirSync(distDir).filter((name) => /^pi-bundle\.\d+\.js$/.test(name));
+    const firstBundles = readdirSync(distDir).filter((name) =>
+      /^pi-bundle\.[a-f0-9]{32}\.js$/.test(name),
+    );
     expect(firstBundles).toHaveLength(1);
     const firstBundle = firstBundles[0] ?? "";
 
@@ -101,10 +103,21 @@ describe("boot.ts bundle cache busting", () => {
     expect(second.errors).toEqual([]);
     const secondDescription = second.extensions[0]?.tools.get("probe")?.definition.description;
     expect(secondDescription).toBe("MARKER_TWO");
-    const secondBundles = readdirSync(distDir).filter((name) => /^pi-bundle\.\d+\.js$/.test(name));
+    const secondBundles = readdirSync(distDir).filter((name) =>
+      /^pi-bundle\.[a-f0-9]{32}\.js$/.test(name),
+    );
     expect(secondBundles).toHaveLength(1);
     expect(secondBundles[0]).not.toBe(firstBundle);
     const bundleText = readFileSync(join(distDir, secondBundles[0] ?? ""), "utf8");
     expect(bundleText).toContain("MARKER_TWO");
+    const third = await load();
+    expect(third.errors).toEqual([]);
+    const thirdDescription = third.extensions[0]?.tools.get("probe")?.definition.description;
+    expect(thirdDescription).toBe("MARKER_TWO");
+    const thirdBundles = readdirSync(distDir).filter((name) =>
+      /^pi-bundle\.[a-f0-9]{32}\.js$/.test(name),
+    );
+    expect(thirdBundles).toHaveLength(1);
+    expect(thirdBundles[0]).toBe(secondBundles[0]);
   });
 });

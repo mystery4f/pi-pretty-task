@@ -99,6 +99,7 @@ updated: 2027-01-02
 | [0074 内置唤醒源：GitHub PR 与 Issue 搜索源](../../docs/adr/0074-built-in-github-pr-and-issue-sources.md) | 新增两个零配置内置源 `github-pr` / `github-issue`，用 `gh api search/issues` 和 `involves:@me` 分别轮询与自己相关的 PR/Issue，120 秒一次；各自 `ctx.state` 保存 `{ seen: { "<owner>/<repo>#<number>": { updatedAt, state } } }`，冷启动只记基线，key 为 `github:pr|issue:<owner>/<repo>#<number>:<updated_at>`，payload 带 `action`（opened/updated/closed/merged/reopened），PR detail 走 pulls、Issue detail 走 issues；不复用通知源以免重复唤醒，不新增配置/工具/环境变量 |
 | [0075 面板视觉改版：无框分区与安静层级](../../docs/adr/0075-panel-frameless-quiet-layout.md) | 列表页与详情页去掉外框/内框/长横线/页签竖线；标题用短强调竖条 `▍` + 加粗，选中行整行 `selectedBg` + `›`；列表页 Wake sources 折叠成一行汇总（总数/监听数/pending/skipped/failed/notice，末尾 ` · w details` 提示入口），仅 exclusiveNotice 另起一行警告；`outputBox` 去圆角盒只留左侧竖线；`FRAME_ROWS` 7→5；按键/字段/过滤器/工具行为不变 |
 | [0076 预览管线：真实 pi 壳、动态裁切与短 GIF 拆分](../../docs/adr/0076-preview-pipeline-pi-shell-and-topic-gifs.md) | 拆成首屏 `preview.gif`（13 帧 19.3 s）与专题 `preview-loops.gif` / `preview-sources.gif`（各 9 帧）；真实 `dist/` 面板/卡片组件外套确定性 pi 终端壳 `pi-shell.mjs`；字幕 20px 在标题栏下，正文 17px；DOM 实测动态高度 + 裁空行；去掉 mac 圆点/按键 HUD；三张 GIF 全部 `demo fixture`；打字步骤必须给 `key`；基线改比工作区 `docs/preview-frames.txt`；删除旧 `session.mjs` 与 3 张重复静图；门禁覆盖三张 GIF 的帧序/时长/体积/画布 |
+| [0077 启动壳改用 @mystery4f/pi-boot](../../docs/adr/0077-boot-entry-delegates-to-pi-boot.md) | `boot.ts` 只保留薄入口：`prepareBundle({ root, keep: 1 })` 后动态 import；`@mystery4f/pi-boot@0.1.0` 进 dependencies，移除直接 `esbuild`；产物改内容寻址 `pi-bundle.<32hex>.js`；`.ts` 入口保留以走 jiti alias；ADR-0072 实现部分被取代 |
 
 ## 工具链与代码风格
 
