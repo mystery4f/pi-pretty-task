@@ -90,6 +90,7 @@
 - [Diagnosing a pi extension that is installed but not loaded](pi-extension-not-loaded-diagnosis-load-check.md)
 - [pi 扩展实例失效后的 sendMessage 抛出会杀死进程](pi-extension-stale-instance-unhandled-rejection.md)
 - [pi 的 git 安装不带 devDeps，入口要写 .ts 而不是靠 prepare 构建](pi-git-install-omits-dev-deps-so-ship-ts-entry.md)
+- [pi 插件共用库落在 m4f-pi-libs](pi-plugins-shared-libs-m4f-pi-libs.md)
 - [全量 integration 套件在 8 worker 下间歇超时，串行才是确定性证据](pi-pretty-task-full-suite-parallel-flake.md)
 - [一个形状一处投影，一个式子一处实现](pi-pretty-task-one-projection-and-formula.md)
 - [面板：键盘说意图，渲染方拿只读视图](pi-pretty-task-panel-intents-and-view.md)
