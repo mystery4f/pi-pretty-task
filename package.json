@@ -110,10 +110,9 @@
     "@earendil-works/pi-ai": "1.9.1",
     "@earendil-works/pi-coding-agent": "1.9.1",
     "@earendil-works/pi-tui": "1.9.1",
+    "@mystery4f/pi-preview": "0.1.0",
     "@types/node": "26.6.6",
-    "gifenc": "1.0.3",
     "playwright-core": "1.65.1",
-    "pngjs": "7.0.0",
     "typebox": "1.4.7",
     "typescript": "7.0.2",
     "vitest": "5.1.0"

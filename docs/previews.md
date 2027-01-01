@@ -47,8 +47,8 @@ README 引用的每一张都必须在上表里、也必须在磁盘上：`test/u
 - `frames.mjs` — 一次渲染产出全部文字帧：`previewParts()` 返回 `{ stills, gifs }`（每张 GIF 的帧由 `captureTour(gif.frames)` 驱动），`dump.mjs`、`check-frames.mjs`、`preview.mjs` 共用同一份文本；`formatFrames()` 按帧输出带行数的文本。
 - `render.mjs` — 用脚本按键驱动 `TasksPanel`，每按一次键 `await panel.settle()` 后 `render(106)` 抓一帧。`capture()` 显式拒绝重复 `label`（抛错而不是静默 Map 覆盖），并裁掉面板底部连续空行（连续空行压成一行、底部空行去掉）；`captureTour()` 按 manifest 的顺序取帧，并断言按键 badge 与 manifest 的 `key` 一致。主图普通会话段由 `pi-shell.mjs` 渲染，面板从 `dist/` 导入，所以必须先 build。预览终端按 26 行高驱动面板。
 - `pi-shell.mjs` — 确定性 pi 终端壳：`renderPiMain()`、`renderPiLoops()`、`renderPiSources()` 拼出会话开头（用户 prompt、thinking、tool call、回执、卡片、摘要挂件）与专题开头；面板与卡片调用 `dist/` 真实组件；主图的任务记录读 `record.mjs`，专题开头读 `fixtures.mjs`。
-- `page.mjs` — ANSI 转 HTML span，套 pi 深色终端外壳（品牌标题栏、无 mac 圆点、无累计按键 HUD、无焦点边框）；标题栏下方是 20px 的大字字幕（步骤编号 + 动作 → 结果），正文 17px；画面高度按实际 DOM 测量动态裁切；支持 `fixture` 角标、当前帧键帽、`hint` 单行上下文提示、`focus` 行高亮与 `spotlight` 聚光；不再导出 `CANVAS_CHROME`/`LINE_HEIGHT`/`STRIP_LINES` 等高度公式。
-- `shoot.mjs` — `playwright-core` 起本机浏览器截图，返回 `{ width, height, buffer, data }` 的 DOM 实测结果；`pngjs` 解码 + `gifenc` 编码。GIF 帧先截 `.window`，再按各帧最大宽高 + 32px 内边距合成统一画布；静态图按 2 倍 `deviceScaleFactor` 渲染；GIF 256 色量化；停留时长只来自 manifest 的 `ms`；GIF 画布取该张最大帧，各帧顶端对齐。
+- `page.mjs` — 只转发 `@mystery4f/pi-preview` 的 `terminalPage()`：ANSI 转 HTML span 与 pi 深色终端外壳都在包里，插件不再维护第二份页面模板。
+- `shoot.mjs` — 只转发 `@mystery4f/pi-preview` 的 `launchBrowser`/`screenshot`/`composeFrame`/`writeGif`；截图实测、GIF 合成与量化都在包里，停留时长只来自 manifest 的 `ms`。
 - `preview-plan.mjs` — 纯函数：输入 `shots`、`gifs`、文本 diff、`--only`/`--all` 与缺失文件，输出 `{ shots, gifs }`；按帧 diff 只重建受影响的 GIF，`removed` 中的孤立帧重建全部 GIF。不起浏览器也能单测。
 - `preview.mjs` — 按 plan 渲染；基线是工作区的 `docs/preview-frames.txt` 或 `--baseline` 指定文件；`--only` 打印局部渲染提示；把每张静图和每个 GIF 的实测宽高、画布、逐帧尺寸和延时写进 `docs/preview-layout.json`（`stills` + `gifs`）。
 - `dump.mjs` — 不起浏览器，把静图与三张 GIF 的每一帧按纯文本打出来（`--only <label>` 只看那一帧）。GIF 的每帧 PNG 默认删掉，`PREVIEW_FRAMES=1 npm run preview` 保留到 `.tmp/preview/`。
@@ -59,7 +59,7 @@ README 引用的每一张都必须在上表里、也必须在磁盘上：`test/u
 - `card.mjs` / `transcript.mjs` — 卡片、消息卡、摘要卡，全部调用 `dist/` 里的真实渲染函数，不复制一份文案；任何一行超宽就抛错。
 - `capture-record.mjs` — 采证脚本：把本机真实会话的 `.pi/tasks/<sessionId>/tasks.json` 原样抄进 `record/session.json`，连同输出尾巴（每文件最多 200 行 / 32 KB）。
 - `record.mjs` — 主 GIF 的任务记录源：读采证快照，给出 `STORY_ID`、`storyView()`、`logLines(id)` 与 `PanelSource`；只有名字和命令是 ASCII 的记录进画面。主 GIF 的任务数据只读它，不读 `fixtures.mjs`；专题开头、专题 GIF 与静图读 `fixtures.mjs`，因此每帧/每张带 `demo fixture` 角标。
-- `theme.mjs` — 24-bit ANSI 配色（pi 深色主题）与宽度断言（面板每行不超过 106 列、卡片每行不超过 96 列）。
+- `theme.mjs` — 只转发 `@mystery4f/pi-preview` 的 `PALETTE`/`makeTheme`/`assertWidths`；24-bit ANSI 配色与宽度断言都在包里。
 - `preview-plan.d.mts` / `frame-diff.d.mts` / `manifest.d.mts` — 给 TypeScript 的类型声明，不是脚本。
 
 ### 门禁分层

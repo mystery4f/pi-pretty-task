@@ -9,6 +9,7 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
+import { formatFrames } from "@mystery4f/pi-preview";
 import "./pin-environment.mjs";
 import { renderDetachCards } from "./card.mjs";
 import { GIFS, STILLS } from "./manifest.mjs";
@@ -22,9 +23,7 @@ import {
 } from "./render.mjs";
 import { renderMessageCards, renderStatusLine } from "./transcript.mjs";
 
-/** ANSI colours are invisible in a console dump and only make the columns drift. */
-// biome-ignore lint/suspicious/noControlCharactersInRegex: strips ANSI SGR colour sequences on purpose
-const plain = (line) => line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd();
+export { formatFrames };
 
 /** One renderer per manifest still frame; a missing entry fails loudly. */
 const STILL_RENDERERS = {
@@ -64,14 +63,4 @@ export async function previewParts() {
 export async function previewFrames() {
   const { stills, gifs } = await previewParts();
   return [...stills, ...gifs.flatMap((gif) => gif.frames)];
-}
-
-/** The dump's own text: a header per frame with its row count, then the rows. */
-export function formatFrames(frames) {
-  const out = [];
-  for (const frame of frames) {
-    out.push(`\n===== ${frame.label} (${String(frame.lines.length)} rows) =====`);
-    for (const line of frame.lines) out.push(plain(line));
-  }
-  return `${out.join("\n")}\n`;
 }
