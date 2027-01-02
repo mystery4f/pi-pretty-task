@@ -199,6 +199,7 @@ describe("no environment variable", () => {
     const settings = readSettings({
       env: {},
       agentDir: "/nowhere/agent",
+      projectDir: "/nowhere/project",
       platform: "linux",
       probe: () => true,
     });
@@ -207,6 +208,7 @@ describe("no environment variable", () => {
       readSettings({
         env: { PI_PRETTY_TASK_RELEASE_SHORTCUT: "alt+shift+b" },
         agentDir: "/nowhere/agent",
+        projectDir: "/nowhere/project",
         platform: "linux",
         probe: () => false,
       }),

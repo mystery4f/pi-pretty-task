@@ -38,6 +38,7 @@ function freshSettings(): Settings {
   return readSettings({
     env: {},
     agentDir: "/nowhere/agent",
+    projectDir: "/nowhere/project",
     platform: "linux",
     probe: () => true,
   });

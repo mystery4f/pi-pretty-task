@@ -69,14 +69,16 @@ const WIN_ENV = { EXEPATH: "C:\\Program Files\\Git\\bin" };
 
 /** A settings directory the suite owns, so no test reads the machine's own file. */
 const AGENT_DIR = "/work/agent";
+const PROJECT_DIR = "/work/project";
 
 /**
- * `readSettings` with that directory filled in. A call that omits `agentDir` reads
- * `~/.pi/agent/pretty-task.json` from whatever machine runs the suite, which is how
- * a foreground timeout set there once turned the documented default into 300_000.
+ * `readSettings` with directories the suite owns: a call that omits `agentDir` or
+ * `projectDir` reads the machine's `~/.pi/agent/pretty-task.json` or the checkout's
+ * `.pi/pretty-task.json` (a local `maxRunningTasks: 40` once turned the documented
+ * default 20 into a failure).
  */
 function readSettingsIn(options: SettingsOptions): Settings {
-  return readSettings({ agentDir: AGENT_DIR, ...options });
+  return readSettings({ agentDir: AGENT_DIR, projectDir: PROJECT_DIR, ...options });
 }
 
 /**
@@ -169,12 +171,12 @@ describe("settings", () => {
     );
   });
 
-  it("keeps every call off the machine's own agent settings", async () => {
-    // A call without `agentDir` reads `~/.pi/agent/pretty-task.json` from whatever
-    // machine runs the suite: a foreground timeout set there once turned the
-    // documented default 0 into 300_000 (verify run 158). `readSettingsIn` supplies
-    // a directory of its own; a call that needs the real home path says
-    // `// machine:` and asserts no value that file could set.
+  it("keeps every call off the machine's own settings files", async () => {
+    // A call without `agentDir` or `projectDir` reads the machine's
+    // `~/.pi/agent/pretty-task.json` or the checkout's `.pi/pretty-task.json`: a
+    // local foreground timeout or `maxRunningTasks` once changed a documented default.
+    // `readSettingsIn` supplies directories of its own; a call that needs the real
+    // home path says `// machine:` and asserts no value that file could set.
     const root = fileURLToPath(new URL("..", import.meta.url));
     const entries = await readdir(root, { recursive: true, withFileTypes: true });
     const offenders: string[] = [];
@@ -183,12 +185,12 @@ describe("settings", () => {
       const file = join(entry.parentPath, entry.name);
       const text = await readFile(file, "utf8");
       for (const call of callsOf(text, "readSettings")) {
-        if (
+        const ownsAgentDir =
           call.args.includes("agentDir") ||
           call.args.includes("AGENT_DIR_ENV") ||
-          call.line.includes("// machine:")
-        )
-          continue;
+          call.args.includes(AGENT_DIR_ENV);
+        const ownsProjectDir = call.args.includes("projectDir");
+        if ((ownsAgentDir && ownsProjectDir) || call.line.includes("// machine:")) continue;
         offenders.push(`${file.slice(root.length)}:${call.lineNumber}`);
       }
     }
