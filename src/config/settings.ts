@@ -23,7 +23,6 @@ import {
   DEFAULT_MAX_RUNNING_TASKS,
   DEFAULT_OUTPUT_CAP_BYTES,
   MAX_RUNNING_TASKS_ENV,
-  MAX_TIMEOUT_MS,
   OUTPUT_CAP_ENV,
 } from "../tasks/process/limits.js";
 
@@ -36,6 +35,7 @@ export {
   OUTPUT_CAP_ENV,
 };
 
+import { parseEnvValue, readEnvLayer } from "@mystery4f/pi-settings";
 import {
   describeValue,
   isPlainObject,
@@ -69,15 +69,22 @@ import { type TemplateConfigPaths, templateConfigPaths } from "../tasks/process/
 import {
   isNestedLeafKey,
   isValidSettingValue,
+  leafAppliesToPlatform,
   SETTING_LEAVES,
+  SETTING_SCHEMA,
   type SettingLeaf,
+  settingDefault,
+  settingDefaultNumber,
   settingLeaf,
+  settingMaximumNumber,
+  settingMinimumNumber,
+  settingValues,
 } from "./settings-schema.js";
 /** Whether an ending task may raise a terminal notification: `on` or `off`. */
 export const NOTIFY_ENV = "PI_PRETTY_TASK_NOTIFY";
 
 /** Days a finished session's records and output are kept before they are reclaimed. */
-export const DEFAULT_RETENTION_DAYS = 7;
+export const DEFAULT_RETENTION_DAYS = settingDefaultNumber("retentionDays");
 
 /** The retention window in whole days; see `docs/configuration.md`. */
 export const RETENTION_DAYS_ENV = "PI_PRETTY_TASK_RETENTION_DAYS";
@@ -86,28 +93,32 @@ export const RETENTION_DAYS_ENV = "PI_PRETTY_TASK_RETENTION_DAYS";
 export const ADOPT_FOREGROUND_ENV = "PI_PRETTY_TASK_ADOPT_FOREGROUND";
 
 /** Seconds a foreground run may hold the turn before it detaches; `0` keeps waiting. */
-export const DEFAULT_FOREGROUND_TIMEOUT_SECONDS = 0;
+export const DEFAULT_FOREGROUND_TIMEOUT_SECONDS = settingDefaultNumber("foregroundTimeoutSeconds");
 
 /** The foreground detach timeout in whole seconds; see `docs/configuration.md`. */
 export const FOREGROUND_TIMEOUT_ENV = "PI_PRETTY_TASK_FOREGROUND_TIMEOUT";
 
 /** Longest detach delay `setTimeout` counts, in whole seconds; a longer one fires at once. */
-export const MAX_FOREGROUND_TIMEOUT_SECONDS = Math.floor(MAX_TIMEOUT_MS / 1000);
+export const MAX_FOREGROUND_TIMEOUT_SECONDS = settingMaximumNumber("foregroundTimeoutSeconds");
 
 /** pi's own settings directory; `pretty-task.json` is read from it. */
 export const AGENT_DIR_ENV = "PI_CODING_AGENT_DIR";
 
 /** Rows the list and settings pages draw by default (ADR-0050). */
-export const DEFAULT_PANEL_HEIGHT_ROWS = 20;
+export const DEFAULT_PANEL_HEIGHT_ROWS = settingDefaultNumber("panelHeight");
 
 /** Bounds accepted for settings.panelHeight (ADR-0050). */
-export const MIN_PANEL_HEIGHT_ROWS = 10;
-export const MAX_PANEL_HEIGHT_ROWS = 60;
+export const MIN_PANEL_HEIGHT_ROWS = settingMinimumNumber("panelHeight");
+export const MAX_PANEL_HEIGHT_ROWS = settingMaximumNumber("panelHeight");
 
 /** Where the panel opens: inline in the editor slot, or as a centered overlay (ADR-0050). */
-export const PANEL_POSITIONS = ["editor-slot", "overlay"] as const;
-export type PanelPosition = (typeof PANEL_POSITIONS)[number];
-export const DEFAULT_PANEL_POSITION: PanelPosition = "editor-slot";
+export type PanelPosition = "editor-slot" | "overlay";
+export const PANEL_POSITIONS: readonly PanelPosition[] = settingValues(
+  "panelPosition",
+) as readonly PanelPosition[];
+export const DEFAULT_PANEL_POSITION: PanelPosition = settingDefault(
+  "panelPosition",
+) as PanelPosition;
 
 /** Every `PI_PRETTY_TASK_*` key this version reads. Anything else is a typo. */
 const KNOWN_KEYS: readonly string[] = SETTING_LEAVES.flatMap((leaf) =>
@@ -371,6 +382,13 @@ const SCALAR_KEYS = SETTING_LEAVES.filter((leaf) => leaf.platform === undefined)
   (leaf) => leaf.key as SettingKey,
 );
 
+// The env leaves read through `@mystery4f/pi-settings`: every leaf with `x-env`
+// that is not platform-specific. The shell quartet keeps its pairing and probe
+// rules in `parseEnvSettingsLayer`.
+const PLATFORM_FREE_ENV_KEYS: readonly string[] = SETTING_LEAVES.filter(
+  (leaf) => leaf.env !== undefined && leaf.platform === undefined,
+).map((leaf) => leaf.key);
+
 const TOP_LEVEL_CONFIG_KEYS: ReadonlySet<string> = new Set(["$schema", "settings", "templates"]);
 
 /**
@@ -479,9 +497,10 @@ export function readSettings(options: SettingsOptions = {}): Settings {
 
   const outputCapBytes = typedEffective.outputCapBytes ?? DEFAULT_OUTPUT_CAP_BYTES;
   const maxRunningTasks = typedEffective.maxRunningTasks ?? DEFAULT_MAX_RUNNING_TASKS;
-  const notify = (typedEffective.notify ?? "on") === "on";
+  const notify = (typedEffective.notify ?? settingDefault("notify")) === "on";
   const retentionDays = typedEffective.retentionDays ?? DEFAULT_RETENTION_DAYS;
-  const adoptForeground = (typedEffective.adoptForeground ?? "off") === "on";
+  const adoptForeground =
+    (typedEffective.adoptForeground ?? settingDefault("adoptForeground")) === "on";
   const foregroundTimeoutSeconds =
     typedEffective.foregroundTimeoutSeconds ?? DEFAULT_FOREGROUND_TIMEOUT_SECONDS;
   const panelHeight = typedEffective.panelHeight ?? DEFAULT_PANEL_HEIGHT_ROWS;
@@ -506,7 +525,9 @@ export function readSettings(options: SettingsOptions = {}): Settings {
     templatePaths,
     platform,
     shortcuts,
-    wakeBus: { enabled: typedEffective.wakeBus?.enabled ?? false },
+    wakeBus: {
+      enabled: typedEffective.wakeBus?.enabled ?? settingDefault("wakeBus.enabled") === true,
+    },
     sources,
     warnings,
     layers: {
@@ -520,22 +541,16 @@ export function readSettings(options: SettingsOptions = {}): Settings {
 }
 
 function defaultSettingsLayer(platform: NodeJS.Platform): SettingsFileLayer {
-  return {
-    outputCapBytes: DEFAULT_OUTPUT_CAP_BYTES,
-    maxRunningTasks: DEFAULT_MAX_RUNNING_TASKS,
-    notify: "on",
-    retentionDays: DEFAULT_RETENTION_DAYS,
-    adoptForeground: "off",
-    foregroundTimeoutSeconds: DEFAULT_FOREGROUND_TIMEOUT_SECONDS,
-    panelHeight: DEFAULT_PANEL_HEIGHT_ROWS,
-    panelPosition: DEFAULT_PANEL_POSITION,
-    ...(platform === "win32" ? { shell: "bash" as const } : { posixShell: "bash" as const }),
-    shortcuts: {
-      tasks: defaultShortcutKeyIds(platform).tasks,
-      release: defaultShortcutKeyIds(platform).release,
-    },
-    wakeBus: { enabled: false },
-  };
+  const layer: Record<string, unknown> = {};
+  for (const leaf of SETTING_LEAVES) {
+    if (!leafAppliesToPlatform(leaf, platform)) continue;
+    if (leaf.default === undefined) continue;
+    assignSettingValue(layer, leaf.key as SettingKey, leaf.default);
+  }
+  // Shortcuts are the one host-dependent default the schema cannot express.
+  const shortcuts = defaultShortcutKeyIds(platform);
+  layer.shortcuts = { tasks: shortcuts.tasks, release: shortcuts.release };
+  return layer as SettingsFileLayer;
 }
 
 /**
@@ -578,17 +593,15 @@ function parseEnvSettingsLayer(
   probe: ExecutableProbe,
 ): SettingsFileLayer {
   const layer: Record<string, unknown> = {};
-  if (env[OUTPUT_CAP_ENV] !== undefined) layer.outputCapBytes = parseOutputCapBytes(env);
-  if (env[MAX_RUNNING_TASKS_ENV] !== undefined) {
-    layer.maxRunningTasks = parseMaxRunningTasks(env);
-  }
-  if (env[NOTIFY_ENV] !== undefined) layer.notify = parseNotify(env) ? "on" : "off";
-  if (env[RETENTION_DAYS_ENV] !== undefined) layer.retentionDays = parseRetentionDays(env);
-  if (env[ADOPT_FOREGROUND_ENV] !== undefined) {
-    layer.adoptForeground = parseAdoptForeground(env) ? "on" : "off";
-  }
-  if (env[FOREGROUND_TIMEOUT_ENV] !== undefined) {
-    layer.foregroundTimeoutSeconds = parseForegroundTimeoutMs(env) / 1000;
+  const envLayer = readEnvLayer(SETTING_SCHEMA, {
+    env,
+    platform,
+    keys: PLATFORM_FREE_ENV_KEYS,
+  });
+  const firstIssue = envLayer.issues[0];
+  if (firstIssue !== undefined) throw new Error(firstIssue.message);
+  for (const [key, value] of Object.entries(envLayer.values)) {
+    assignSettingValue(layer, key as SettingKey, value);
   }
 
   if (platform === "win32") {
@@ -985,102 +998,9 @@ export async function writeSettingsFile(
 export function parseOutputCapBytes(env: NodeJS.ProcessEnv): number {
   const raw = env[OUTPUT_CAP_ENV];
   if (raw === undefined) return DEFAULT_OUTPUT_CAP_BYTES;
-  const value = Number(raw);
-  if (!Number.isSafeInteger(value) || value <= 0) {
-    throw new Error(
-      `${OUTPUT_CAP_ENV} must be a positive whole number of bytes; received ${JSON.stringify(raw)}`,
-    );
-  }
-  return value;
-}
-
-/** The notification toggle. An unset key means `on`; anything not `on`/`off` fails. */
-function parseNotify(env: NodeJS.ProcessEnv): boolean {
-  const raw = env[NOTIFY_ENV];
-  if (raw === undefined) return true;
-  if (raw === "on") return true;
-  if (raw === "off") return false;
-  throw new Error(`${NOTIFY_ENV} does not accept ${JSON.stringify(raw)}; it is one of: on, off`);
-}
-
-/**
- * The retention window, in whole days. An absent key means the default.
- *
- * Zero, a fraction and a typo are all refused instead of being read as a window:
- * `0` would reclaim every finished session on the next start, `1.5` would round
- * into a window nobody asked for, and `Number("week")` is `NaN`, which compares
- * false against every age — pruning would silently stop. Failing the load says
- * which key to fix, and nothing has been deleted at that point.
- */
-function parseRetentionDays(env: NodeJS.ProcessEnv): number {
-  const raw = env[RETENTION_DAYS_ENV];
-  if (raw === undefined) return DEFAULT_RETENTION_DAYS;
-  const value = Number(raw);
-  if (!Number.isSafeInteger(value) || value <= 0) {
-    throw new Error(
-      `${RETENTION_DAYS_ENV} must be a positive whole number of days; received ${JSON.stringify(raw)}`,
-    );
-  }
-  return value;
-}
-
-/**
- * The running-task cap, in whole tasks. An absent key means the documented 20.
- *
- * `0` is refused rather than read as "no tasks": the scope promises a ceiling,
- * and a zero would stop every `pretty_task_bg_run`, every fire and every chain step without
- * saying which key did it. A fraction and a typo are refused for the reason the
- * other limits are — `Number("many")` is `NaN`, which compares false against
- * every count, so the cap would never be reached and the 20 would silently be
- * gone. The thrown error is the user-facing report, so it names the key, what it
- * accepts and what it received.
- */
-function parseMaxRunningTasks(env: NodeJS.ProcessEnv): number {
-  const raw = env[MAX_RUNNING_TASKS_ENV];
-  if (raw === undefined) return DEFAULT_MAX_RUNNING_TASKS;
-  const value = Number(raw);
-  if (!Number.isSafeInteger(value) || value <= 0) {
-    throw new Error(
-      `${MAX_RUNNING_TASKS_ENV} must be a positive whole number of tasks; received ${JSON.stringify(raw)}`,
-    );
-  }
-  return value;
-}
-
-/**
- * Whether the foreground takeover is on. An absent key means off: overwriting a
- * built-in tool is a change to how every command runs, so it is opted into.
- */
-function parseAdoptForeground(env: NodeJS.ProcessEnv): boolean {
-  const raw = env[ADOPT_FOREGROUND_ENV];
-  if (raw === undefined || raw === "off") return false;
-  if (raw === "on") return true;
-  throw new Error(
-    `${ADOPT_FOREGROUND_ENV} does not accept ${JSON.stringify(raw)}; it is one of: on, off`,
-  );
-}
-
-/**
- * The foreground detach timeout, in milliseconds. An absent key means off.
- *
- * `0` is accepted because "never detach on a timer" is the documented default
- * and the plainest way to say it again. Everything else is a whole number of
- * seconds: a fraction or a typo would otherwise become a timer nobody asked for
- * (`Number("1.5m")` is `NaN`, and a `NaN` deadline fires immediately or never,
- * depending on the comparison that reads it).
- */
-function parseForegroundTimeoutMs(env: NodeJS.ProcessEnv): number {
-  const raw = env[FOREGROUND_TIMEOUT_ENV];
-  if (raw === undefined) return DEFAULT_FOREGROUND_TIMEOUT_SECONDS * 1000;
-  // A blank value is a typo, not zero: `0` is how "never on a timer" is written,
-  // and `Number("")` reads as `0`, which would turn an empty variable into off.
-  const seconds = raw.trim().length === 0 ? Number.NaN : Number(raw);
-  if (!Number.isSafeInteger(seconds) || seconds < 0 || seconds > MAX_FOREGROUND_TIMEOUT_SECONDS) {
-    throw new Error(
-      `${FOREGROUND_TIMEOUT_ENV} must be a whole number of seconds no larger than ${String(MAX_FOREGROUND_TIMEOUT_SECONDS)}, or 0 to keep a command in the foreground; received ${JSON.stringify(raw)}`,
-    );
-  }
-  return seconds * 1000;
+  const result = parseEnvValue(settingLeaf("outputCapBytes"), raw);
+  if (!result.ok) throw new Error(result.message);
+  return result.value as number;
 }
 
 /**

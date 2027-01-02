@@ -102,6 +102,7 @@ updated: 2027-01-02
 | [0077 启动壳改用 @mystery4f/pi-boot](../../docs/adr/0077-boot-entry-delegates-to-pi-boot.md) | `boot.ts` 只保留薄入口：`prepareBundle({ root, keep: 1 })` 后动态 import；`@mystery4f/pi-boot@0.1.0` 进 dependencies，移除直接 `esbuild`；产物改内容寻址 `pi-bundle.<32hex>.js`；`.ts` 入口保留以走 jiti alias；ADR-0072 实现部分被取代 |
 | [0078 预览管线改用 @mystery4f/pi-preview](../../docs/adr/0078-preview-pipeline-delegates-to-pi-preview.md) | `@mystery4f/pi-preview@0.1.0` 进 devDependencies；`page.mjs`/`theme.mjs`/`shoot.mjs`/`frame-diff.mjs` 变薄转发，`gif-check.mjs`/`visual-check.mjs`/`frames.mjs` 改用包里的读取/校验/比较/格式化 API；manifest、render、pi-shell、fixtures、record、preview-plan 与预览基线仍归本包；转发文件保留原导入路径 |
 | [0079 配置只有一份 JSON Schema，设置页由它生成](../../docs/adr/0079-configuration-is-one-json-schema-and-the-settings-page-is-generated.md) | `src/config/pretty-task.schema.json` 成唯一来源：键表、校验、`SETTING_SPECS` 全派生；`pretty-task.json` 必带 `$schema`（unpkg URL，写入自动补、缺失不警告）；校验用 typebox `Compile`；设置页 All 画分组标题、竖条选中、搜索并入页签行、说明两行，取代 ADR-0047 样式段 |
+| [0080 配置运行态改用 @mystery4f/pi-settings，分组元数据并入 schema](../../docs/adr/0080-config-runtime-uses-pi-settings.md) | `properties.settings` 加 `x-groups`（分组顺序、标题、页签标签）；`settings-schema.ts` 改用 `@mystery4f/pi-settings` 读 schema、校验与解析 6 个平台无关环境变量，默认值/边界从 schema 派生，设置页分组只读 `SETTING_GROUPS`；保留四层优先级、shell 配对探测、快捷键解析冲突、未知键警告；`docs/configuration.md` 键表由 `scripts/sync-settings-table.mjs` 生成并加漂移测试 |
 
 ## 工具链与代码风格
 

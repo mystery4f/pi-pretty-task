@@ -13,14 +13,16 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
+import { settingDefaultNumber } from "../../config/settings-schema.js";
+
 /** Bytes of output one process task keeps before the cap stops it. */
-export const DEFAULT_OUTPUT_CAP_BYTES = 20 * 1024 * 1024;
+export const DEFAULT_OUTPUT_CAP_BYTES = settingDefaultNumber("outputCapBytes");
 
 /** The output byte cap; see `docs/configuration.md`. */
 export const OUTPUT_CAP_ENV = "PI_PRETTY_TASK_OUTPUT_CAP_BYTES";
 
 /** Process tasks one session may run at once; the promise `docs/scope-v1.md` makes. */
-export const DEFAULT_MAX_RUNNING_TASKS = 20;
+export const DEFAULT_MAX_RUNNING_TASKS = settingDefaultNumber("maxRunningTasks");
 
 /** The running-task cap in whole tasks; see `docs/configuration.md`. */
 export const MAX_RUNNING_TASKS_ENV = "PI_PRETTY_TASK_MAX_RUNNING_TASKS";

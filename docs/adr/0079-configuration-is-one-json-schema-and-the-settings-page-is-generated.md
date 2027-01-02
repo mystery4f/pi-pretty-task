@@ -4,6 +4,8 @@
 
 已接受（2027-01-02）
 
+> 修订（2027-01-02）：「分组顺序、页签标签仍由分组元数据给出」一句被 [ADR-0080](0080-config-runtime-uses-pi-settings.md) 取代：分组顺序、标题与页签标签并入 schema 的 `x-groups`，运行态描述、校验与环境变量解析改用 `@mystery4f/pi-settings`。
+
 老板原话：「定义一个 json schema，然后 pretty-task.json 这个配置文件一定要引用这个。然后我们的 tui 内容要基于 json schema 这个 json 文件动态生成」；页面选「分组+竖条选中」草图。
 
 ## 背景

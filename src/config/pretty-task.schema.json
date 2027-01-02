@@ -11,6 +11,14 @@
     },
     "settings": {
       "type": "object",
+      "x-groups": [
+        { "id": "process", "title": "PROCESS", "tab": "Process" },
+        { "id": "notify", "title": "NOTIFICATIONS & RETENTION", "tab": "Notifications" },
+        { "id": "shell", "title": "SHELL", "tab": "Shell" },
+        { "id": "shortcuts", "title": "SHORTCUTS", "tab": "Shortcuts" },
+        { "id": "wakebus", "title": "WAKE BUS", "tab": "Wake bus" },
+        { "id": "panel", "title": "PANEL", "tab": "Panel" }
+      ],
       "properties": {
         "outputCapBytes": {
           "type": "integer",

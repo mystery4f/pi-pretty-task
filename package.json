@@ -92,6 +92,7 @@
     "verify": "node scripts/verify.mjs",
     "load-check": "node scripts/load-check.mjs",
     "sync-usage-spec": "node scripts/sync-usage-spec.mjs",
+    "sync-settings-table": "node scripts/sync-settings-table.mjs",
     "preview": "npm run build && node scripts/preview/preview.mjs",
     "preview:dump": "node scripts/preview/dump.mjs",
     "preview:check": "npm run build && node scripts/preview/check-frames.mjs && node scripts/preview/gif-check.mjs",
@@ -103,7 +104,8 @@
     "typebox": ">=1.3.0"
   },
   "dependencies": {
-    "@mystery4f/pi-boot": "0.1.1"
+    "@mystery4f/pi-boot": "0.1.1",
+    "@mystery4f/pi-settings": "0.1.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.7",

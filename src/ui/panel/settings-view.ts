@@ -26,6 +26,7 @@ import {
   type SettingsPatch,
 } from "../../config/settings.js";
 import {
+  SETTING_GROUPS,
   SETTING_LEAVES,
   type SettingControlKind,
   type SettingGroupName,
@@ -69,9 +70,9 @@ export interface SettingSpec {
 }
 
 /**
- * The page's single source of truth (ADR-0047). Order is the row order: the
- * group's position in `GROUP_ORDER` is the tab order, and a group's keys are
- * listed here in the order the cursor walks them.
+ * The page's single source of truth (ADR-0047, ADR-0080). Order is the row
+ * order the schema lists; group order, headings and tab labels come from the
+ * schema's `x-groups`, and a group's keys are listed here in cursor order.
  */
 export const SETTING_SPECS: readonly SettingSpec[] = SETTING_LEAVES.map((leaf) => ({
   key: leaf.key as SettingKey,
@@ -82,34 +83,6 @@ export const SETTING_SPECS: readonly SettingSpec[] = SETTING_LEAVES.map((leaf) =
   group: leaf.group,
   ...(leaf.platform !== undefined ? { platform: leaf.platform } : {}),
 }));
-
-const GROUP_ORDER: readonly SettingGroupId[] = [
-  "process",
-  "notify",
-  "shell",
-  "shortcuts",
-  "wakebus",
-  "panel",
-];
-
-const GROUP_TITLES: Readonly<Record<SettingGroupId, string>> = {
-  process: "PROCESS",
-  notify: "NOTIFICATIONS & RETENTION",
-  shell: "SHELL",
-  shortcuts: "SHORTCUTS",
-  wakebus: "WAKE BUS",
-  panel: "PANEL",
-};
-
-/** Short labels for the tab bar; the page headings keep the long form. */
-const GROUP_TAB_LABELS: Readonly<Record<SettingGroupId, string>> = {
-  process: "Process",
-  notify: "Notifications",
-  shell: "Shell",
-  shortcuts: "Shortcuts",
-  wakebus: "Wake bus",
-  panel: "Panel",
-};
 
 const SPEC_BY_KEY = new Map<SettingKey, SettingSpec>(SETTING_SPECS.map((spec) => [spec.key, spec]));
 
@@ -144,11 +117,11 @@ export interface SettingGroup {
  */
 export function settingGroups(platform: NodeJS.Platform): readonly SettingGroup[] {
   const specs = settingSpecsForPlatform(platform);
-  return GROUP_ORDER.map((id) => ({
-    id,
-    title: GROUP_TITLES[id],
-    tab: GROUP_TAB_LABELS[id],
-    keys: specs.filter((spec) => spec.group === id).map((spec) => spec.key),
+  return SETTING_GROUPS.map((group) => ({
+    id: group.id as SettingGroupId,
+    title: group.title,
+    tab: group.tab ?? group.title,
+    keys: specs.filter((spec) => spec.group === group.id).map((spec) => spec.key),
   })).filter((group) => group.keys.length > 0);
 }
 

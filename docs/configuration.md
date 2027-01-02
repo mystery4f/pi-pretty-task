@@ -278,9 +278,9 @@ settings.shortcuts.tasks (from project) and settings.shortcuts.release (from age
 
 ## 四层配置、面板编辑与为什么只从一个地方读
 
-`"settings"` 一共十五个合法键：十二个扁平项（十个原项含两个平台的 shell 对，加上 `panelHeight` 与 `panelPosition`）加两个点分快捷键 `shortcuts.tasks` / `shortcuts.release`，再加嵌套项 `wakeBus.enabled`（默认 `false`，需 `/reload`，见 [ADR-0064](adr/0064-machine-wide-wake-source-event-bus.md)）；页面按平台显示十三行（另一平台的 shell 对不列），并按 `PROCESS`、`NOTIFICATIONS & RETENTION`、`SHELL`、`SHORTCUTS`、`WAKE BUS`、`PANEL` 六组排版。键清单、逐键约束与设置页全部由 `src/config/pretty-task.schema.json` 这一份 JSON Schema 派生（[ADR-0079](adr/0079-configuration-is-one-json-schema-and-the-settings-page-is-generated.md)），`src/config/settings.ts` 统一读取并合成一个 `Settings` 值交给需要它的模块（[ADR-0029](adr/0029-settings-in-config-files-and-panel.md)），按四层优先级从高到低决出当前生效值：
+`"settings"` 的合法键、取值约束、默认值、需不需要 `/reload`、按平台可见性、环境变量映射、键在设置页的分组顺序与分组标题/页签标签，全部由 `src/config/pretty-task.schema.json` 这一份 JSON Schema 派生（[ADR-0079](adr/0079-configuration-is-one-json-schema-and-the-settings-page-is-generated.md)、[ADR-0080](adr/0080-config-runtime-uses-pi-settings.md)）；下面这张键表由 `npm run sync-settings-table` 从 schema 生成，单元测试会拦住过期表。`src/config/settings.ts` 统一读取并合成一个 `Settings` 值交给需要它的模块（[ADR-0029](adr/0029-settings-in-config-files-and-panel.md)），按四层优先级从高到低决出当前生效值：
 
-- `env`：`process.env` 中的十个 `PI_PRETTY_TASK_*` 环境变量（已冻结为最高优先级覆盖层，未来新增配置项只进 `pretty-task.json`，不再新增环境变量）；
+- `env`：`process.env` 中 schema 声明了 `x-env` 的 `PI_PRETTY_TASK_*` 环境变量（已冻结为最高优先级覆盖层，未来新增配置项只进 `pretty-task.json`，不再新增环境变量）；
 - `project`：项目级 `<项目根>/.pi/pretty-task.json` 的 `"settings"` 对象；
 - `agent`：全局 `$PI_CODING_AGENT_DIR/pretty-task.json`（默认 `~/.pi/agent/pretty-task.json`）的 `"settings"` 对象；
 - `default`：内置默认值。
@@ -311,6 +311,26 @@ settings.shortcuts.tasks (from project) and settings.shortcuts.release (from age
   }
 }
 ```
+
+<!-- settings-table:start -->
+| 键 | 分组 | 环境变量 | 平台 | 取值 | 默认 | 改后 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `settings.outputCapBytes` | PROCESS | `PI_PRETTY_TASK_OUTPUT_CAP_BYTES` | 全部 | 整数 ≥ 1 | `20971520` | 立即 |
+| `settings.maxRunningTasks` | PROCESS | `PI_PRETTY_TASK_MAX_RUNNING_TASKS` | 全部 | 整数 ≥ 1 | `20` | 立即 |
+| `settings.adoptForeground` | PROCESS | `PI_PRETTY_TASK_ADOPT_FOREGROUND` | 全部 | `on` / `off` | `"off"` | 需 `/reload` |
+| `settings.foregroundTimeoutSeconds` | PROCESS | `PI_PRETTY_TASK_FOREGROUND_TIMEOUT` | 全部 | 整数 0–2147483 | `0` | 立即 |
+| `settings.notify` | NOTIFICATIONS & RETENTION | `PI_PRETTY_TASK_NOTIFY` | 全部 | `on` / `off` | `"on"` | 立即 |
+| `settings.retentionDays` | NOTIFICATIONS & RETENTION | `PI_PRETTY_TASK_RETENTION_DAYS` | 全部 | 整数 ≥ 1 | `7` | 需 `/reload` |
+| `settings.shell` | SHELL | `PI_PRETTY_TASK_SHELL` | Windows | `cmd` / `bash` | `"bash"` | 立即 |
+| `settings.shellPath` | SHELL | `PI_PRETTY_TASK_SHELL_PATH` | Windows | 字符串 | — | 立即 |
+| `settings.posixShell` | SHELL | `PI_PRETTY_TASK_POSIX_SHELL` | POSIX | `inherit` / `bash` / `sh` | `"bash"` | 立即 |
+| `settings.posixShellPath` | SHELL | `PI_PRETTY_TASK_POSIX_SHELL_PATH` | POSIX | 字符串 | — | 立即 |
+| `settings.shortcuts.tasks` | SHORTCUTS | — | 全部 | 字符串 | — | 需 `/reload` |
+| `settings.shortcuts.release` | SHORTCUTS | — | 全部 | 字符串 | — | 需 `/reload` |
+| `settings.wakeBus.enabled` | WAKE BUS | — | 全部 | true、false | `false` | 需 `/reload` |
+| `settings.panelHeight` | PANEL | — | 全部 | 整数 10–60 | `20` | 立即 |
+| `settings.panelPosition` | PANEL | — | 全部 | `editor-slot` / `overlay` | `"editor-slot"` | 立即 |
+<!-- settings-table:end -->
 
 前十个标量项按字段独立取最高已定义层（两个快捷键也是标量：写在哪一层就由哪一层拥有）。当前平台的 `(*Shell, *ShellPath)`（Windows 为 `shell` + `shellPath`，POSIX 为 `posixShell` + `posixShellPath`）作为**单层内成对、跨层整组覆盖**的原子对：
 - 任一层只要给出了 `*ShellPath`，同一层必须同时给出对应的 `*Shell`，禁止跨层凑对；
