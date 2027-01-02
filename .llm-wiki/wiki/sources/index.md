@@ -87,6 +87,7 @@
 - [Observation: Wake bus stale metadata from hard-killed daemon broke Windows CI](obs-2026-12-30-wake-bus-stale-metadata-from-hard-killed-daemon-broke-window.md)
 - [Observation: ADR number collides with main after rebase](obs-2027-01-01-adr-number-collides-with-main-after-rebase.md)
 - [Observation: tree-phase 3.0：段首换视角、段表标停不停](obs-2027-01-01-tree-phase-3-0-%E6%AE%B5%E9%A6%96%E6%8D%A2%E8%A7%86%E8%A7%92-%E6%AE%B5%E8%A1%A8%E6%A0%87%E5%81%9C%E4%B8%8D%E5%81%9C.md)
+- [Observation: pi-pretty-task 配置改用 @mystery4f/pi-settings 与 env 层](obs-2027-01-02-pi-pretty-task-%E9%85%8D%E7%BD%AE%E6%94%B9%E7%94%A8-mystery4f-pi-settings-%E4%B8%8E-env-%E5%B1%82.md)
 - [按键分支放错位置：测试全绿、实际不生效](panel-input-branch-nested-passes-tests-live-dead.md)
 - [Diagnosing a pi extension that is installed but not loaded](pi-extension-not-loaded-diagnosis-load-check.md)
 - [pi 扩展实例失效后的 sendMessage 抛出会杀死进程](pi-extension-stale-instance-unhandled-rejection.md)
